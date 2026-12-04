@@ -129,7 +129,7 @@ Minstrel is not affiliated with or endorsed by ListenBrainz, MusicBrainz or Subs
 - **Web:** `cd web && npm install && npm run dev` starts Vite on `:5173`. It proxies `/api/*` and `/rest/*` to `:4533`.
 - **Tests:** `make test-short` runs the unit tests. `make test-integration` runs the database tests, against a separate `minstrel_test` database so your dev data is never truncated.
 - **Image:** `docker build -t minstrel .` builds the web app and embeds it in the server binary.
-- **Branches:** work lands on `dev`; `main` changes through pull requests from `dev`.
+- **Contributing:** this repository receives one commit per release, so pull requests aren't merged here. [CONTRIBUTING.md](CONTRIBUTING.md) says how to report a bug or suggest a change.
 
 How accounts and sessions are protected, and which outside services Minstrel contacts: [docs/security.md](docs/security.md).
 
