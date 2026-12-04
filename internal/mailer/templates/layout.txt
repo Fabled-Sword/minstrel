@@ -1,0 +1,9 @@
+{{.Frame.Heading}}
+
+{{template "content" .Content}}
+--
+Sent by {{.Frame.ServerName}} because {{.Frame.Reason}}.
+{{- if .Frame.NotificationSettings}}
+{{with .Frame.SettingsURL}}Choose which notifications are emailed to you: {{.}}{{else}}Choose which notifications are emailed to you in Minstrel, under Settings → Notifications.{{end}}
+{{- end}}
+— Fabled Minstrel

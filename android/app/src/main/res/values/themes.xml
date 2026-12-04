@@ -1,0 +1,8 @@
+<resources>
+    <!-- Compose-MaterialTheme owns visual theming at runtime. This <style> only
+         suppresses the action bar and sets a base window background to prevent
+         the white flash during cold start. -->
+    <style name="Theme.Minstrel" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
+</resources>

@@ -1,0 +1,25 @@
+# A throwaway Minstrel on the demo library, for screenshots and demos.
+# The network is internal: nothing in this stack can reach the internet.
+#
+#   DEMO_MUSIC=/path/to/demo-music docker compose -f tools/demo-library/compose.yml up -d --build
+#
+# Minstrel is built from this checkout, so the demo shows the code in front
+# of you rather than the last release.
+name: minstrel-demo
+services:
+  minstrel:
+    build: ../..
+    environment:
+      MINSTREL_DATABASE_URL: postgres://minstrel:minstrel@postgres:5432/minstrel?sslmode=disable
+      MINSTREL_LIBRARY_SCAN_PATHS: /music
+    volumes:
+      - ${DEMO_MUSIC:?set DEMO_MUSIC to the folder make_demo_library.py built}:/music:ro
+    depends_on: [postgres]
+    networks: [demo]
+  postgres:
+    image: postgres:17
+    environment: {POSTGRES_USER: minstrel, POSTGRES_PASSWORD: minstrel, POSTGRES_DB: minstrel}
+    networks: [demo]
+networks:
+  demo:
+    internal: true

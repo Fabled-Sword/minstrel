@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!--
+      SVG first: it flips the hat with the viewer's colour scheme, which the PNG
+      can't. The PNG is the fallback for browsers without SVG-favicon support
+      and is plated for the same reason apple-touch-icon is — see brand/.
+      Ordering matters: browsers take the last icon they understand, so the
+      PNG must come FIRST or it wins over the SVG in Chrome.
+    -->
+    <link rel="icon" href="%sveltekit.assets%/favicon.png" sizes="32x32" />
+    <link rel="icon" href="%sveltekit.assets%/brand/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="%sveltekit.assets%/apple-touch-icon.png" />
+    <!-- Obsidian: matches --fs-surface-page so mobile browser chrome doesn't
+         seam against the app's own background. -->
+    <meta name="theme-color" content="#14171A" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fabled Minstrel</title>
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('minstrel:theme') || 'system';
+          var resolved = t === 'system'
+            ? (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
+            : t;
+          document.documentElement.setAttribute('data-theme', resolved);
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      })();
+    </script>
+    <!-- Fonts are vendored into web/static/fonts by tools/vendor-fonts.py and
+         served from our own origin. A deployed instance has no outbound
+         network, so a provider stylesheet would simply never arrive and the
+         UI would render in fallback faces — hence no font-provider link and
+         no preconnect to a host we don't run. -->
+    <link rel="stylesheet" href="%sveltekit.assets%/fonts/fonts.css" />
+    %sveltekit.head%
+    <!-- MINSTREL_TOKENS -->
+  </head>
+  <body class="bg-background text-text-primary">
+    <div style="display: contents">%sveltekit.body%</div>
+  </body>
+</html>

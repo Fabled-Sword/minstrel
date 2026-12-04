@@ -1,0 +1,11 @@
+{
+  "name": "minstrel-tools",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "gen-og-placeholder": "node gen-og-placeholder.mjs"
+  },
+  "devDependencies": {
+    "sharp": "^0.34.5"
+  }
+}

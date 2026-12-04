@@ -1,0 +1,15 @@
+<p style="{{style "p"}}">Hello <strong>{{.Name}}</strong>,</p>
+<p style="margin:0;">{{.Intro}}</p>
+{{range .Artists}}
+<p class="{{class "group"}}" style="{{style "group"}}">{{if .URL}}<a href="{{.URL}}" class="{{class "link"}}" style="{{style "link"}}">{{.Name}}</a>{{else}}{{.Name}}{{end}}</p>
+{{if .Titles}}<ul style="{{style "list"}}">
+{{range .Titles}}<li style="{{style "item"}}">{{if .URL}}<a href="{{.URL}}" class="{{class "link"}}" style="{{style "link"}}">{{.Title}}</a>{{else}}{{.Title}}{{end}}</li>
+{{end}}</ul>{{end}}
+{{end}}{{if .Items}}
+<ul style="margin:16px 0 0; padding-left:20px;">
+{{range .Items}}<li style="margin:8px 0;">
+{{if .URL}}<a href="{{.URL}}" class="{{class "link"}}" style="{{style "link"}} font-weight:600;">{{.Title}}</a>{{else}}<strong>{{.Title}}</strong>{{end}}
+{{if .Body}}<br><span class="{{class "quiet"}}" style="{{style "quiet"}}">{{.Body}}</span>{{end}}
+</li>
+{{end}}</ul>
+{{end}}

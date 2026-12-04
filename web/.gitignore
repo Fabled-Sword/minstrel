@@ -1,0 +1,5 @@
+node_modules/
+.svelte-kit/
+build/*
+!build/index.html
+src/lib/styles/tokens.generated.css

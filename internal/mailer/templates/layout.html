@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="supported-color-schemes" content="dark light">
+<style>
+{{lightTheme}}
+</style>
+</head>
+<body class="{{class "page"}}" style="{{style "page"}}">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="{{class "wrap"}}" style="{{style "wrap"}}">
+<tr><td align="center" style="padding:32px 16px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;">
+<tr><td class="{{class "brand"}}" style="{{style "brand"}}">Fabled Minstrel</td></tr>
+<tr><td class="{{class "card"}}" style="{{style "card"}}">
+<h1 class="{{class "heading"}}" style="{{style "heading"}}">{{.Frame.Heading}}</h1>
+{{template "content" .Content}}
+</td></tr>
+<tr><td class="{{class "footer"}}" style="{{style "footer"}}">
+Sent by {{.Frame.ServerName}} because {{.Frame.Reason}}.<br>
+{{- if .Frame.NotificationSettings}}
+{{with .Frame.SettingsURL}}<a href="{{.}}" class="{{class "faint"}}" style="{{style "faint"}}">Choose which notifications are emailed to you</a>{{else}}Choose which notifications are emailed to you in Minstrel, under Settings → Notifications.{{end}}<br>
+{{- end}}
+— Fabled Minstrel
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>

@@ -1,0 +1,42 @@
+/* GENERATED — do not edit. Source: tokens.json */
+:root {
+  --fs-obsidian: #14171A;
+  --fs-iron: #1E2228;
+  --fs-slate: #2C313A;
+  --fs-pewter: #3F4651;
+  --fs-parchment: #E8E4D8;
+  --fs-vellum: #C2BFB4;
+  --fs-ash: #9C9A92;
+  --fs-moss: #4A5D3F;
+  --fs-bronze: #8B7355;
+  --fs-oxblood: #6B2118;
+  --fs-warning: #8B6F1E;
+  --fs-error: #C04A1F;
+  --fs-info: #3D5A6E;
+  --fs-accent: #4A6B5C;
+  --fs-on-action: #E8E4D8;
+  --fs-accent-fg: color-mix(in srgb, var(--fs-accent) 45%, var(--fs-parchment));
+  --fs-success-fg: color-mix(in srgb, var(--fs-moss) 45%, var(--fs-parchment));
+  --fs-warning-fg: color-mix(in srgb, var(--fs-warning) 50%, var(--fs-parchment));
+  --fs-error-fg: color-mix(in srgb, var(--fs-error) 50%, var(--fs-parchment));
+  --fs-info-fg: color-mix(in srgb, var(--fs-info) 50%, var(--fs-parchment));
+  --fs-radius-sm: 4px;
+  --fs-radius-md: 8px;
+  --fs-radius-lg: 12px;
+  --fs-radius-xl: 16px;
+  --fs-font-display: 'Fraunces', Georgia, serif;
+  --fs-font-body: 'Inter', system-ui, sans-serif;
+  --fs-font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+[data-theme="light"] {
+  --fs-obsidian: #F8F5EE;
+  --fs-iron: #ECE6D5;
+  --fs-slate: #DCD3BD;
+  --fs-pewter: #B8AE94;
+  --fs-parchment: #14171A;
+  --fs-vellum: #2C313A;
+  --fs-ash: #5C6068;
+}
+[data-fs-app="minstrel"] {
+  --fs-accent: #4A6B5C;
+}

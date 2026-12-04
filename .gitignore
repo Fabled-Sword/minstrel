@@ -1,0 +1,73 @@
+# ---> Go
+# If you prefer the allow list template instead of the deny list, see community template:
+# https://github.com/github/gitignore/blob/main/community/Golang/Go.AllowList.gitignore
+#
+# Binaries for programs and plugins
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test binary, built with `go test -c`
+*.test
+
+# `make build` output — an 18 MB binary that is never committed.
+bin/
+
+# Bundled Android APK + version sidecar. Populated by CI on every image
+# build; never committed. README in client/ explains the flow.
+client/minstrel.apk
+client/minstrel.apk.version
+
+# Output of the go coverage tool, specifically when used with LiteIDE
+*.out
+
+# Dependency directories (remove the comment below to include it)
+# vendor/
+
+# Go workspace file
+go.work
+go.work.sum
+
+# env file
+.env
+
+
+# Superpowers brainstorming companion sessions
+.superpowers/
+
+# Agent-authored design specs and implementation plans (kept local; the
+# canonical record lives in commit messages and the running code).
+docs/superpowers/
+
+# Per-machine Claude Code settings + remember-skill memory artifacts +
+# project-level Claude/AI instruction files. All per-machine;
+# CLAUDE.md/AGENTS.md/GEMINI.md are tool-specific working notes, not
+# project artifacts.
+.claude/
+.remember/
+CLAUDE.md
+AGENTS.md
+GEMINI.md
+.cursorrules
+.windsurfrules
+.aider.conf.yml
+
+# Native Android (Kotlin/Compose)
+android/.gradle/
+android/.kotlin/
+android/.idea/
+android/build/
+android/app/build/
+android/local.properties
+android/*.iml
+android/app/*.iml
+# Release signing material: a keystore never belongs in the repo.
+android/*.keystore
+android/*.keystore.*
+android/*.jks
+android/keystore.properties
+
+# Python bytecode from the tools/ scripts
+__pycache__/
