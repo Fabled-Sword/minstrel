@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { MoreVertical } from 'lucide-svelte';
+  import { MoreVertical } from '@lucide/svelte';
 
   // The ⋮ trigger and its popover, shared by every overflow menu. A click
   // anywhere else or Escape closes it. Popovers a menu opens from its items

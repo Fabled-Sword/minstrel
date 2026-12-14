@@ -62,7 +62,7 @@ func TestAdminAlbumRefetchCover_AdminOK(t *testing.T) {
 	album := seedAlbum(t, h.pool, artist.ID, "TestAlbum", 0)
 
 	w := doAdminCoversReq(t, h, http.MethodPost,
-		"/api/admin/albums/"+uuidToString(album.ID)+"/cover/refetch", admin)
+		"/api/admin/albums/"+album.ID.String()+"/cover/refetch", admin)
 	if w.Code != http.StatusOK {
 		t.Errorf("status = %d, want 200; body=%s", w.Code, w.Body.String())
 	}

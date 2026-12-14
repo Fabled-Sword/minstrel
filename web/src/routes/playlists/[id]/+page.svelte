@@ -1,11 +1,12 @@
 <script lang="ts">
+  import { copyText } from '#lib/utils/clipboard.js';
   import { plural } from '#lib/utils/plural.js';
   import PageColumn from '#lib/components/PageColumn.svelte';
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import { untrack } from 'svelte';
   import { pageTitle } from '#lib/branding.js';
-  import { Pencil, Trash2, Link as LinkIcon } from 'lucide-svelte';
+  import { Pencil, Trash2, Link as LinkIcon } from '@lucide/svelte';
   import { useQueryClient } from '@tanstack/svelte-query';
   import PlaylistTrackRow from '#lib/components/PlaylistTrackRow.svelte';
   import TrackList from '#lib/components/TrackList.svelte';
@@ -39,8 +40,7 @@
   // operator ever lands here without a real id.
   const id = $derived(page.params.id ?? '');
   const queryClient = useQueryClient();
-  const playlistStore = $derived(createPlaylistQuery(id));
-  const playlistQuery = $derived($playlistStore);
+  const playlistQuery = createPlaylistQuery(() => id);
   const isOwner = $derived(user.value?.id === playlistQuery?.data?.user_id);
 
   async function onMove(fromPos: number, toPos: number) {
@@ -178,12 +178,11 @@
 
   async function onCopyLink() {
     const href = `${window.location.origin}/playlists/${id}`;
-    try {
-      await navigator.clipboard.writeText(href);
+    if (await copyText(href)) {
       pushToast('Link copied to clipboard.');
-    } catch {
-      // navigator.clipboard fails in insecure contexts and older browsers.
-      // Fall back to selecting the link in a prompt so the user can copy.
+    } else {
+      // Nothing could copy, and the link isn't on the page: show it in a
+      // prompt, where it is selected ready to copy.
       window.prompt('Copy the playlist link:', href);
     }
   }

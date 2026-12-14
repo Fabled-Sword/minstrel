@@ -31,15 +31,15 @@
   const button =
     'rounded-md border border-border px-3 py-1.5 text-sm text-text-secondary hover:bg-surface-hover hover:text-text-primary disabled:opacity-50';
 
-  const scanStore = createScanStatusQuery();
-  const scan = $derived($scanStore.data);
+  const scanQ = createScanStatusQuery();
+  const scan = $derived(scanQ.data);
   const scanInFlight = $derived(scan?.in_flight === true);
 
-  const coverageStore = createCoverageQuery();
-  const coverage = $derived($coverageStore.data);
+  const coverageQ = createCoverageQuery();
+  const coverage = $derived(coverageQ.data);
 
-  const fingerprintStore = createFingerprintCoverageQuery();
-  const prints = $derived($fingerprintStore.data);
+  const fingerprintQ = createFingerprintCoverageQuery();
+  const prints = $derived(fingerprintQ.data);
 
   const n = (v: number | undefined) => (v ?? 0).toLocaleString();
 

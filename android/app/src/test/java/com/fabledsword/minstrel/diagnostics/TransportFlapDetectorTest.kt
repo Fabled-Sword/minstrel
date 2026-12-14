@@ -13,16 +13,19 @@ import kotlin.test.assertNull
  * shy and a real stutter goes unmeasured.
  */
 class TransportFlapDetectorTest {
-
-    private fun obs(state: String, atMs: Long, track: Int = 1, posMs: Long = 0L) =
-        TransportObservation(
-            state = state,
-            statusOk = true,
-            trackNumber = track,
-            positionMs = posMs,
-            playIntent = true,
-            atElapsedMs = atMs,
-        )
+    private fun obs(
+        state: String,
+        atMs: Long,
+        track: Int = 1,
+        posMs: Long = 0L,
+    ) = TransportObservation(
+        state = state,
+        statusOk = true,
+        trackNumber = track,
+        positionMs = posMs,
+        playIntent = true,
+        atElapsedMs = atMs,
+    )
 
     /**
      * PLAYING -> TRANSITIONING -> PLAYING is what a queue advance looks like.

@@ -1,7 +1,6 @@
 package api
 
 import (
-	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -9,7 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/Fabled-Sword/minstrel/internal/dbtest"
 )
 
 // getArt fetches path and returns the image body, or "" with the status
@@ -52,13 +51,6 @@ func detailCoverURL(t *testing.T, h *handlers, id string) string {
 	return got.CoverURL
 }
 
-func exec(t *testing.T, pool *pgxpool.Pool, sql string, args ...any) {
-	t.Helper()
-	if _, err := pool.Exec(context.Background(), sql, args...); err != nil {
-		t.Fatalf("%s: %v", sql, err)
-	}
-}
-
 // An artist's image is the picture fetched for them, or else their newest
 // album cover; artist listings point at it when there is a picture, and the
 // artist page whenever the artist has albums.
@@ -75,10 +67,10 @@ func TestArtistImage_PictureOrNewestAlbumCover(t *testing.T) {
 	}
 	orchard := seedArtist(t, pool, "Tin Orchard")
 	album := seedAlbum(t, pool, orchard.ID, "Paper Boats", 2012)
-	exec(t, pool, `UPDATE albums SET cover_art_path = $2 WHERE id = $1`, album.ID, write("boats.jpg", "boats"))
+	dbtest.On(t, pool).Exec(`UPDATE albums SET cover_art_path = $2 WHERE id = $1`, album.ID, write("boats.jpg", "boats"))
 	quiet := seedArtist(t, pool, "Quiet Field")
-	orchardImage := "/api/artists/" + uuidToString(orchard.ID) + "/image"
-	albumCover := "/api/albums/" + uuidToString(album.ID) + "/cover"
+	orchardImage := "/api/artists/" + orchard.ID.String() + "/image"
+	albumCover := "/api/albums/" + album.ID.String() + "/cover"
 
 	if got, code := getArt(t, h, orchardImage); got != "boats" {
 		t.Errorf("no picture: got %q (status %d), want the album cover", got, code)
@@ -87,7 +79,7 @@ func TestArtistImage_PictureOrNewestAlbumCover(t *testing.T) {
 		t.Errorf("no picture: listing cover_url = %v, want the album cover for Tin Orchard and none for Quiet Field", got)
 	}
 
-	exec(t, pool, `UPDATE artists SET artist_thumb_path = $2 WHERE id = $1`, orchard.ID, write("thumb.jpg", "thumb"))
+	dbtest.On(t, pool).Exec(`UPDATE artists SET artist_thumb_path = $2 WHERE id = $1`, orchard.ID, write("thumb.jpg", "thumb"))
 	if got, code := getArt(t, h, orchardImage); got != "thumb" {
 		t.Errorf("with a picture: got %q (status %d), want the picture", got, code)
 	}
@@ -95,13 +87,13 @@ func TestArtistImage_PictureOrNewestAlbumCover(t *testing.T) {
 		t.Errorf("with a picture: listing cover_url = %q, want %q", got["Tin Orchard"], orchardImage)
 	}
 
-	if got := detailCoverURL(t, h, uuidToString(orchard.ID)); got != orchardImage {
+	if got := detailCoverURL(t, h, orchard.ID.String()); got != orchardImage {
 		t.Errorf("artist page cover_url = %q, want %q", got, orchardImage)
 	}
-	if got := detailCoverURL(t, h, uuidToString(quiet.ID)); got != "" {
+	if got := detailCoverURL(t, h, quiet.ID.String()); got != "" {
 		t.Errorf("artist page with no albums: cover_url = %q, want none", got)
 	}
-	if _, code := getArt(t, h, "/api/artists/"+uuidToString(quiet.ID)+"/image"); code != http.StatusNotFound {
+	if _, code := getArt(t, h, "/api/artists/"+quiet.ID.String()+"/image"); code != http.StatusNotFound {
 		t.Errorf("no picture and no albums: status %d, want 404", code)
 	}
 }

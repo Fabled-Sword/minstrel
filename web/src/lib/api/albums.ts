@@ -11,12 +11,12 @@ export async function listAlbumsAlpha(limit: number, offset: number): Promise<Pa
 }
 
 export function createAlbumsAlphaInfiniteQuery() {
-  return createInfiniteQuery({
+  return createInfiniteQuery(() => ({
     queryKey: qk.albumsAlpha(),
     queryFn: ({ pageParam = 0 }) => listAlbumsAlpha(ALBUM_PAGE_SIZE, pageParam),
     initialPageParam: 0,
     getNextPageParam: pageGetNextPageParam<AlbumRef>()
-  });
+  }));
 }
 
 export async function listAlbumTracks(albumId: string): Promise<TrackRef[]> {

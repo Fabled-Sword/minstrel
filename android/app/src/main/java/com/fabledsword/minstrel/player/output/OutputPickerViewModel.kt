@@ -22,43 +22,46 @@ import javax.inject.Inject
  * is actually visible.
  */
 @HiltViewModel
-class OutputPickerViewModel @Inject constructor(
-    private val controller: OutputPickerController,
-    private val activeUpnpHolder: ActiveUpnpHolder,
-) : ViewModel() {
+class OutputPickerViewModel
+    @Inject
+    constructor(
+        private val controller: OutputPickerController,
+        private val activeUpnpHolder: ActiveUpnpHolder,
+    ) : ViewModel() {
+        val routes: StateFlow<RouteSnapshot> =
+            controller.routesState
+                .stateIn(
+                    scope = viewModelScope,
+                    started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+                    initialValue = controller.routesState.value,
+                )
 
-    val routes: StateFlow<RouteSnapshot> = controller.routesState
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
-            initialValue = controller.routesState.value,
-        )
+        val activeUpnp: StateFlow<ActiveUpnp?> =
+            activeUpnpHolder.active
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
 
-    val activeUpnp: StateFlow<ActiveUpnp?> = activeUpnpHolder.active
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
+        private val sheetVisibleInternal = MutableStateFlow(false)
+        val sheetVisible: StateFlow<Boolean> = sheetVisibleInternal.asStateFlow()
 
-    private val sheetVisibleInternal = MutableStateFlow(false)
-    val sheetVisible: StateFlow<Boolean> = sheetVisibleInternal.asStateFlow()
+        fun onChipTapped() {
+            sheetVisibleInternal.value = true
+            controller.upgradeDiscovery()
+        }
 
-    fun onChipTapped() {
-        sheetVisibleInternal.value = true
-        controller.upgradeDiscovery()
+        fun onSheetDismissed() {
+            sheetVisibleInternal.value = false
+            controller.downgradeDiscovery()
+        }
+
+        fun onRouteSelected(route: OutputRoute) {
+            controller.select(route)
+            sheetVisibleInternal.value = false
+            controller.downgradeDiscovery()
+        }
+
+        private companion object {
+            // SharingStarted timeout so quick screen-orientation changes
+            // don't tear down + re-subscribe the controller's Flow.
+            const val STOP_TIMEOUT_MS = 5_000L
+        }
     }
-
-    fun onSheetDismissed() {
-        sheetVisibleInternal.value = false
-        controller.downgradeDiscovery()
-    }
-
-    fun onRouteSelected(route: OutputRoute) {
-        controller.select(route)
-        sheetVisibleInternal.value = false
-        controller.downgradeDiscovery()
-    }
-
-    private companion object {
-        // SharingStarted timeout so quick screen-orientation changes
-        // don't tear down + re-subscribe the controller's Flow.
-        const val STOP_TIMEOUT_MS = 5_000L
-    }
-}

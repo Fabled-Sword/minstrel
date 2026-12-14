@@ -37,7 +37,10 @@ interface AudioCacheIndexDao {
     @Query(
         "UPDATE audio_cache_index SET lastPlayedAt = :at WHERE trackId = :trackId",
     )
-    suspend fun touchLastPlayed(trackId: String, at: kotlinx.datetime.Instant)
+    suspend fun touchLastPlayed(
+        trackId: String,
+        at: kotlinx.datetime.Instant,
+    )
 
     @Query("DELETE FROM audio_cache_index WHERE trackId = :trackId")
     suspend fun deleteByTrackId(trackId: String)

@@ -135,7 +135,7 @@ func almostEq(a, b float64) bool { return math.Abs(a-b) < 1e-9 }
 func TestLoadTasteProfile_RoundTrip(t *testing.T) {
 	pool := dbtest.Pool(t)
 	ctx := context.Background()
-	u := seedUser(t, pool, "taste-rt")
+	u := dbtest.SeedUser(t, pool, "taste-rt")
 	art := seedArtist(t, pool, "Loved Artist", "")
 
 	if _, err := pool.Exec(ctx,

@@ -16,16 +16,24 @@ import javax.inject.Singleton
  * Retrofit. The shared Retrofit instance is unchanged.
  */
 @Singleton
-class StreamTokenProvider @Inject constructor(retrofit: Retrofit) {
-    private val api: CastApi = retrofit.create()
+class StreamTokenProvider
+    @Inject
+    constructor(
+        retrofit: Retrofit,
+    ) {
+        private val api: CastApi = retrofit.create()
 
-    /**
-     * Mints a URL for a speaker, leveled when the user's setting calls for
-     * it. The server answers with the plain stream when it does
-     * not, so every speaker URL asks.
-     */
-    suspend fun mint(trackId: String, asAlbum: Boolean = false, prerender: Boolean = false): StreamTokenResponse =
-        api.streamToken(
-            StreamTokenRequest(trackId = trackId, level = true, asAlbum = asAlbum, prerender = prerender),
-        )
-}
+        /**
+         * Mints a URL for a speaker, leveled when the user's setting calls for
+         * it. The server answers with the plain stream when it does
+         * not, so every speaker URL asks.
+         */
+        suspend fun mint(
+            trackId: String,
+            asAlbum: Boolean = false,
+            prerender: Boolean = false,
+        ): StreamTokenResponse =
+            api.streamToken(
+                StreamTokenRequest(trackId = trackId, level = true, asAlbum = asAlbum, prerender = prerender),
+            )
+    }

@@ -3,13 +3,12 @@ package db
 import (
 	"context"
 	"errors"
-	"io"
 	"log/slog"
 	"testing"
 	"time"
 )
 
-var quietLogger = slog.New(slog.NewTextHandler(io.Discard, nil))
+var quietLogger = slog.New(slog.DiscardHandler)
 
 func TestWaitFor_RetriesUntilTheDatabaseAnswers(t *testing.T) {
 	calls := 0

@@ -2,7 +2,7 @@
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import { untrack } from 'svelte';
-  import { Search } from 'lucide-svelte';
+  import { Search } from '@lucide/svelte';
 
   let value = $state(page.url.searchParams.get('q') ?? '');
   let timeout: ReturnType<typeof setTimeout> | null = null;

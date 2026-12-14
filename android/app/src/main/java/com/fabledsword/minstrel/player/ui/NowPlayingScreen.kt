@@ -8,8 +8,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,49 +22,52 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.unit.Velocity
 import androidx.compose.material3.Scaffold
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Slider
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -80,6 +82,10 @@ import com.composables.icons.lucide.Repeat1
 import com.composables.icons.lucide.Shuffle
 import com.composables.icons.lucide.SkipBack
 import com.composables.icons.lucide.SkipForward
+import com.fabledsword.minstrel.nav.AlbumDetail
+import com.fabledsword.minstrel.nav.ArtistDetail
+import com.fabledsword.minstrel.nav.NowPlaying
+import com.fabledsword.minstrel.nav.Queue
 import com.fabledsword.minstrel.player.RepeatMode
 import com.fabledsword.minstrel.player.output.ActiveUpnp
 import com.fabledsword.minstrel.player.output.DeviceChip
@@ -87,20 +93,16 @@ import com.fabledsword.minstrel.player.output.OutputPickerSheet
 import com.fabledsword.minstrel.player.output.OutputPickerViewModel
 import com.fabledsword.minstrel.player.output.OutputRoute
 import com.fabledsword.minstrel.player.output.RouteSnapshot
-import com.fabledsword.minstrel.shared.widgets.CoverFallbackIcon
-import kotlinx.coroutines.launch
-import com.fabledsword.minstrel.nav.AlbumDetail
-import com.fabledsword.minstrel.nav.ArtistDetail
-import com.fabledsword.minstrel.nav.NowPlaying
-import com.fabledsword.minstrel.nav.Queue
 import com.fabledsword.minstrel.shared.formatDuration
 import com.fabledsword.minstrel.shared.millisToSeconds
+import com.fabledsword.minstrel.shared.widgets.CoverFallbackIcon
 import com.fabledsword.minstrel.shared.widgets.LikeButton
 import com.fabledsword.minstrel.shared.widgets.ServerImage
 import com.fabledsword.minstrel.shared.widgets.trackactions.TrackActionsButton
 import com.fabledsword.minstrel.shared.widgets.trackactions.TrackActionsViewModel
 import com.fabledsword.minstrel.theme.FabledSwordFlatTokens
 import com.fabledsword.minstrel.theme.LocalActionColors
+import kotlinx.coroutines.launch
 
 private const val COVER_MAX_WIDTH_DP = 320
 private const val TRANSPORT_ICON_DP = 36
@@ -149,24 +151,27 @@ fun NowPlayingScreen(
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(activeUpnp) { if (activeUpnp != null) focusRequester.requestFocus() }
     val dominant = rememberDominantColor(track.coverUrl)
-    val dismissConnection = rememberDragDismissConnection(
-        onDismiss = { navController.popBackStack() },
-    )
+    val dismissConnection =
+        rememberDragDismissConnection(
+            onDismiss = { navController.popBackStack() },
+        )
     Scaffold(
-        modifier = Modifier
-            .fillMaxSize()
-            .nestedScroll(dismissConnection)
-            .focusRequester(focusRequester)
-            .focusable()
-            .onKeyEvent(onKeyEvent),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .nestedScroll(dismissConnection)
+                .focusRequester(focusRequester)
+                .focusable()
+                .onKeyEvent(onKeyEvent),
         topBar = { NowPlayingTopBar(onClose = { navController.popBackStack() }) },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = Color.Transparent,
     ) { inner ->
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(dominantGradient(dominant)),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .background(dominantGradient(dominant)),
         ) {
             NowPlayingBody(
                 inner = inner,
@@ -233,52 +238,53 @@ private const val DOMINANT_TINT_MID_STOP = 0.45f
 private fun rememberDragDismissConnection(
     onDismiss: () -> Unit,
     thresholdPx: Float = DRAG_DISMISS_THRESHOLD_PX,
-): NestedScrollConnection = remember(onDismiss, thresholdPx) {
-    object : NestedScrollConnection {
-        private var accumulated = 0f
+): NestedScrollConnection =
+    remember(onDismiss, thresholdPx) {
+        object : NestedScrollConnection {
+            private var accumulated = 0f
 
-        // One-shot latch. popBackStack is async — between the first
-        // dismissal and the screen actually leaving the composition,
-        // the user's finger is still down and more onPostScroll
-        // frames arrive. Without this guard the accumulator rebuilds
-        // and onDismiss() fires a second time, popping the screen
-        // BENEATH NowPlaying. If that leaves the back stack empty
-        // the NavHost renders nothing → black screen on resume.
-        private var dismissed = false
+            // One-shot latch. popBackStack is async — between the first
+            // dismissal and the screen actually leaving the composition,
+            // the user's finger is still down and more onPostScroll
+            // frames arrive. Without this guard the accumulator rebuilds
+            // and onDismiss() fires a second time, popping the screen
+            // BENEATH NowPlaying. If that leaves the back stack empty
+            // the NavHost renders nothing → black screen on resume.
+            private var dismissed = false
 
-        override fun onPostScroll(
-            consumed: Offset,
-            available: Offset,
-            source: NestedScrollSource,
-        ): Offset {
-            // After dismissal, eat all remaining drag so the
-            // scrollable doesn't paint over-scroll deltas during the
-            // pop transition. Source guard folded into the `else if`
-            // chain so the function stays under detekt's ReturnCount
-            // ceiling of 2.
-            if (dismissed) return available
-            return if (source != NestedScrollSource.UserInput) {
-                Offset.Zero
-            } else if (available.y > 0f) {
-                accumulated += available.y
-                if (accumulated >= thresholdPx) {
-                    dismissed = true
-                    onDismiss()
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource,
+            ): Offset {
+                // After dismissal, eat all remaining drag so the
+                // scrollable doesn't paint over-scroll deltas during the
+                // pop transition. Source guard folded into the `else if`
+                // chain so the function stays under detekt's ReturnCount
+                // ceiling of 2.
+                if (dismissed) return available
+                return if (source != NestedScrollSource.UserInput) {
+                    Offset.Zero
+                } else if (available.y > 0f) {
+                    accumulated += available.y
+                    if (accumulated >= thresholdPx) {
+                        dismissed = true
+                        onDismiss()
+                    }
+                    Offset(0f, available.y)
+                } else {
+                    if (consumed.y != 0f || available.y < 0f) accumulated = 0f
+                    Offset.Zero
                 }
-                Offset(0f, available.y)
-            } else {
-                if (consumed.y != 0f || available.y < 0f) accumulated = 0f
-                Offset.Zero
+            }
+
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                if (dismissed) return available
+                accumulated = 0f
+                return Velocity.Zero
             }
         }
-
-        override suspend fun onPreFling(available: Velocity): Velocity {
-            if (dismissed) return available
-            accumulated = 0f
-            return Velocity.Zero
-        }
     }
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -294,9 +300,10 @@ private fun NowPlayingTopBar(onClose: () -> Unit) {
                 )
             }
         },
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = Color.Transparent,
-        ),
+        colors =
+            TopAppBarDefaults.topAppBarColors(
+                containerColor = Color.Transparent,
+            ),
     )
 }
 
@@ -311,7 +318,8 @@ private fun NowPlayingBody(
     trackActionsViewModel: TrackActionsViewModel,
     outputViewModel: OutputPickerViewModel,
 ) {
-    val isLiked by trackActionsViewModel.isLikedFlow(track.id)
+    val isLiked by trackActionsViewModel
+        .isLikedFlow(track.id)
         .collectAsStateWithLifecycle(initialValue = false)
     val routes by outputViewModel.routes.collectAsStateWithLifecycle()
     val sheetVisible by outputViewModel.sheetVisible.collectAsStateWithLifecycle()
@@ -351,11 +359,12 @@ private fun NowPlayingContent(
     onChipTapped: () -> Unit,
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(inner)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .padding(inner)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -441,11 +450,12 @@ private fun PlaybackControlsBlock(
 private fun rememberBluetoothPermissionState(sheetVisible: Boolean): Boolean {
     val context = LocalContext.current
     var permissionDenied by remember { mutableStateOf(false) }
-    val permissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission(),
-    ) { granted ->
-        permissionDenied = !granted
-    }
+    val permissionLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.RequestPermission(),
+        ) { granted ->
+            permissionDenied = !granted
+        }
     LaunchedEffect(sheetVisible) {
         if (sheetVisible &&
             ContextCompat.checkSelfPermission(
@@ -460,8 +470,9 @@ private fun rememberBluetoothPermissionState(sheetVisible: Boolean): Boolean {
 }
 
 private fun shouldShowChip(snapshot: RouteSnapshot): Boolean {
-    val onlyBuiltIn = snapshot.available.size == 1 &&
-        snapshot.available.first().kind == OutputRoute.Kind.BuiltIn
+    val onlyBuiltIn =
+        snapshot.available.size == 1 &&
+            snapshot.available.first().kind == OutputRoute.Kind.BuiltIn
     return !onlyBuiltIn
 }
 
@@ -493,11 +504,12 @@ private fun BottomActionsRow(
         IconButton(onClick = onCycleRepeat) {
             Icon(
                 imageVector = if (repeatMode == RepeatMode.ONE) Lucide.Repeat1 else Lucide.Repeat,
-                contentDescription = when (repeatMode) {
-                    RepeatMode.OFF -> "Repeat off"
-                    RepeatMode.ALL -> "Repeat all"
-                    RepeatMode.ONE -> "Repeat one"
-                },
+                contentDescription =
+                    when (repeatMode) {
+                        RepeatMode.OFF -> "Repeat off"
+                        RepeatMode.ALL -> "Repeat all"
+                        RepeatMode.ONE -> "Repeat one"
+                    },
                 tint = if (repeatMode == RepeatMode.OFF) muted else accent,
             )
         }
@@ -534,14 +546,18 @@ private fun ViewQueueButton(onClick: () -> Unit) {
 }
 
 @Composable
-private fun NowPlayingCover(coverUrl: String, contentDescription: String) {
+private fun NowPlayingCover(
+    coverUrl: String,
+    contentDescription: String,
+) {
     Box(
-        modifier = nowPlayingCoverHero()
-            .widthIn(max = COVER_MAX_WIDTH_DP.dp)
-            .fillMaxWidth()
-            .aspectRatio(1f)
-            .clip(RoundedCornerShape(FabledSwordFlatTokens.radiusLg))
-            .background(MaterialTheme.colorScheme.surfaceVariant),
+        modifier =
+            nowPlayingCoverHero()
+                .widthIn(max = COVER_MAX_WIDTH_DP.dp)
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .clip(RoundedCornerShape(FabledSwordFlatTokens.radiusLg))
+                .background(MaterialTheme.colorScheme.surfaceVariant),
         contentAlignment = Alignment.Center,
     ) {
         ServerImage(
@@ -553,7 +569,11 @@ private fun NowPlayingCover(coverUrl: String, contentDescription: String) {
 }
 
 @Composable
-private fun TrackHeader(title: String, artist: String, album: String) {
+private fun TrackHeader(
+    title: String,
+    artist: String,
+    album: String,
+) {
     Text(
         text = title,
         style = MaterialTheme.typography.headlineMedium,
@@ -584,23 +604,35 @@ private fun TrackHeader(title: String, artist: String, album: String) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ScrubberRow(positionMs: Long, durationMs: Long, onSeek: (Long) -> Unit) {
+private fun ScrubberRow(
+    positionMs: Long,
+    durationMs: Long,
+    onSeek: (Long) -> Unit,
+) {
     val accent = MaterialTheme.colorScheme.primary
-    val fraction = if (durationMs > 0) {
-        (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
-    } else {
-        0f
-    }
+    val fraction =
+        if (durationMs > 0) {
+            (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
+        } else {
+            0f
+        }
     val interactionSource = remember { MutableInteractionSource() }
-    val sliderColors = SliderDefaults.colors(
-        thumbColor = accent,
-        activeTrackColor = accent,
-        // M3 inactive default is secondaryContainer (purple baseline);
-        // pin to surfaceVariant (= slate).
-        inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant,
-    )
+    val sliderColors =
+        SliderDefaults.colors(
+            thumbColor = accent,
+            activeTrackColor = accent,
+            // M3 inactive default is secondaryContainer (purple baseline);
+            // pin to surfaceVariant (= slate).
+            inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+        )
+    // A custom thumb and track need the SliderState overload (material3 1.5
+    // dropped them from the value one). The state only mirrors the playback
+    // position: dragging seeks through onValueChange, and the new position
+    // comes back as `fraction`.
+    val sliderState = remember { SliderState(value = fraction) }
+    SideEffect { sliderState.value = fraction }
     Slider(
-        value = fraction,
+        state = sliderState,
         onValueChange = { newFraction ->
             if (durationMs > 0) onSeek((newFraction * durationMs).toLong())
         },
@@ -621,10 +653,11 @@ private fun ScrubberRow(positionMs: Long, durationMs: Long, onSeek: (Long) -> Un
         // unchanged.
         thumb = {
             Box(
-                modifier = Modifier
-                    .size(width = SCRUB_THUMB_WIDTH_DP, height = SCRUB_THUMB_HEIGHT_DP)
-                    .clip(CircleShape)
-                    .background(accent),
+                modifier =
+                    Modifier
+                        .size(width = SCRUB_THUMB_WIDTH_DP, height = SCRUB_THUMB_HEIGHT_DP)
+                        .clip(CircleShape)
+                        .background(accent),
             )
         },
         // Custom 4dp rounded track — see ScrubTrack for rationale.
@@ -656,20 +689,25 @@ private fun ScrubberRow(positionMs: Long, durationMs: Long, onSeek: (Long) -> Un
  * [ScrubberRow] stays under detekt's LongMethod ceiling.
  */
 @Composable
-private fun ScrubTrack(fraction: Float, accent: Color) {
+private fun ScrubTrack(
+    fraction: Float,
+    accent: Color,
+) {
     Box(modifier = Modifier.fillMaxWidth().height(SCRUB_TRACK_HEIGHT_DP)) {
         Box(
-            modifier = Modifier
-                .matchParentSize()
-                .clip(RoundedCornerShape(SCRUB_TRACK_CORNER_DP))
-                .background(MaterialTheme.colorScheme.surfaceVariant),
+            modifier =
+                Modifier
+                    .matchParentSize()
+                    .clip(RoundedCornerShape(SCRUB_TRACK_CORNER_DP))
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
         )
         Box(
-            modifier = Modifier
-                .fillMaxWidth(fraction)
-                .fillMaxHeight()
-                .clip(RoundedCornerShape(SCRUB_TRACK_CORNER_DP))
-                .background(accent),
+            modifier =
+                Modifier
+                    .fillMaxWidth(fraction)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(SCRUB_TRACK_CORNER_DP))
+                    .background(accent),
         )
     }
 }
@@ -734,11 +772,12 @@ private fun rememberUpnpVolumeKeyHandler(activeUpnp: ActiveUpnp?): (KeyEvent) ->
         handler@{ event: KeyEvent ->
             val rc = activeUpnp?.rendering ?: return@handler false
             if (event.type != KeyEventType.KeyDown) return@handler false
-            val delta = when (event.key) {
-                Key.VolumeUp -> VOLUME_KEY_STEP
-                Key.VolumeDown -> -VOLUME_KEY_STEP
-                else -> return@handler false
-            }
+            val delta =
+                when (event.key) {
+                    Key.VolumeUp -> VOLUME_KEY_STEP
+                    Key.VolumeDown -> -VOLUME_KEY_STEP
+                    else -> return@handler false
+                }
             scope.launch {
                 val current = cache.value ?: runCatching { rc.getVolume() }.getOrNull() ?: 0
                 val next = (current + delta).coerceIn(VOLUME_MIN_PERCENT, VOLUME_MAX_PERCENT)
@@ -750,7 +789,9 @@ private fun rememberUpnpVolumeKeyHandler(activeUpnp: ActiveUpnp?): (KeyEvent) ->
     }
 }
 
-private class VolumeCache(var value: Int? = null)
+private class VolumeCache(
+    var value: Int? = null,
+)
 
 private const val VOLUME_KEY_STEP = 5
 private const val VOLUME_MIN_PERCENT = 0

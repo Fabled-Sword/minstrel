@@ -39,22 +39,27 @@ enum class QueueMode {
 }
 
 @Singleton
-class ActiveUpnpHolder @Inject constructor() {
+class ActiveUpnpHolder
+    @Inject
+    constructor() {
+        private val internal = MutableStateFlow<ActiveUpnp?>(null)
+        val active: StateFlow<ActiveUpnp?> = internal.asStateFlow()
 
-    private val internal = MutableStateFlow<ActiveUpnp?>(null)
-    val active: StateFlow<ActiveUpnp?> = internal.asStateFlow()
+        /**
+         * Pending route id during selectUpnp's queue-load window. Set when
+         * loadQueueOnSonos starts; cleared on completion (success or failure).
+         * ForwardingPlayer overrides treat (target != null && active == null)
+         * as "UPnP intended but SOAP not yet wired" -- drop transport commands
+         * silently rather than send them to a half-loaded queue.
+         */
+        private val targetInternal = MutableStateFlow<String?>(null)
+        val target: StateFlow<String?> = targetInternal.asStateFlow()
 
-    /**
-     * Pending route id during selectUpnp's queue-load window. Set when
-     * loadQueueOnSonos starts; cleared on completion (success or failure).
-     * ForwardingPlayer overrides treat (target != null && active == null)
-     * as "UPnP intended but SOAP not yet wired" -- drop transport commands
-     * silently rather than send them to a half-loaded queue.
-     */
-    private val targetInternal = MutableStateFlow<String?>(null)
-    val target: StateFlow<String?> = targetInternal.asStateFlow()
+        fun set(active: ActiveUpnp?) {
+            internal.value = active
+        }
 
-    fun set(active: ActiveUpnp?) { internal.value = active }
-
-    fun setTarget(routeId: String?) { targetInternal.value = routeId }
-}
+        fun setTarget(routeId: String?) {
+            targetInternal.value = routeId
+        }
+    }

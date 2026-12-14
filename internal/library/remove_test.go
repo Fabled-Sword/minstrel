@@ -3,7 +3,6 @@ package library
 import (
 	"context"
 	"errors"
-	"io"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -42,7 +41,7 @@ func TestRemoveFile_KeepsTheTrackUntilAGoodCopyLands(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := RemoveFile(ctx, pool, slog.New(slog.NewTextHandler(io.Discard, nil)), RemoveFileParams{
+	if _, err := RemoveFile(ctx, pool, slog.New(slog.DiscardHandler), RemoveFileParams{
 		TrackID: track.ID, ActorID: admin.ID, Reason: RemovedForReport,
 	}); err != nil {
 		t.Fatalf("RemoveFile: %v", err)

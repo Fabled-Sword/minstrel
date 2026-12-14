@@ -2,7 +2,6 @@ package library
 
 import (
 	"context"
-	"io"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -37,7 +36,7 @@ func TestEnumerate_LeavesHiddenFilesAndFoldersOut(t *testing.T) {
 		"Artist/.cache/02 Other.mp3",
 		"Artist/Album (2001)/._01 Song.flac",
 	)
-	s := &Scanner{paths: []string{root}, logger: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	s := &Scanner{paths: []string{root}, logger: slog.New(slog.DiscardHandler)}
 	var stats Stats
 	got, errs := s.enumerate(context.Background(), nil, &stats)
 	want := filepath.Join(root, "Artist", "Album (2001)", "01 Song.flac")
@@ -76,7 +75,7 @@ func TestWatcher_IgnoresAHiddenFolderAppearing(t *testing.T) {
 	root := libraryTree(t, ".set-aside/Artist/Album/01 Song.flac")
 	w := &Watcher{
 		scanner: &Scanner{paths: []string{root}},
-		logger:  slog.New(slog.NewTextHandler(io.Discard, nil)),
+		logger:  slog.New(slog.DiscardHandler),
 	}
 	pending := map[string]struct{}{}
 	held := filepath.Join(root, ".set-aside")

@@ -25,31 +25,35 @@ import javax.inject.Singleton
  * server may offer another build.
  */
 @HiltWorker
-class UpdateFetchWorker @AssistedInject constructor(
-    @Assisted context: Context,
-    @Assisted params: WorkerParameters,
-    private val updates: UpdateRepository,
-) : CoroutineWorker(context, params) {
-    override suspend fun doWork(): Result = when (val offer = updates.check()) {
-        // A server out of reach is a phone away from home; the next check asks for this again.
-        is Offer.Problem -> Result.success()
-        Offer.Current -> {
-            updates.tidy()
-            Result.success()
-        }
-        is Offer.Newer -> when (updates.download(offer.info) {}) {
-            is Download.Ready -> Result.success()
-            // A dropped connection is worth another go after WorkManager's
-            // backoff, which also outlasts the server's one-download-a-minute
-            // limit; a few, not forever.
-            is Download.Problem -> if (runAttemptCount < TRIES) Result.retry() else Result.success()
-        }
-    }
+class UpdateFetchWorker
+    @AssistedInject
+    constructor(
+        @Assisted context: Context,
+        @Assisted params: WorkerParameters,
+        private val updates: UpdateRepository,
+    ) : CoroutineWorker(context, params) {
+        override suspend fun doWork(): Result =
+            when (val offer = updates.check()) {
+                // A server out of reach is a phone away from home; the next check asks for this again.
+                is Offer.Problem -> Result.success()
+                Offer.Current -> {
+                    updates.tidy()
+                    Result.success()
+                }
+                is Offer.Newer ->
+                    when (updates.download(offer.info) {}) {
+                        is Download.Ready -> Result.success()
+                        // A dropped connection is worth another go after WorkManager's
+                        // backoff, which also outlasts the server's one-download-a-minute
+                        // limit; a few, not forever.
+                        is Download.Problem -> if (runAttemptCount < TRIES) Result.retry() else Result.success()
+                    }
+            }
 
-    private companion object {
-        const val TRIES = 3
+        private companion object {
+            const val TRIES = 3
+        }
     }
-}
 
 /**
  * Asks the platform to fetch the newer app when it is free to: on an
@@ -61,24 +65,28 @@ class UpdateFetchWorker @AssistedInject constructor(
  * download already under way.
  */
 @Singleton
-class UpdateScheduler @Inject constructor(@ApplicationContext private val context: Context) {
-    fun fetchAhead() {
-        WorkManager.getInstance(context).enqueueUniqueWork(
-            FETCHING,
-            ExistingWorkPolicy.KEEP,
-            OneTimeWorkRequestBuilder<UpdateFetchWorker>()
-                .setConstraints(
-                    Constraints.Builder()
-                        .setRequiredNetworkType(NetworkType.UNMETERED)
-                        .setRequiresBatteryNotLow(true)
-                        .setRequiresStorageNotLow(true)
-                        .build(),
-                )
-                .build(),
-        )
-    }
+class UpdateScheduler
+    @Inject
+    constructor(
+        @ApplicationContext private val context: Context,
+    ) {
+        fun fetchAhead() {
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                FETCHING,
+                ExistingWorkPolicy.KEEP,
+                OneTimeWorkRequestBuilder<UpdateFetchWorker>()
+                    .setConstraints(
+                        Constraints
+                            .Builder()
+                            .setRequiredNetworkType(NetworkType.UNMETERED)
+                            .setRequiresBatteryNotLow(true)
+                            .setRequiresStorageNotLow(true)
+                            .build(),
+                    ).build(),
+            )
+        }
 
-    private companion object {
-        const val FETCHING = "update-fetch"
+        private companion object {
+            const val FETCHING = "update-fetch"
+        }
     }
-}

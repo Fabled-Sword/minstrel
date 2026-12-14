@@ -35,7 +35,6 @@ class GainAudioProcessor(
     private val prefs: () -> NormalizationPrefs,
     private val store: ReplayGainStore,
 ) : BaseAudioProcessor() {
-
     /** Mirrors the player's shuffle mode, so neighbours are found in play order. */
     @Volatile var shuffleEnabled: Boolean = false
 
@@ -99,8 +98,9 @@ class GainAudioProcessor(
         val timeline = meta.timeline
         val index = timeline.getPeriodByUid(uid, Timeline.Period()).windowIndex
         val window = Timeline.Window()
-        fun itemAt(i: Int): MediaItem? =
-            if (i == C.INDEX_UNSET) null else timeline.getWindow(i, window).mediaItem
+
+        fun itemAt(i: Int): MediaItem? = if (i == C.INDEX_UNSET) null else timeline.getWindow(i, window).mediaItem
+
         fun nextOf(i: Int) = timeline.getNextWindowIndex(i, Player.REPEAT_MODE_OFF, shuffleEnabled)
 
         val cur = itemAt(index)
@@ -127,13 +127,16 @@ class GainAudioProcessor(
         private const val LOOKAHEAD = 20
 
         /** Puts what [albumPosition] reads into a MediaItem's metadata extras. */
-        fun albumExtras(albumId: String, into: Bundle = Bundle()): Bundle =
-            into.apply { putString(EXTRA_ALBUM_ID, albumId) }
+        fun albumExtras(
+            albumId: String,
+            into: Bundle = Bundle(),
+        ): Bundle = into.apply { putString(EXTRA_ALBUM_ID, albumId) }
     }
 }
 
-private fun MediaItem.albumPosition(): AlbumPosition = AlbumPosition(
-    albumId = mediaMetadata.extras?.getString(GainAudioProcessor.EXTRA_ALBUM_ID),
-    discNumber = mediaMetadata.discNumber,
-    trackNumber = mediaMetadata.trackNumber,
-)
+private fun MediaItem.albumPosition(): AlbumPosition =
+    AlbumPosition(
+        albumId = mediaMetadata.extras?.getString(GainAudioProcessor.EXTRA_ALBUM_ID),
+        discNumber = mediaMetadata.discNumber,
+        trackNumber = mediaMetadata.trackNumber,
+    )

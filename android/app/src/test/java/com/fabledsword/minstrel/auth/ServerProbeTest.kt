@@ -28,21 +28,27 @@ class ServerProbeTest {
 
     private val ca = HeldCertificate.Builder().certificateAuthority(0).build()
     private val strangerCa = HeldCertificate.Builder().certificateAuthority(0).build()
-    private val serverCertificate = HeldCertificate.Builder()
-        .signedBy(ca)
-        .addSubjectAlternativeName("localhost")
-        .build()
+    private val serverCertificate =
+        HeldCertificate
+            .Builder()
+            .signedBy(ca)
+            .addSubjectAlternativeName("localhost")
+            .build()
 
     @AfterEach
     fun teardown() {
         servers.forEach { it.shutdown() }
     }
 
-    private fun server(tls: Boolean, body: String = SETUP_STATUS): String {
+    private fun server(
+        tls: Boolean,
+        body: String = SETUP_STATUS,
+    ): String {
         val server = MockWebServer()
-        server.dispatcher = object : Dispatcher() {
-            override fun dispatch(request: RecordedRequest) = MockResponse().setBody(body)
-        }
+        server.dispatcher =
+            object : Dispatcher() {
+                override fun dispatch(request: RecordedRequest) = MockResponse().setBody(body)
+            }
         if (tls) {
             val certificates = HandshakeCertificates.Builder().heldCertificate(serverCertificate).build()
             server.useHttps(certificates.sslSocketFactory(), false)
@@ -52,25 +58,30 @@ class ServerProbeTest {
         return "localhost:${server.port}"
     }
 
-    private fun probe(trusts: HeldCertificate = ca, cleartextAllowed: Boolean = true): ServerProbe {
-        val certificates = HandshakeCertificates.Builder()
-            .addTrustedCertificate(trusts.certificate)
-            .build()
-        val client = OkHttpClient.Builder()
-            .sslSocketFactory(certificates.sslSocketFactory(), certificates.trustManager)
-            .addInterceptor { chain ->
-                schemes += chain.request().url.scheme
-                chain.proceed(chain.request())
-            }
-            .addNetworkInterceptor(CleartextGuardInterceptor { cleartextAllowed })
-            .build()
+    private fun probe(
+        trusts: HeldCertificate = ca,
+        cleartextAllowed: Boolean = true,
+    ): ServerProbe {
+        val certificates =
+            HandshakeCertificates
+                .Builder()
+                .addTrustedCertificate(trusts.certificate)
+                .build()
+        val client =
+            OkHttpClient
+                .Builder()
+                .sslSocketFactory(certificates.sslSocketFactory(), certificates.trustManager)
+                .addInterceptor { chain ->
+                    schemes += chain.request().url.scheme
+                    chain.proceed(chain.request())
+                }.addNetworkInterceptor(CleartextGuardInterceptor { cleartextAllowed })
+                .build()
         // https aimed at a plain-http port can stall until the call times
         // out; a short timeout keeps those cases quick.
         return ServerProbe(client, callTimeoutMillis = 2_000)
     }
 
-    private fun failure(result: ServerProbe.Result): String =
-        assertIs<ServerProbe.Result.Failed>(result).message
+    private fun failure(result: ServerProbe.Result): String = assertIs<ServerProbe.Result.Failed>(result).message
 
     @Test
     fun `an address without a scheme is saved as https when Minstrel answers there`() {

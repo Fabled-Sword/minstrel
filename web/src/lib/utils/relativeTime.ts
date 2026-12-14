@@ -2,12 +2,11 @@
  * Coarse "how long ago" label for an ISO timestamp — "3d ago", "5h ago",
  * "12m ago", or "just now" under a minute.
  *
- * The single source for the admin/triage surfaces, which had three
- * byte-identical private copies of this before it was extracted (admin
- * quarantine, admin playback-errors, library/hidden). Each showed the age
- * of something an operator is deciding about, so they must read the same
- * — a row that says "2d ago" on one screen and "2 days" on another makes
- * the reader wonder whether they mean different things.
+ * The one "how long ago" wording across the app: admin and collection
+ * pages, notifications, connections and signed-in devices. Ages must read
+ * the same everywhere — a row that says "2d ago" on one screen and
+ * "2 days" on another makes the reader wonder whether they mean different
+ * things.
  *
  * Deliberately NOT the formatter used by listening history. HistoryRow
  * shows a weekday and clock time for anything under a week ("Tue 21:40")

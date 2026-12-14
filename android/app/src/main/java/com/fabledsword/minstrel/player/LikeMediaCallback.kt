@@ -31,16 +31,17 @@ class LikeMediaCallback(
     private val likes: LikesRepository,
     private val scope: CoroutineScope,
 ) : MediaSession.Callback {
-
     override fun onConnect(
         session: MediaSession,
         controller: MediaSession.ControllerInfo,
     ): MediaSession.ConnectionResult {
-        val grants = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS
-            .buildUpon()
-            .add(SessionCommand(CMD_TOGGLE_LIKE, Bundle.EMPTY))
-            .build()
-        return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+        val grants =
+            MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS
+                .buildUpon()
+                .add(SessionCommand(CMD_TOGGLE_LIKE, Bundle.EMPTY))
+                .build()
+        return MediaSession.ConnectionResult
+            .AcceptedResultBuilder(session)
             .setAvailableSessionCommands(grants)
             .build()
     }
@@ -51,17 +52,19 @@ class LikeMediaCallback(
         customCommand: SessionCommand,
         args: Bundle,
     ): ListenableFuture<SessionResult> {
-        val code = if (customCommand.customAction == CMD_TOGGLE_LIKE) {
-            launchToggleForCurrent(session)
-        } else {
-            SessionResult.RESULT_ERROR_NOT_SUPPORTED
-        }
+        val code =
+            if (customCommand.customAction == CMD_TOGGLE_LIKE) {
+                launchToggleForCurrent(session)
+            } else {
+                SessionResult.RESULT_ERROR_NOT_SUPPORTED
+            }
         return Futures.immediateFuture(SessionResult(code))
     }
 
     private fun launchToggleForCurrent(session: MediaSession): Int {
-        val mediaId = session.player.currentMediaItem?.mediaId
-            ?: return SessionResult.RESULT_INFO_SKIPPED
+        val mediaId =
+            session.player.currentMediaItem?.mediaId
+                ?: return SessionResult.RESULT_INFO_SKIPPED
         scope.launch {
             val current = likes.observeIsLiked(ENTITY_TRACK, mediaId).first()
             likes.toggleLike(ENTITY_TRACK, mediaId, !current)

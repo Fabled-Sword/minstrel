@@ -245,14 +245,8 @@ func byMoreThanOneArtist(rows []dbq.ListTracksByArtistAndTitleRow) bool {
 // extension: a song's lyrics by id, timed when its .lrc file or tag is
 // timed. A song without lyrics has an empty list.
 func (b *browseHandlers) getLyricsBySongID(w http.ResponseWriter, r *http.Request) {
-	idStr := r.URL.Query().Get("id")
-	if idStr == "" {
-		WriteFail(w, r, ErrMissingParameter, "Missing required parameter: id")
-		return
-	}
-	id, ok := parseUUID(idStr)
+	id, ok := requireID(w, r, "Song not found")
 	if !ok {
-		WriteFail(w, r, ErrDataNotFound, "Song not found")
 		return
 	}
 	q := dbq.New(b.pool)

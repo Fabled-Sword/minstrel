@@ -22,8 +22,7 @@ func newLastfmTestProvider(t *testing.T, baseURL, key string) *lastfmProvider {
 	t.Cleanup(func() { lastfmBaseURL = prevBase })
 
 	p := &lastfmProvider{client: providers.NewHTTPClient(providers.HTTPOptions{Name: "lastfm", HTTPClient: &http.Client{Timeout: 5 * time.Second}, BaseBackoff: time.Millisecond})}
-	p.enabled.Store(true)
-	p.apiKey.Store(&key)
+	_ = p.Configure(ProviderSettings{Enabled: true, APIKey: key})
 	return p
 }
 
@@ -153,8 +152,7 @@ func TestLastfm_AnswersNotFoundWithoutAsking(t *testing.T) {
 	provider := func(enabled bool, key string) *lastfmProvider {
 		p := &lastfmProvider{client: providers.NewHTTPClient(providers.HTTPOptions{Name: "lastfm",
 			HTTPClient: &http.Client{Timeout: 5 * time.Second}, BaseBackoff: time.Millisecond})}
-		p.enabled.Store(enabled)
-		p.apiKey.Store(&key)
+		_ = p.Configure(ProviderSettings{Enabled: enabled, APIKey: key})
 		return p
 	}
 	ctx := context.Background()
@@ -263,9 +261,7 @@ func TestLastfm_FetchAlbumCover_WithMBIDHint(t *testing.T) {
 
 func TestLastfm_FetchAlbumCover_MissingFields(t *testing.T) {
 	p := &lastfmProvider{client: providers.NewHTTPClient(providers.HTTPOptions{Name: "lastfm", HTTPClient: &http.Client{Timeout: 5 * time.Second}, BaseBackoff: time.Millisecond})}
-	p.enabled.Store(true)
-	key := "test-key"
-	p.apiKey.Store(&key)
+	_ = p.Configure(ProviderSettings{Enabled: true, APIKey: "test-key"})
 
 	cases := []AlbumRef{
 		{},                // nothing
@@ -306,9 +302,7 @@ func TestLastfm_RateLimit_Serializes(t *testing.T) {
 		Pacer:       providers.NewInterval(lastfmTestPeriod),
 		BaseBackoff: time.Millisecond,
 	})}
-	p.enabled.Store(true)
-	key := "test-key"
-	p.apiKey.Store(&key)
+	_ = p.Configure(ProviderSettings{Enabled: true, APIKey: "test-key"})
 
 	start := time.Now()
 	_, _, _ = p.FetchArtistArt(context.Background(), ArtistRef{Name: "A"})

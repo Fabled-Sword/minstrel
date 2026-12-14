@@ -224,21 +224,8 @@ func drawScaled(dst draw.Image, r image.Rectangle, src image.Image) {
 // non-canonical form — the canonical 8-4-4-4-12 hex form has no path
 // separators or .. sequences, but defense-in-depth is cheap.
 func uuidToFilename(u pgtype.UUID) string {
-	s := pgtypeUUIDStringForCollage(u)
+	s := u.String()
 	return strings.NewReplacer("/", "_", "..", "_").Replace(s)
-}
-
-// pgtypeUUIDStringForCollage renders a pgtype.UUID as the canonical
-// 8-4-4-4-12 hex form. Local helper to avoid pulling in a third-party
-// UUID package or creating a cross-package dependency.
-func pgtypeUUIDStringForCollage(u pgtype.UUID) string {
-	if !u.Valid {
-		return ""
-	}
-	b := u.Bytes
-	return fmt.Sprintf("%02x%02x%02x%02x-%02x%02x-%02x%02x-%02x%02x-%02x%02x%02x%02x%02x%02x",
-		b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7],
-		b[8], b[9], b[10], b[11], b[12], b[13], b[14], b[15])
 }
 
 // RedrawUserPlaylistCollages draws the collage of each playlist userID made
@@ -253,12 +240,12 @@ func RedrawUserPlaylistCollages(ctx context.Context, pool *pgxpool.Pool, logger 
 	}
 	ids, err := dbq.New(pool).ListUserPlaylistIDsForOwner(ctx, userID)
 	if err != nil {
-		logger.Warn("playlists: list for collage redraw failed", "user_id", pgtypeUUIDStringForCollage(userID), "err", err)
+		logger.Warn("playlists: list for collage redraw failed", "user_id", userID.String(), "err", err)
 		return
 	}
 	for _, id := range ids {
 		if _, err := GenerateCollage(ctx, pool, id, dataDir); err != nil {
-			logger.Warn("playlists: collage redraw failed", "playlist_id", pgtypeUUIDStringForCollage(id), "err", err)
+			logger.Warn("playlists: collage redraw failed", "playlist_id", id.String(), "err", err)
 		}
 	}
 }

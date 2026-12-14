@@ -15,13 +15,21 @@ interface AdminUsersApi {
     suspend fun list(): AdminUsersListWire
 
     @PUT("api/admin/users/{id}/admin")
-    suspend fun setAdmin(@Path("id") id: String, @Body body: SetAdminBody)
+    suspend fun setAdmin(
+        @Path("id") id: String,
+        @Body body: SetAdminBody,
+    )
 
     @POST("api/admin/users/{id}/reset-password")
-    suspend fun resetPassword(@Path("id") id: String, @Body body: ResetPasswordBody)
+    suspend fun resetPassword(
+        @Path("id") id: String,
+        @Body body: ResetPasswordBody,
+    )
 
     @DELETE("api/admin/users/{id}")
-    suspend fun delete(@Path("id") id: String)
+    suspend fun delete(
+        @Path("id") id: String,
+    )
 }
 
 @Serializable
@@ -30,4 +38,6 @@ data class SetAdminBody(
 )
 
 @Serializable
-data class ResetPasswordBody(val password: String)
+data class ResetPasswordBody(
+    val password: String,
+)

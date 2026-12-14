@@ -11,9 +11,9 @@ export async function listHome(): Promise<HomePayload> {
 // data. Like-state changes, new plays, freshly-added albums surface on
 // the next refetch.
 export function createHomeQuery() {
-  return createQuery({
+  return createQuery(() => ({
     queryKey: qk.home(),
     queryFn: listHome,
     staleTime: 60_000
-  });
+  }));
 }

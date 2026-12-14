@@ -7,4 +7,7 @@ package com.fabledsword.minstrel.models
  * for null and the real card for non-null, keyed by [id] so the swap is
  * a content change rather than a re-key.
  */
-data class HomeTile<out T>(val id: String, val value: T?)
+data class HomeTile<out T>(
+    val id: String,
+    val value: T?,
+)

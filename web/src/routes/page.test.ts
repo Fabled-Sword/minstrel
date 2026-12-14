@@ -1,13 +1,12 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/svelte';
-import { readable } from 'svelte/store';
 import { emptyLikesMock } from '../test-utils/mocks/likes';
 import type { Playlist } from '#lib/api/types.js';
 
 // Mock all the queries the home page constructs.
 vi.mock('#lib/api/home.js', () => ({
   createHomeQuery: () =>
-    readable({
+    ({
       data: {
         recently_added_albums: [],
         most_played_tracks: [],
@@ -42,10 +41,10 @@ const emptyPlaylistsResponse = { owned: [], public: [] };
 
 beforeEach(() => {
   (createPlaylistsQuery as unknown as ReturnType<typeof vi.fn>).mockImplementation(() =>
-    readable({ data: emptyPlaylistsResponse, isPending: false, isError: false })
+    ({ data: emptyPlaylistsResponse, isPending: false, isError: false })
   );
   (createSystemPlaylistsStatusQuery as unknown as ReturnType<typeof vi.fn>).mockReturnValue(
-    readable({
+    ({
       data: { in_flight: false, last_run_at: null, last_error: null },
       isPending: false,
       isError: false
@@ -66,7 +65,7 @@ describe('home Playlists section', () => {
 
   test('building status sets variant=building on placeholders', () => {
     (createSystemPlaylistsStatusQuery as unknown as ReturnType<typeof vi.fn>).mockReturnValue(
-      readable({
+      ({
         data: { in_flight: true, last_run_at: null, last_error: null },
         isPending: false,
         isError: false
@@ -96,14 +95,14 @@ describe('home Playlists section', () => {
       updated_at: '2026-05-04T00:00:00Z'
     };
     (createPlaylistsQuery as unknown as ReturnType<typeof vi.fn>).mockImplementation(
-      (kind?: string) =>
-        kind === 'system'
-          ? readable({
+      (kind?: () => string | undefined) =>
+        kind?.() === 'system'
+          ? ({
               data: { owned: [forYou], public: [] },
               isPending: false,
               isError: false
             })
-          : readable({ data: emptyPlaylistsResponse, isPending: false, isError: false })
+          : ({ data: emptyPlaylistsResponse, isPending: false, isError: false })
     );
     render(Page);
     expect(screen.getByText('For You')).toBeInTheDocument();
@@ -135,10 +134,10 @@ describe('home Playlists section', () => {
     // shows all.
     const owned = Array.from({ length: 6 }, (_, i) => makeSongsLike(`sl${i}`, `Songs like ${i}`));
     (createPlaylistsQuery as unknown as ReturnType<typeof vi.fn>).mockImplementation(
-      (kind?: string) =>
-        kind === 'system'
-          ? readable({ data: { owned, public: [] }, isPending: false, isError: false })
-          : readable({ data: emptyPlaylistsResponse, isPending: false, isError: false })
+      (kind?: () => string | undefined) =>
+        kind?.() === 'system'
+          ? ({ data: { owned, public: [] }, isPending: false, isError: false })
+          : ({ data: emptyPlaylistsResponse, isPending: false, isError: false })
     );
     const { container } = render(Page);
 
@@ -179,10 +178,10 @@ describe('home Playlists section', () => {
       makeGenreMix('g3', 'Dub mix')
     ];
     (createPlaylistsQuery as unknown as ReturnType<typeof vi.fn>).mockImplementation(
-      (kind?: string) =>
-        kind === 'system'
-          ? readable({ data: { owned, public: [] }, isPending: false, isError: false })
-          : readable({ data: emptyPlaylistsResponse, isPending: false, isError: false })
+      (kind?: () => string | undefined) =>
+        kind?.() === 'system'
+          ? ({ data: { owned, public: [] }, isPending: false, isError: false })
+          : ({ data: emptyPlaylistsResponse, isPending: false, isError: false })
     );
     const { container } = render(Page);
 
@@ -230,10 +229,10 @@ describe('home Playlists section', () => {
       makePlaylist('nfy',  'new_for_you', 'New for you')
     ];
     (createPlaylistsQuery as unknown as ReturnType<typeof vi.fn>).mockImplementation(
-      (kind?: string) =>
-        kind === 'system'
-          ? readable({ data: { owned, public: [] }, isPending: false, isError: false })
-          : readable({ data: emptyPlaylistsResponse, isPending: false, isError: false })
+      (kind?: () => string | undefined) =>
+        kind?.() === 'system'
+          ? ({ data: { owned, public: [] }, isPending: false, isError: false })
+          : ({ data: emptyPlaylistsResponse, isPending: false, isError: false })
     );
     render(Page);
     expect(screen.getByText('For You')).toBeInTheDocument();

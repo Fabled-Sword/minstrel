@@ -2,7 +2,7 @@
   import { plural } from '#lib/utils/plural.js';
   import { page } from '$app/state';
   import { pageTitle } from '#lib/branding.js';
-  import { Copy, Info, Play, TriangleAlert } from 'lucide-svelte';
+  import { Copy, Info, Play, TriangleAlert } from '@lucide/svelte';
   import { playQueue } from '#lib/player/store.svelte.js';
   import {
     createDuplicatesQuery,
@@ -68,8 +68,7 @@
   let confirmingRemoveSlots = $state<string | null>(null);
   let removingSlots = $state<string | null>(null);
 
-  const queryStore = $derived(createDuplicatesQuery(groupView));
-  const query = $derived($queryStore);
+  const query = createDuplicatesQuery(() => groupView);
   const first = $derived(query.data?.pages?.[0]);
   const groups = $derived(
     (query.data?.pages ?? []).flatMap((p) => p.groups) as AdminDuplicateGroup[]
@@ -78,8 +77,7 @@
   const sweep = $derived(first?.sweep);
   const prints = $derived(first?.fingerprints);
 
-  const resolvedStore = createResolvedDuplicatesQuery();
-  const resolved = $derived($resolvedStore);
+  const resolved = createResolvedDuplicatesQuery();
   const activity = $derived(
     (resolved.data?.pages ?? []).flatMap((p) => p.items) as ResolvedDuplicateActivity[]
   );

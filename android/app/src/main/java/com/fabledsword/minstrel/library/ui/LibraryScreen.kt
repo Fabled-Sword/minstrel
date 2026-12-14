@@ -26,30 +26,30 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.launch
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Shuffle
 import com.fabledsword.minstrel.history.ui.HistoryTab
 import com.fabledsword.minstrel.library.widgets.AlbumCard
 import com.fabledsword.minstrel.library.widgets.ArtistCard
 import com.fabledsword.minstrel.likes.ui.LikedTab
-import com.fabledsword.minstrel.quarantine.ui.HiddenTab
 import com.fabledsword.minstrel.models.AlbumRef
 import com.fabledsword.minstrel.models.ArtistRef
 import com.fabledsword.minstrel.nav.AlbumDetail
 import com.fabledsword.minstrel.nav.ArtistDetail
 import com.fabledsword.minstrel.nav.Library
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Shuffle
+import com.fabledsword.minstrel.quarantine.ui.HiddenTab
 import com.fabledsword.minstrel.shared.UiState
-import com.fabledsword.minstrel.shared.widgets.ShellContentWindowInsets
 import com.fabledsword.minstrel.shared.widgets.EmptyState
 import com.fabledsword.minstrel.shared.widgets.ErrorRetry
 import com.fabledsword.minstrel.shared.widgets.MinstrelTopAppBar
 import com.fabledsword.minstrel.shared.widgets.PullToRefreshScaffold
+import com.fabledsword.minstrel.shared.widgets.ShellContentWindowInsets
 import com.fabledsword.minstrel.shared.widgets.SkeletonAlbumTile
 import com.fabledsword.minstrel.shared.widgets.SkeletonArtistTile
+import kotlinx.coroutines.launch
 
 /**
  * Library tab. Seven-tab TabBar (Artists / Albums / Genres / Years /
@@ -130,16 +130,19 @@ private fun LibraryTabPage(
     when (page) {
         TAB_ARTISTS -> ArtistsTab(viewModel = viewModel, navController = navController)
         TAB_ALBUMS -> AlbumsTab(viewModel = viewModel, navController = navController)
-        TAB_GENRES -> GenresTab(
-            onAlbumClick = { id -> navController.navigate(AlbumDetail(id)) },
-        )
-        TAB_YEARS -> YearsTab(
-            onAlbumClick = { id -> navController.navigate(AlbumDetail(id)) },
-        )
-        TAB_HISTORY -> HistoryTab(
-            onNavigateToAlbum = { id -> navController.navigate(AlbumDetail(id)) },
-            onNavigateToArtist = { id -> navController.navigate(ArtistDetail(id)) },
-        )
+        TAB_GENRES ->
+            GenresTab(
+                onAlbumClick = { id -> navController.navigate(AlbumDetail(id)) },
+            )
+        TAB_YEARS ->
+            YearsTab(
+                onAlbumClick = { id -> navController.navigate(AlbumDetail(id)) },
+            )
+        TAB_HISTORY ->
+            HistoryTab(
+                onNavigateToAlbum = { id -> navController.navigate(AlbumDetail(id)) },
+                onNavigateToArtist = { id -> navController.navigate(ArtistDetail(id)) },
+            )
         TAB_LIKED -> LikedTab(navController = navController)
         TAB_HIDDEN -> HiddenTab()
     }
@@ -174,19 +177,23 @@ private fun ArtistsTab(
         Crossfade(targetState = state::class, label = "library-artists") { _ ->
             when (val s = state) {
                 UiState.Loading -> SkeletonArtistsGrid()
-                UiState.Empty -> EmptyState(
-                    title = "No artists yet",
-                    body = "Scan a folder in your server settings to " +
-                        "populate the library.",
-                )
-                is UiState.Error -> ErrorRetry(
-                    message = s.message,
-                    onRetry = { viewModel.refresh() },
-                )
-                is UiState.Success -> ArtistsGrid(
-                    artists = s.data.artists,
-                    onArtistClick = { id -> navController.navigate(ArtistDetail(id)) },
-                )
+                UiState.Empty ->
+                    EmptyState(
+                        title = "No artists yet",
+                        body =
+                            "Scan a folder in your server settings to " +
+                                "populate the library.",
+                    )
+                is UiState.Error ->
+                    ErrorRetry(
+                        message = s.message,
+                        onRetry = { viewModel.refresh() },
+                    )
+                is UiState.Success ->
+                    ArtistsGrid(
+                        artists = s.data.artists,
+                        onArtistClick = { id -> navController.navigate(ArtistDetail(id)) },
+                    )
             }
         }
     }
@@ -202,19 +209,23 @@ private fun AlbumsTab(
         Crossfade(targetState = state::class, label = "library-albums") { _ ->
             when (val s = state) {
                 UiState.Loading -> SkeletonAlbumsGrid()
-                UiState.Empty -> EmptyState(
-                    title = "No albums yet",
-                    body = "Scan a folder in your server settings to " +
-                        "populate the library.",
-                )
-                is UiState.Error -> ErrorRetry(
-                    message = s.message,
-                    onRetry = { viewModel.refresh() },
-                )
-                is UiState.Success -> AlbumsGrid(
-                    albums = s.data.albums,
-                    onAlbumClick = { id -> navController.navigate(AlbumDetail(id)) },
-                )
+                UiState.Empty ->
+                    EmptyState(
+                        title = "No albums yet",
+                        body =
+                            "Scan a folder in your server settings to " +
+                                "populate the library.",
+                    )
+                is UiState.Error ->
+                    ErrorRetry(
+                        message = s.message,
+                        onRetry = { viewModel.refresh() },
+                    )
+                is UiState.Success ->
+                    AlbumsGrid(
+                        albums = s.data.albums,
+                        onAlbumClick = { id -> navController.navigate(AlbumDetail(id)) },
+                    )
             }
         }
     }

@@ -1,11 +1,10 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/svelte';
-import { readable } from 'svelte/store';
 import { apiClientMock } from '../../../test-utils/mocks/client';
 
 vi.mock('#lib/api/albums.js', () => ({
   createAlbumsAlphaInfiniteQuery: () =>
-    readable({
+    ({
       data: { pages: [{ items: [], total: 0, limit: 50, offset: 0 }] },
       isPending: false,
       isError: false,

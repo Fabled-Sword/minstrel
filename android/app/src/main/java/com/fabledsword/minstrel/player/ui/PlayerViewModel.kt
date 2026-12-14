@@ -27,43 +27,58 @@ import javax.inject.Inject
  */
 @HiltViewModel
 @Suppress("TooManyFunctions") // Thin transport facade — each fun forwards to PlayerController.
-class PlayerViewModel @Inject constructor(
-    private val controller: PlayerController,
-    private val likes: LikesRepository,
-) : ViewModel() {
+class PlayerViewModel
+    @Inject
+    constructor(
+        private val controller: PlayerController,
+        private val likes: LikesRepository,
+    ) : ViewModel() {
+        val uiState: StateFlow<PlayerUiState> = controller.uiState
+        val dropEvents: SharedFlow<String> = controller.dropEvents
 
-    val uiState: StateFlow<PlayerUiState> = controller.uiState
-    val dropEvents: SharedFlow<String> = controller.dropEvents
+        /**
+         * Reactive set of liked track ids — the set-based pattern the queue
+         * (and playlist/album/artist detail) uses to color each row's
+         * [com.fabledsword.minstrel.shared.widgets.LikeButton] without a
+         * per-row Flow subscription.
+         */
+        val likedTrackIds: StateFlow<Set<String>> =
+            likes
+                .observeLikedTrackIds()
+                .stateIn(
+                    scope = viewModelScope,
+                    started = SharingStarted.WhileSubscribed(SHARE_STOP_TIMEOUT_MS),
+                    initialValue = emptySet(),
+                )
 
-    /**
-     * Reactive set of liked track ids — the set-based pattern the queue
-     * (and playlist/album/artist detail) uses to color each row's
-     * [com.fabledsword.minstrel.shared.widgets.LikeButton] without a
-     * per-row Flow subscription.
-     */
-    val likedTrackIds: StateFlow<Set<String>> =
-        likes.observeLikedTrackIds()
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(SHARE_STOP_TIMEOUT_MS),
-                initialValue = emptySet(),
-            )
+        fun play() = controller.play()
 
-    fun play() = controller.play()
-    fun pause() = controller.pause()
-    fun seekTo(positionMs: Long) = controller.seekTo(positionMs)
-    fun skipToNext() = controller.skipToNext()
-    fun skipToPrevious() = controller.skipToPrevious()
-    fun seekToIndex(index: Int) = controller.seekToIndex(index)
-    fun toggleShuffle() = controller.toggleShuffle()
-    fun cycleRepeat() = controller.cycleRepeat()
-    fun moveInQueue(from: Int, to: Int) = controller.moveInQueue(from, to)
-    fun removeFromQueue(index: Int) = controller.removeFromQueue(index)
-    fun clearQueue() = controller.clearQueue()
+        fun pause() = controller.pause()
 
-    fun toggleLikeTrack(trackId: String) {
-        viewModelScope.launch { likes.toggleTrackLike(trackId, likedTrackIds.value) }
+        fun seekTo(positionMs: Long) = controller.seekTo(positionMs)
+
+        fun skipToNext() = controller.skipToNext()
+
+        fun skipToPrevious() = controller.skipToPrevious()
+
+        fun seekToIndex(index: Int) = controller.seekToIndex(index)
+
+        fun toggleShuffle() = controller.toggleShuffle()
+
+        fun cycleRepeat() = controller.cycleRepeat()
+
+        fun moveInQueue(
+            from: Int,
+            to: Int,
+        ) = controller.moveInQueue(from, to)
+
+        fun removeFromQueue(index: Int) = controller.removeFromQueue(index)
+
+        fun clearQueue() = controller.clearQueue()
+
+        fun toggleLikeTrack(trackId: String) {
+            viewModelScope.launch { likes.toggleTrackLike(trackId, likedTrackIds.value) }
+        }
     }
-}
 
 private const val SHARE_STOP_TIMEOUT_MS = 5_000L

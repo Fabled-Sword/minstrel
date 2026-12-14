@@ -3,7 +3,6 @@ package subsonic
 import (
 	"context"
 	"encoding/json"
-	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -35,7 +34,7 @@ func testStarPool(t *testing.T) (*pgxpool.Pool, dbq.User, dbq.Track, dbq.Album, 
 }
 
 func newStarHandlers(pool *pgxpool.Pool) *mediaHandlers {
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logger := slog.New(slog.DiscardHandler)
 	w := playevents.NewWriter(pool, logger, 30*time.Minute, 0.5, 30000)
 	return newMediaHandlers(pool, w, logger)
 }
@@ -45,7 +44,7 @@ func TestHandleStar_TrackIDInsertsRow(t *testing.T) {
 	m := newStarHandlers(pool)
 
 	q := url.Values{}
-	q.Set("id", uuidToID(track.ID))
+	q.Set("id", track.ID.String())
 	req := httptest.NewRequest(http.MethodGet, "/rest/star?"+q.Encode(), nil)
 	ctx := context.WithValue(req.Context(), userCtxKey, user)
 	w := httptest.NewRecorder()
@@ -67,9 +66,9 @@ func TestHandleStar_AllThreeIDsAtOnce(t *testing.T) {
 	m := newStarHandlers(pool)
 
 	q := url.Values{}
-	q.Set("id", uuidToID(track.ID))
-	q.Set("albumId", uuidToID(album.ID))
-	q.Set("artistId", uuidToID(artist.ID))
+	q.Set("id", track.ID.String())
+	q.Set("albumId", album.ID.String())
+	q.Set("artistId", artist.ID.String())
 	req := httptest.NewRequest(http.MethodGet, "/rest/star?"+q.Encode(), nil)
 	ctx := context.WithValue(req.Context(), userCtxKey, user)
 	w := httptest.NewRecorder()
@@ -111,7 +110,7 @@ func TestHandleStar_PartialMissingAtomic(t *testing.T) {
 	m := newStarHandlers(pool)
 
 	q := url.Values{}
-	q.Set("id", uuidToID(track.ID))
+	q.Set("id", track.ID.String())
 	q.Set("albumId", "00000000-0000-0000-0000-000000000000")
 	req := httptest.NewRequest(http.MethodGet, "/rest/star?"+q.Encode(), nil)
 	ctx := context.WithValue(req.Context(), userCtxKey, user)
@@ -133,7 +132,7 @@ func TestHandleUnstar_RemovesAndIsIdempotent(t *testing.T) {
 
 	// First star.
 	q := url.Values{}
-	q.Set("id", uuidToID(track.ID))
+	q.Set("id", track.ID.String())
 	star := httptest.NewRequest(http.MethodGet, "/rest/star?"+q.Encode(), nil)
 	starCtx := context.WithValue(star.Context(), userCtxKey, user)
 	starResp := httptest.NewRecorder()
@@ -243,12 +242,12 @@ func TestHandleStar_DuringNowPlaying_WritesContextualLike(t *testing.T) {
 	})
 
 	m := newStarHandlers(pool)
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logger := slog.New(slog.DiscardHandler)
 	m.logger = logger
 
 	// Start now-playing for track1 (creates open play_event with vector).
 	q1 := url.Values{}
-	q1.Set("id", uuidToID(track1.ID))
+	q1.Set("id", track1.ID.String())
 	q1.Set("submission", "false")
 	scrobReq := httptest.NewRequest(http.MethodGet, "/rest/scrobble?"+q1.Encode(), nil)
 	scrobCtx := context.WithValue(scrobReq.Context(), userCtxKey, user)
@@ -260,7 +259,7 @@ func TestHandleStar_DuringNowPlaying_WritesContextualLike(t *testing.T) {
 
 	// Star track2.
 	q2 := url.Values{}
-	q2.Set("id", uuidToID(track2.ID))
+	q2.Set("id", track2.ID.String())
 	starReq := httptest.NewRequest(http.MethodGet, "/rest/star?"+q2.Encode(), nil)
 	starCtx := context.WithValue(starReq.Context(), userCtxKey, user)
 	starResp := httptest.NewRecorder()
@@ -333,7 +332,7 @@ func TestHandleStar_TellsTheOtherApps(t *testing.T) {
 	events, cancel := m.bus.Subscribe(8)
 	defer cancel()
 
-	req := httptest.NewRequest(http.MethodGet, "/rest/star?id="+uuidToID(track.ID), nil)
+	req := httptest.NewRequest(http.MethodGet, "/rest/star?id="+track.ID.String(), nil)
 	w := httptest.NewRecorder()
 	m.handleStar(w, req.WithContext(context.WithValue(req.Context(), userCtxKey, user)))
 	if w.Code != http.StatusOK {

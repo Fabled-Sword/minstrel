@@ -35,21 +35,30 @@ import kotlin.coroutines.resumeWithException
  * Plain http still passes through [com.fabledsword.minstrel.api.CleartextGuardInterceptor]
  * on [client], so the fallback can only succeed on a home-network address.
  */
-class ServerProbe internal constructor(client: OkHttpClient, callTimeoutMillis: Long) {
-
+class ServerProbe internal constructor(
+    client: OkHttpClient,
+    callTimeoutMillis: Long,
+) {
     // Each attempt is short: a probe that stalls holds the sign-in screen.
-    @Inject constructor(client: OkHttpClient) : this(client, CALL_TIMEOUT_MILLIS)
+    @Inject
+    constructor(client: OkHttpClient) : this(client, CALL_TIMEOUT_MILLIS)
 
-    private val client: OkHttpClient = client.newBuilder()
-        .connectTimeout(callTimeoutMillis, TimeUnit.MILLISECONDS)
-        .callTimeout(callTimeoutMillis, TimeUnit.MILLISECONDS)
-        .build()
+    private val client: OkHttpClient =
+        client
+            .newBuilder()
+            .connectTimeout(callTimeoutMillis, TimeUnit.MILLISECONDS)
+            .callTimeout(callTimeoutMillis, TimeUnit.MILLISECONDS)
+            .build()
 
     sealed interface Result {
         /** Minstrel answered at [baseUrl], which includes its scheme. */
-        data class Found(val baseUrl: String) : Result
+        data class Found(
+            val baseUrl: String,
+        ) : Result
 
-        data class Failed(val message: String) : Result
+        data class Failed(
+            val message: String,
+        ) : Result
     }
 
     suspend fun find(input: String): Result {
@@ -100,21 +109,28 @@ class ServerProbe internal constructor(client: OkHttpClient, callTimeoutMillis: 
         data object Minstrel : Outcome
 
         /** Nothing answered: the next scheme may be tried. */
-        data class Unreachable(val publicCleartext: Boolean = false) : Outcome
+        data class Unreachable(
+            val publicCleartext: Boolean = false,
+        ) : Outcome
 
         /** Something answered, or TLS failed to verify: stop here. */
-        data class Stop(val message: String) : Outcome
+        data class Stop(
+            val message: String,
+        ) : Outcome
     }
 
     private suspend fun attempt(baseUrl: String): Outcome {
-        val url = "$baseUrl$SETUP_STATUS_PATH".toHttpUrlOrNull()
-            ?: return Outcome.Stop("That doesn't look like a server address.")
-        val request = Request.Builder()
-            .url(url)
-            // Lets CleartextGuardInterceptor treat the probe as a Minstrel
-            // server request, as it treats sign-in.
-            .tag(MinstrelServerRequest::class.java, MinstrelServerRequest)
-            .build()
+        val url =
+            "$baseUrl$SETUP_STATUS_PATH".toHttpUrlOrNull()
+                ?: return Outcome.Stop("That doesn't look like a server address.")
+        val request =
+            Request
+                .Builder()
+                .url(url)
+                // Lets CleartextGuardInterceptor treat the probe as a Minstrel
+                // server request, as it treats sign-in.
+                .tag(MinstrelServerRequest::class.java, MinstrelServerRequest)
+                .build()
         return try {
             client.newCall(request).await().use { response ->
                 if (isMinstrel(response)) {
@@ -123,9 +139,13 @@ class ServerProbe internal constructor(client: OkHttpClient, callTimeoutMillis: 
                     Outcome.Stop("A server answered at $baseUrl, but it isn't Minstrel.")
                 }
             }
-        } catch (@Suppress("SwallowedException") e: CleartextToPublicHostException) {
+        } catch (
+            @Suppress("SwallowedException") e: CleartextToPublicHostException,
+        ) {
             Outcome.Unreachable(publicCleartext = true)
-        } catch (@Suppress("SwallowedException") e: UnknownHostException) {
+        } catch (
+            @Suppress("SwallowedException") e: UnknownHostException,
+        ) {
             Outcome.Stop("Couldn't find a server named ${url.host}.")
         } catch (e: IOException) {
             if (isCertificateFailure(e)) {
@@ -151,21 +171,43 @@ class ServerProbe internal constructor(client: OkHttpClient, callTimeoutMillis: 
     // (hostname) or as an SSLHandshakeException caused by a
     // CertificateException or CertPathValidatorException (trust). A port
     // with no TLS fails the handshake too, but with no such cause.
-    private fun isCertificateFailure(e: IOException): Boolean =
-        generateSequence<Throwable>(e) { it.cause }
-            .take(MAX_CAUSE_DEPTH)
-            .any { it is SSLPeerUnverifiedException || it is GeneralSecurityException }
+    //
+    // OkHttp tries a host's addresses in parallel (fast fallback). When
+    // all of them fail it throws one failure and attaches the rest as
+    // suppressed, so the certificate error can sit behind a refused
+    // connection to the host's other address. Both causes and suppressed
+    // exceptions are searched.
+    private fun isCertificateFailure(e: IOException): Boolean {
+        val seen = mutableSetOf<Throwable>()
+        val pending = ArrayDeque<Throwable>().apply { add(e) }
+        var found = false
+        while (!found && pending.isNotEmpty() && seen.size < MAX_EXCEPTIONS_SEARCHED) {
+            val t = pending.removeFirst()
+            if (seen.add(t)) {
+                found = t is SSLPeerUnverifiedException || t is GeneralSecurityException
+                t.cause?.let { pending.addLast(it) }
+                pending.addAll(t.suppressed)
+            }
+        }
+        return found
+    }
 
     private suspend fun Call.await(): Response =
         suspendCancellableCoroutine { continuation ->
             continuation.invokeOnCancellation { cancel() }
             enqueue(
                 object : Callback {
-                    override fun onResponse(call: Call, response: Response) {
+                    override fun onResponse(
+                        call: Call,
+                        response: Response,
+                    ) {
                         if (continuation.isActive) continuation.resume(response) else response.close()
                     }
 
-                    override fun onFailure(call: Call, e: IOException) {
+                    override fun onFailure(
+                        call: Call,
+                        e: IOException,
+                    ) {
                         if (continuation.isActive) continuation.resumeWithException(e)
                     }
                 },
@@ -175,6 +217,6 @@ class ServerProbe internal constructor(client: OkHttpClient, callTimeoutMillis: 
     private companion object {
         const val SETUP_STATUS_PATH = "/api/auth/setup-status"
         const val CALL_TIMEOUT_MILLIS = 8_000L
-        const val MAX_CAUSE_DEPTH = 8
+        const val MAX_EXCEPTIONS_SEARCHED = 16
     }
 }

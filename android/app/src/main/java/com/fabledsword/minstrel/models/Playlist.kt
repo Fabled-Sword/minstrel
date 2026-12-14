@@ -26,8 +26,12 @@ data class PlaylistRef(
      * gives each tile one the tiles before it do not already show.
      */
     val coverAlbumIds: List<String> = emptyList(),
-    /** ISO-8601. A system mix is rebuilt in place, so this is when it was last refreshed. */
-    val createdAt: String = "",
+    /**
+     * ISO-8601, the server's updated_at. A person can't edit a system mix,
+     * so for one this is when it was last rebuilt; its created_at is only the
+     * day it first appeared, since each rebuild refills the same playlist.
+     */
+    val refreshedAt: String = "",
     /** Place on its Home shelf, 1 first; 0 when the app orders it itself. See playlists/Shelf.kt byShelfRank. */
     val shelfRank: Int = 0,
 ) {

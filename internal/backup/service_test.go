@@ -129,6 +129,16 @@ func TestMergeTidiesAndKeepsTheStoredSecret(t *testing.T) {
 	}
 }
 
+func TestMergeRemovesTheSecretWhenAsked(t *testing.T) {
+	st, err := merge(dbq.BackupSetting{SecretKey: "v1.stored"}, Update{Destination: DestinationS3, ClearSecretKey: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st.SecretKey != "" {
+		t.Errorf("secret key = %q after a clear, want it removed", st.SecretKey)
+	}
+}
+
 func TestThrottleKeepsToItsRate(t *testing.T) {
 	data := bytes.Repeat([]byte("x"), 20*1024)
 	start := time.Now()

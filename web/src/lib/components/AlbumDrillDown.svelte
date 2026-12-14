@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ChevronLeft } from 'lucide-svelte';
+  import { ChevronLeft } from '@lucide/svelte';
   import { plural } from '#lib/utils/plural.js';
   import AlbumCard from './AlbumCard.svelte';
   import EmptyState from './EmptyState.svelte';

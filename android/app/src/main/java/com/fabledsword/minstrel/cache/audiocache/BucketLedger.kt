@@ -27,10 +27,11 @@ class BucketLedger<S : Any>(
     private val lengthOf: (S) -> Long,
     lruOrder: Comparator<S>,
 ) {
-    private val spans = mapOf(
-        CacheBucket.LIKED to TreeSet(lruOrder),
-        CacheBucket.RECENT to TreeSet(lruOrder),
-    )
+    private val spans =
+        mapOf(
+            CacheBucket.LIKED to TreeSet(lruOrder),
+            CacheBucket.RECENT to TreeSet(lruOrder),
+        )
     private val bytes = mutableMapOf(CacheBucket.LIKED to 0L, CacheBucket.RECENT to 0L)
     private val spansByKey = HashMap<String, MutableSet<S>>()
     private val bucketByKey = HashMap<String, CacheBucket>()
@@ -43,16 +44,16 @@ class BucketLedger<S : Any>(
     /** Cap on Recently played bytes; 0 means unlimited. */
     var recentCapBytes: Long = 0L
 
-    fun bucketOf(key: String): CacheBucket =
-        if (key in liked) CacheBucket.LIKED else CacheBucket.RECENT
+    fun bucketOf(key: String): CacheBucket = if (key in liked) CacheBucket.LIKED else CacheBucket.RECENT
 
     fun bytesIn(bucket: CacheBucket): Long = bytes.getValue(bucket)
 
     /** Bytes the Liked budget can still take; [Long.MAX_VALUE] when unlimited. */
-    fun likedRoomBytes(): Long = when {
-        likedCapBytes <= 0L -> Long.MAX_VALUE
-        else -> (likedCapBytes - bytesIn(CacheBucket.LIKED)).coerceAtLeast(0L)
-    }
+    fun likedRoomBytes(): Long =
+        when {
+            likedCapBytes <= 0L -> Long.MAX_VALUE
+            else -> (likedCapBytes - bytesIn(CacheBucket.LIKED)).coerceAtLeast(0L)
+        }
 
     fun add(span: S) {
         val key = keyOf(span)
@@ -105,7 +106,10 @@ class BucketLedger<S : Any>(
      * [pendingBytes] describe a write about to start, so room is made for it
      * in its own bucket first. Recently played is trimmed before Liked.
      */
-    fun nextEviction(pendingKey: String? = null, pendingBytes: Long = 0L): S? {
+    fun nextEviction(
+        pendingKey: String? = null,
+        pendingBytes: Long = 0L,
+    ): S? {
         if (!armed) return null
         val pendingBucket = pendingKey?.let(::bucketOf)
         return listOf(CacheBucket.RECENT, CacheBucket.LIKED).firstNotNullOfOrNull { bucket ->
@@ -114,7 +118,10 @@ class BucketLedger<S : Any>(
         }
     }
 
-    private fun oldestIfOver(bucket: CacheBucket, incoming: Long): S? {
+    private fun oldestIfOver(
+        bucket: CacheBucket,
+        incoming: Long,
+    ): S? {
         val cap = if (bucket == CacheBucket.LIKED) likedCapBytes else recentCapBytes
         val over = cap > 0L && bytesIn(bucket) + incoming > cap
         return if (over) spans.getValue(bucket).firstOrNull() else null

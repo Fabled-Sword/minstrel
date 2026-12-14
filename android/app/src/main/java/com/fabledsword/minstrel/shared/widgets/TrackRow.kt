@@ -65,26 +65,30 @@ fun TrackRow(
     val offlineUnavailable =
         (health == ServerHealth.Offline || health == ServerHealth.ServerDown) &&
             trackId !in LocalCachedTrackIds.current
-    val titleColor = if (nowPlaying) {
-        MaterialTheme.colorScheme.primary
-    } else {
-        MaterialTheme.colorScheme.onSurface
-    }
-    val effectiveAlpha = if (offlineUnavailable) {
-        minOf(contentAlpha, OFFLINE_UNAVAILABLE_ALPHA)
-    } else {
-        contentAlpha
-    }
-    val effectiveOnClick: () -> Unit = if (offlineUnavailable) {
-        { Toast.makeText(context, OFFLINE_TAP_MESSAGE, Toast.LENGTH_SHORT).show() }
-    } else {
-        onClick
-    }
+    val titleColor =
+        if (nowPlaying) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        }
+    val effectiveAlpha =
+        if (offlineUnavailable) {
+            minOf(contentAlpha, OFFLINE_UNAVAILABLE_ALPHA)
+        } else {
+            contentAlpha
+        }
+    val effectiveOnClick: () -> Unit =
+        if (offlineUnavailable) {
+            { Toast.makeText(context, OFFLINE_TAP_MESSAGE, Toast.LENGTH_SHORT).show() }
+        } else {
+            onClick
+        }
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(enabled = enabled, onClick = effectiveOnClick)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .clickable(enabled = enabled, onClick = effectiveOnClick)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = horizontalArrangement,
     ) {

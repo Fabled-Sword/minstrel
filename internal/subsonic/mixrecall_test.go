@@ -2,7 +2,6 @@ package subsonic
 
 import (
 	"context"
-	"io"
 	"log/slog"
 	"testing"
 	"time"
@@ -56,19 +55,19 @@ func TestScrobble_CreditsTheDailyMixTheAppOpened(t *testing.T) {
 	}
 	f.exec(t, `UPDATE playlists SET kind = 'system', system_variant = 'for_you' WHERE id = $1`, mix.ID)
 
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logger := slog.New(slog.DiscardHandler)
 	recall := newMixRecall()
 	picks := f.handlers()
 	picks.recall = recall
 	media := newMediaHandlers(f.pool, playevents.NewWriter(f.pool, logger, 30*time.Minute, 0.5, 30000), logger)
 	media.recall = recall
 
-	if code := call(t, picks.getPlaylist, f.user, "c=play:Sub&id="+uuidToID(mix.ID), nil); code != 0 {
+	if code := call(t, picks.getPlaylist, f.user, "c=play:Sub&id="+mix.ID.String(), nil); code != 0 {
 		t.Fatalf("getPlaylist: error %d", code)
 	}
 	scrobble := func(song, client string) {
 		t.Helper()
-		if code := call(t, media.handleScrobble, f.user, "submission=true&c="+client+"&id="+uuidToID(f.tracks[song].ID), nil); code != 0 {
+		if code := call(t, media.handleScrobble, f.user, "submission=true&c="+client+"&id="+f.tracks[song].ID.String(), nil); code != 0 {
 			t.Fatalf("scrobble %s: error %d", song, code)
 		}
 	}

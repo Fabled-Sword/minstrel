@@ -1,7 +1,7 @@
 <script lang="ts">
   import { pageTitle } from '#lib/branding.js';
   import { goto } from '$app/navigation';
-  import { Plus } from 'lucide-svelte';
+  import { Plus } from '@lucide/svelte';
   import PlaylistCard from '#lib/components/PlaylistCard.svelte';
   import ApiErrorBanner from '#lib/components/ApiErrorBanner.svelte';
   import QuickFilter from '#lib/components/QuickFilter.svelte';
@@ -10,8 +10,7 @@
   import { useQueryClient } from '@tanstack/svelte-query';
   import { qk } from '#lib/api/queries.js';
 
-  const playlistsStore = $derived(createPlaylistsQuery());
-  const playlistsQuery = $derived($playlistsStore);
+  const playlistsQuery = createPlaylistsQuery();
   const queryClient = useQueryClient();
 
   let filter = $state('');

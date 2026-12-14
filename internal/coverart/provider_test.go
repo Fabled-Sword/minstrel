@@ -32,8 +32,8 @@ func (f *fakeAlbumProvider) FetchAlbumCover(_ context.Context, _ AlbumRef) ([]by
 }
 
 func TestRegister_AddsProvider(t *testing.T) {
-	resetRegistryForTests()
-	defer resetRegistryForTests()
+	ResetRegistryForTests()
+	defer ResetRegistryForTests()
 
 	p := &fakeProvider{id: "fake1", display: "Fake One"}
 	Register(p)
@@ -48,8 +48,8 @@ func TestRegister_AddsProvider(t *testing.T) {
 }
 
 func TestRegister_PanicsOnDuplicateID(t *testing.T) {
-	resetRegistryForTests()
-	defer resetRegistryForTests()
+	ResetRegistryForTests()
+	defer ResetRegistryForTests()
 
 	Register(&fakeProvider{id: "dup"})
 
@@ -62,8 +62,8 @@ func TestRegister_PanicsOnDuplicateID(t *testing.T) {
 }
 
 func TestProviderByID_Found(t *testing.T) {
-	resetRegistryForTests()
-	defer resetRegistryForTests()
+	ResetRegistryForTests()
+	defer ResetRegistryForTests()
 
 	Register(&fakeProvider{id: "x", display: "X"})
 
@@ -77,8 +77,8 @@ func TestProviderByID_Found(t *testing.T) {
 }
 
 func TestProviderByID_NotFound(t *testing.T) {
-	resetRegistryForTests()
-	defer resetRegistryForTests()
+	ResetRegistryForTests()
+	defer ResetRegistryForTests()
 
 	_, err := ProviderByID("missing")
 	if !errors.Is(err, ErrProviderNotFound) {
@@ -87,8 +87,8 @@ func TestProviderByID_NotFound(t *testing.T) {
 }
 
 func TestCapabilityFiltering(t *testing.T) {
-	resetRegistryForTests()
-	defer resetRegistryForTests()
+	ResetRegistryForTests()
+	defer ResetRegistryForTests()
 
 	plain := &fakeProvider{id: "plain"}
 	withAlbum := &fakeAlbumProvider{fakeProvider: fakeProvider{id: "alb"}}
@@ -119,8 +119,8 @@ func TestCapabilityFiltering(t *testing.T) {
 // DefaultEnabled to decide which providers a new server asks, and the admin
 // screen reads RequiresAPIKey to decide which ask for a key.
 func TestProviders_IdentityAndDefaults(t *testing.T) {
-	resetRegistryForTests()
-	defer resetRegistryForTests()
+	ResetRegistryForTests()
+	defer ResetRegistryForTests()
 	for _, tc := range []struct {
 		p                    Provider
 		id                   string

@@ -87,12 +87,7 @@ func seed(t *testing.T, opts seedOpts) setup {
 
 func countQueueRows(t *testing.T, s setup) int {
 	t.Helper()
-	var n int
-	if err := s.pool.QueryRow(context.Background(),
-		`SELECT count(*) FROM scrobble_queue WHERE play_event_id = $1`, s.playEvent).Scan(&n); err != nil {
-		t.Fatalf("count: %v", err)
-	}
-	return n
+	return dbtest.On(t, s.pool).Count(`SELECT count(*) FROM scrobble_queue WHERE play_event_id = $1`, s.playEvent)
 }
 
 func TestMaybeEnqueue_QualifyingPlayWithEnabledUser_InsertsRow(t *testing.T) {

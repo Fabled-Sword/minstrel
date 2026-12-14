@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/svelte';
-import { Check, X, Trash2 } from 'lucide-svelte';
+import { Check, X, Trash2 } from '@lucide/svelte';
 import RowActionsMenu from './RowActionsMenu.svelte';
 
 describe('RowActionsMenu', () => {

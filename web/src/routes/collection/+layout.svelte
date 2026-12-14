@@ -4,13 +4,13 @@
   import { QUEUES, countOf, queueLabel } from '#lib/admin/queues.js';
   import CollectionRail from '#lib/components/CollectionRail.svelte';
 
-  let { children } = $props<{ children: import('svelte').Snippet }>();
+  let { children }: { children: import('svelte').Snippet } = $props();
 
   // The Collection: the library's health. Web-only and admin-only. The
   // queues count from the admin summary, the same read Admin's Overview
   // makes, so a queue that needs you is counted the same in both places.
-  const summaryStore = createAdminSummaryQuery();
-  const summary = $derived($summaryStore.data);
+  const summaryQ = createAdminSummaryQuery();
+  const summary = $derived(summaryQ.data);
   const waiting = $derived(QUEUES.filter((d) => countOf(summary, d.key) > 0));
 </script>
 

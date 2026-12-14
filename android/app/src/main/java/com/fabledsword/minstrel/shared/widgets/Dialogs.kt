@@ -46,10 +46,11 @@ fun NameDialog(
                 onValueChange = { name = it },
                 label = { Text("Name") },
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    capitalization = KeyboardCapitalization.Sentences,
-                    imeAction = ImeAction.Done,
-                ),
+                keyboardOptions =
+                    KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Sentences,
+                        imeAction = ImeAction.Done,
+                    ),
                 keyboardActions = KeyboardActions(onDone = { if (trimmed.isNotEmpty()) onConfirm(trimmed) }),
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -105,10 +106,11 @@ fun ConfirmDestructiveDialog(
             Button(
                 onClick = onConfirm,
                 enabled = armed,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = actions.destructive,
-                    contentColor = actions.onAction,
-                ),
+                colors =
+                    ButtonDefaults.buttonColors(
+                        containerColor = actions.destructive,
+                        contentColor = actions.onAction,
+                    ),
             ) { Text(confirmLabel) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },

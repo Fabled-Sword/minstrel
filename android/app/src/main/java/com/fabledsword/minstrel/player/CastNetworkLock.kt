@@ -25,8 +25,9 @@ import timber.log.Timber
  * All methods are idempotent (`setReferenceCounted(false)` + held-checks) and
  * synchronized, so they are safe to call from any thread.
  */
-class CastNetworkLock(context: Context) {
-
+class CastNetworkLock(
+    context: Context,
+) {
     private val appContext = context.applicationContext
 
     private val wifiLock: WifiManager.WifiLock? =
@@ -47,7 +48,8 @@ class CastNetworkLock(context: Context) {
             .onFailure { Timber.w(it, "CastNetworkLock: wake acquire failed") }
         Timber.w(
             "CastNetworkLock acquired (wifi=%s wake=%s)",
-            wifiLock?.isHeld, wakeLock?.isHeld,
+            wifiLock?.isHeld,
+            wakeLock?.isHeld,
         )
     }
 

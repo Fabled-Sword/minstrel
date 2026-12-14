@@ -73,14 +73,22 @@ class DeliveryPlanTest {
 
     @Test
     fun `phone prefs come from the cached settings, with every kind on when none are cached`() {
-        val settings = NotificationSettingsWire(
-            kinds = listOf(
-                NotificationKindSettingWire("new_music", false, inbox = true, phone = false, email = true),
-                NotificationKindSettingWire("tracks_missing", true, inbox = false, phone = true, email = true),
-                NotificationKindSettingWire("quarantine_flagged", true, inbox = true, phone = true, email = true),
-            ),
-            emailAvailable = true,
-        )
+        val settings =
+            NotificationSettingsWire(
+                kinds =
+                    listOf(
+                        NotificationKindSettingWire("new_music", false, inbox = true, phone = false, email = true),
+                        NotificationKindSettingWire("tracks_missing", true, inbox = false, phone = true, email = true),
+                        NotificationKindSettingWire(
+                            "quarantine_flagged",
+                            true,
+                            inbox = true,
+                            phone = true,
+                            email = true,
+                        ),
+                    ),
+                emailAvailable = true,
+            )
         val phoneOn = phoneOnFor(settings)
         assertFalse(phoneOn("new_music"))
         assertFalse(phoneOn("tracks_missing"), "phone rides on the inbox")

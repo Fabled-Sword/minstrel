@@ -7,15 +7,15 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class VisibleGenresTest {
-
     // Server order: track count descending, name breaking ties.
-    private val index = listOf(
-        GenreCount("Rock", 420),
-        GenreCount("Electronic", 260),
-        GenreCount("rock", 12),
-        GenreCount("Alt. Rock", 7),
-        GenreCount("Rock/Pop", 3),
-    )
+    private val index =
+        listOf(
+            GenreCount("Rock", 420),
+            GenreCount("Electronic", 260),
+            GenreCount("rock", 12),
+            GenreCount("Alt. Rock", 7),
+            GenreCount("Rock/Pop", 3),
+        )
 
     @Test
     fun `count sort leaves the server's order alone`() {
@@ -79,26 +79,27 @@ class VisibleGenresTest {
 }
 
 class GroupByDecadeTest {
-
     @Test
     fun `groups by decade, newest decade first`() {
-        val out = groupByDecade(
-            listOf(
-                YearCount(2003, 4),
-                YearCount(1999, 2),
-                YearCount(2007, 1),
-                YearCount(1994, 3),
-                YearCount(2021, 5),
-            ),
-        )
+        val out =
+            groupByDecade(
+                listOf(
+                    YearCount(2003, 4),
+                    YearCount(1999, 2),
+                    YearCount(2007, 1),
+                    YearCount(1994, 3),
+                    YearCount(2021, 5),
+                ),
+            )
         assertEquals(listOf(2020, 2000, 1990), out.map { it.decade })
     }
 
     @Test
     fun `years within a decade are newest first`() {
-        val out = groupByDecade(
-            listOf(YearCount(2003, 1), YearCount(2007, 1), YearCount(2001, 1)),
-        )
+        val out =
+            groupByDecade(
+                listOf(YearCount(2003, 1), YearCount(2007, 1), YearCount(2001, 1)),
+            )
         assertEquals(listOf(2007, 2003, 2001), out.single().years.map { it.year })
     }
 
@@ -121,7 +122,6 @@ class GroupByDecadeTest {
 }
 
 class AlbumCountLabelTest {
-
     /**
      * A count that appears as "0 albums" and then corrects itself reads as a
      * bug, so the first page's flight shows nothing at all.

@@ -22,7 +22,9 @@ import retrofit2.http.POST
  */
 interface CastApi {
     @POST("api/cast/stream-token")
-    suspend fun streamToken(@Body req: StreamTokenRequest): StreamTokenResponse
+    suspend fun streamToken(
+        @Body req: StreamTokenRequest,
+    ): StreamTokenResponse
 }
 
 /**

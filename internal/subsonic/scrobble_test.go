@@ -2,7 +2,6 @@ package subsonic
 
 import (
 	"context"
-	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -38,7 +37,7 @@ func testScrobblePool(t *testing.T) (*pgxpool.Pool, dbq.User, dbq.Track) {
 }
 
 func newScrobbleHandlers(pool *pgxpool.Pool) *mediaHandlers {
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logger := slog.New(slog.DiscardHandler)
 	w := playevents.NewWriter(pool, logger, 30*time.Minute, 0.5, 30000)
 	return newMediaHandlers(pool, w, logger)
 }
@@ -48,7 +47,7 @@ func TestHandleScrobble_SubmissionFalseInsertsOpenPlayEvent(t *testing.T) {
 	m := newScrobbleHandlers(pool)
 
 	q := url.Values{}
-	q.Set("id", uuidToID(track.ID))
+	q.Set("id", track.ID.String())
 	q.Set("submission", "false")
 	req := httptest.NewRequest(http.MethodGet, "/rest/scrobble?"+q.Encode(), nil)
 	ctx := context.WithValue(req.Context(), userCtxKey, user)
@@ -75,7 +74,7 @@ func TestHandleScrobble_SubmissionTrueWritesCompletedPlay(t *testing.T) {
 	m := newScrobbleHandlers(pool)
 
 	q := url.Values{}
-	q.Set("id", uuidToID(track.ID))
+	q.Set("id", track.ID.String())
 	q.Set("submission", "true")
 	req := httptest.NewRequest(http.MethodGet, "/rest/scrobble?"+q.Encode(), nil)
 	ctx := context.WithValue(req.Context(), userCtxKey, user)
@@ -108,7 +107,7 @@ func TestHandleScrobble_AWildClockIsBoundedToNow(t *testing.T) {
 	m := newScrobbleHandlers(pool)
 
 	q := url.Values{}
-	q.Set("id", uuidToID(track.ID))
+	q.Set("id", track.ID.String())
 	q.Set("submission", "true")
 	q.Set("time", strconv.FormatInt(time.Now().AddDate(5, 0, 0).UnixMilli(), 10))
 	req := httptest.NewRequest(http.MethodGet, "/rest/scrobble?"+q.Encode(), nil)
@@ -132,7 +131,7 @@ func TestHandleScrobble_AWildClockIsBoundedToNow(t *testing.T) {
 func TestHandleScrobble_AnUnknownSongIsNotFound(t *testing.T) {
 	pool, user, _ := testScrobblePool(t)
 	m := newScrobbleHandlers(pool)
-	unknown := uuidToID(pgtype.UUID{Bytes: [16]byte{0xee}, Valid: true})
+	unknown := pgtype.UUID{Bytes: [16]byte{0xee}, Valid: true}.String()
 
 	for _, submission := range []string{"true", "false"} {
 		if code := call(t, m.handleScrobble, user, "id="+unknown+"&submission="+submission, nil); code != ErrDataNotFound {

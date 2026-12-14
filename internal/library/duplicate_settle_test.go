@@ -10,7 +10,6 @@ import (
 
 	"github.com/Fabled-Sword/minstrel/internal/db/dbq"
 	"github.com/Fabled-Sword/minstrel/internal/dbtest"
-	syncpkg "github.com/Fabled-Sword/minstrel/internal/sync"
 )
 
 // undecidedSlot is one recording filed as Void and as Reach, two songs
@@ -41,7 +40,7 @@ func emptiedTrack(t *testing.T, f oneAlbumFixture, id pgtype.UUID) bool {
 	var emptied bool
 	if err := f.pool.QueryRow(context.Background(),
 		`SELECT missing_since IS NOT NULL AND emptied_at IS NOT NULL FROM tracks WHERE id = $1`, id).Scan(&emptied); err != nil {
-		t.Fatalf("track %s is gone: %v", syncpkg.FormatUUID(id), err)
+		t.Fatalf("track %s is gone: %v", id.String(), err)
 	}
 	return emptied
 }
@@ -57,7 +56,7 @@ func settledByHand(t *testing.T, f oneAlbumFixture, actor dbq.User) {
 	if err := f.pool.QueryRow(context.Background(),
 		`SELECT count(*) FROM audit_log WHERE action = 'duplicate_wrong_file' AND actor_id = $1
 		    AND metadata->>'group_id' = $2 AND NOT (metadata->>'automatic')::boolean`,
-		actor.ID, syncpkg.FormatUUID(f.groupID)).Scan(&n); err != nil {
+		actor.ID, f.groupID.String()).Scan(&n); err != nil {
 		t.Fatal(err)
 	}
 	if n != 1 {
@@ -80,7 +79,7 @@ func TestSettleWrongSlot_GetItAgainRemovesEveryCopy_Integration(t *testing.T) {
 	}
 	for _, id := range []pgtype.UUID{f.a.ID, f.b.ID} {
 		if !emptiedTrack(t, f, id) {
-			t.Errorf("track %s is not marked missing with its slot emptied", syncpkg.FormatUUID(id))
+			t.Errorf("track %s is not marked missing with its slot emptied", id.String())
 		}
 		got, err := dbq.New(f.pool).GetTrackByID(ctx, id)
 		if err != nil {
@@ -88,7 +87,7 @@ func TestSettleWrongSlot_GetItAgainRemovesEveryCopy_Integration(t *testing.T) {
 		}
 		if got.RemovedReason == nil || *got.RemovedReason != string(RemovedForDuplicate) || got.RemovedBy != op.ID {
 			t.Errorf("track %s waits with reason %v by %v, want duplicate by the admin",
-				syncpkg.FormatUUID(id), got.RemovedReason, got.RemovedBy)
+				id.String(), got.RemovedReason, got.RemovedBy)
 		}
 	}
 	settledByHand(t, f, op)

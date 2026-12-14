@@ -338,10 +338,10 @@
             <tr class="text-left text-text-secondary">
               <th class="py-1 font-medium">Surface</th>
               <th class="py-1 font-medium">Skip rate, last {t.weeks} weeks</th>
-              <th class="py-1 text-right font-medium">Plays<span class="font-normal text-xs"> (window)</span></th>
-              <th class="py-1 text-right font-medium">Skip<span class="font-normal text-xs"> (last wk)</span></th>
-              <th class="py-1 text-right font-medium">Completion<span class="font-normal text-xs"> (last wk)</span></th>
-              <th class="py-1 text-right font-medium">Taste hit<span class="font-normal text-xs"> (window)</span></th>
+              <th class="py-1 text-right font-medium">Plays <span class="font-normal text-xs">(window)</span></th>
+              <th class="py-1 text-right font-medium">Skip <span class="font-normal text-xs">(last wk)</span></th>
+              <th class="py-1 text-right font-medium">Completion <span class="font-normal text-xs">(last wk)</span></th>
+              <th class="py-1 text-right font-medium">Taste hit <span class="font-normal text-xs">(window)</span></th>
             </tr>
           </thead>
           <tbody>

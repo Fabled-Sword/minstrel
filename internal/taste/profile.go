@@ -148,7 +148,7 @@ func BuildTasteProfile(
 	if err := persist(ctx, pool, userID, artists, tags, eras, moods); err != nil {
 		return err
 	}
-	logger.Debug("taste: profile rebuilt", "user_id", uuidString(userID),
+	logger.Debug("taste: profile rebuilt", "user_id", userID.String(),
 		"artists", len(artists), "tags", len(tags), "eras", len(eras), "moods", len(moods))
 	return nil
 }
@@ -253,7 +253,7 @@ func foldEra(eraW map[string]float64, d pgtype.Date, base, scale float64) {
 	if scale == 0 {
 		return
 	}
-	if decade := decadeOf(d); decade != "" {
+	if decade := DecadeOf(d); decade != "" {
 		eraW[decade] += base * scale
 	}
 }
@@ -276,10 +276,10 @@ func foldMoods(moodW map[string]float64, tags []dbq.TrackTag, base, scale float6
 	}
 }
 
-// decadeOf maps an album release date to a decade bucket like "1990s", or ""
-// for an absent/invalid date. Mirrored by the recommendation scorer so a
-// candidate's era is derived the same way it was learned.
-func decadeOf(d pgtype.Date) string {
+// DecadeOf maps an album release date to a decade bucket like "1990s", or ""
+// for an absent/invalid date. The recommendation scorer calls it too, so a
+// candidate's era is read the same way the profile learned it.
+func DecadeOf(d pgtype.Date) string {
 	if !d.Valid {
 		return ""
 	}
@@ -390,13 +390,4 @@ func applyFloor[K comparable](m map[K]float64, floor float64) {
 // uuidLess orders two UUIDs by raw bytes (deterministic tie-break).
 func uuidLess(a, b pgtype.UUID) bool {
 	return bytes.Compare(a.Bytes[:], b.Bytes[:]) < 0
-}
-
-// uuidString renders a pgtype.UUID canonically for log lines.
-func uuidString(u pgtype.UUID) string {
-	if !u.Valid {
-		return "<nil>"
-	}
-	return fmt.Sprintf("%x-%x-%x-%x-%x",
-		u.Bytes[0:4], u.Bytes[4:6], u.Bytes[6:8], u.Bytes[8:10], u.Bytes[10:16])
 }

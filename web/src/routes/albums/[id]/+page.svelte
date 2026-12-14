@@ -23,8 +23,7 @@
   import { useQueryClient } from '@tanstack/svelte-query';
 
   const id = $derived(page.params.id ?? '');
-  const queryStore = $derived(createAlbumQuery(id));
-  const query = $derived($queryStore);
+  const query = createAlbumQuery(() => id);
   const showSkeleton = useDelayed(() => query.isPending);
 
   const notFound = $derived(

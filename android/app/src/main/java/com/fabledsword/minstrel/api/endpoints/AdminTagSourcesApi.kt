@@ -23,10 +23,15 @@ interface AdminTagSourcesApi {
     suspend fun list(): AdminTagSourcesListWire
 
     @PATCH("api/admin/tag-sources/{id}")
-    suspend fun update(@Path("id") id: String, @Body body: UpdateTagSourceBody): AdminTagSourceWire
+    suspend fun update(
+        @Path("id") id: String,
+        @Body body: UpdateTagSourceBody,
+    ): AdminTagSourceWire
 
     @POST("api/admin/tag-sources/{id}/test")
-    suspend fun test(@Path("id") id: String): TestTagSourceWire
+    suspend fun test(
+        @Path("id") id: String,
+    ): TestTagSourceWire
 }
 
 /**

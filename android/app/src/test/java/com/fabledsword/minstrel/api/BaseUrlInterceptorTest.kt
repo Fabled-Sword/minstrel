@@ -55,9 +55,10 @@ class BaseUrlInterceptorTest {
         server.enqueue(MockResponse().setResponseCode(200))
         val client = OkHttpClient.Builder().addInterceptor(BaseUrlInterceptor(authStore)).build()
 
-        client.newCall(
-            Request.Builder().url("http://placeholder.invalid/api/test").build(),
-        ).execute()
+        client
+            .newCall(
+                Request.Builder().url("http://placeholder.invalid/api/test").build(),
+            ).execute()
 
         val recorded = server.takeRequest()
         assertEquals("/api/test", recorded.path)
@@ -74,25 +75,28 @@ class BaseUrlInterceptorTest {
         authStore.setBaseUrl(server.url("/").toString())
         var seen: HttpUrl? = null
         val client =
-            OkHttpClient.Builder()
+            OkHttpClient
+                .Builder()
                 .addInterceptor(BaseUrlInterceptor(authStore))
                 .addInterceptor { chain ->
                     seen = chain.request().url
-                    Response.Builder()
+                    Response
+                        .Builder()
                         .request(chain.request())
                         .protocol(Protocol.HTTP_1_1)
                         .code(200)
                         .message("OK")
                         .body("".toResponseBody())
                         .build()
-                }
-                .build()
+                }.build()
 
-        client.newCall(
-            Request.Builder()
-                .url("https://artwork.musicbrainz.org/release-group/abc/front-250.jpg")
-                .build(),
-        ).execute()
+        client
+            .newCall(
+                Request
+                    .Builder()
+                    .url("https://artwork.musicbrainz.org/release-group/abc/front-250.jpg")
+                    .build(),
+            ).execute()
 
         assertEquals("artwork.musicbrainz.org", seen?.host)
         assertEquals("https", seen?.scheme)
@@ -107,23 +111,25 @@ class BaseUrlInterceptorTest {
         authStore.setBaseUrl("not a url")
         var seen: HttpUrl? = null
         val client =
-            OkHttpClient.Builder()
+            OkHttpClient
+                .Builder()
                 .addInterceptor(BaseUrlInterceptor(authStore))
                 .addInterceptor { chain ->
                     seen = chain.request().url
-                    Response.Builder()
+                    Response
+                        .Builder()
                         .request(chain.request())
                         .protocol(Protocol.HTTP_1_1)
                         .code(200)
                         .message("OK")
                         .body("".toResponseBody())
                         .build()
-                }
-                .build()
+                }.build()
 
-        client.newCall(
-            Request.Builder().url("http://placeholder.invalid/api/test").build(),
-        ).execute()
+        client
+            .newCall(
+                Request.Builder().url("http://placeholder.invalid/api/test").build(),
+            ).execute()
 
         assertEquals("placeholder.invalid", seen?.host)
     }

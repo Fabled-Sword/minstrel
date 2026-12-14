@@ -28,11 +28,6 @@ SELECT COALESCE(MAX(id), 0)::BIGINT FROM library_changes;
 -- sequence stands at the backup's last change.
 SELECT COALESCE(pg_sequence_last_value(pg_get_serial_sequence('library_changes', 'id')::regclass), 0)::BIGINT;
 
--- name: GetLibraryChangesTrimmedThrough :one
--- The highest id of a delete the compactor has dropped. A cursor below it may
--- have missed that delete.
-SELECT through FROM library_changes_trimmed;
-
 -- name: DeleteSupersededLibraryChanges :execrows
 -- Removes every row a newer row for the same entity has superseded. An app
 -- reading from any cursor still meets the newer row, so it loses nothing.
@@ -43,13 +38,8 @@ DELETE FROM library_changes old
                   AND newer.id > old.id);
 
 -- name: DeleteOldLibraryDeletes :one
--- Removes deletes older than the cutoff and raises the trimmed mark past the
--- highest one, so an app whose cursor is below it starts over. Returns how
--- many went.
+-- Removes deletes older than the cutoff. Returns how many went.
 WITH gone AS (
     DELETE FROM library_changes WHERE op = 'delete' AND changed_at < $1 RETURNING id
-), mark AS (
-    UPDATE library_changes_trimmed
-       SET through = GREATEST(through, (SELECT COALESCE(max(id), 0) FROM gone))
 )
 SELECT count(*)::BIGINT FROM gone;

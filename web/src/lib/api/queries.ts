@@ -78,94 +78,94 @@ export const qk = {
   albumsByYear:             (year: number) => ['albumsByYear', year] as const,
 };
 
-export function createArtistsQuery(sort: ArtistSort) {
-  return createInfiniteQuery({
-    queryKey: qk.artists(sort),
+export function createArtistsQuery(sort: () => ArtistSort) {
+  return createInfiniteQuery(() => ({
+    queryKey: qk.artists(sort()),
     queryFn: ({ pageParam = 0 }) =>
       api.get<Page<ArtistRef>>(
-        `/api/artists?sort=${sort}&limit=${ARTIST_PAGE_SIZE}&offset=${pageParam}`
+        `/api/artists?sort=${sort()}&limit=${ARTIST_PAGE_SIZE}&offset=${pageParam}`
       ),
     initialPageParam: 0,
     getNextPageParam: pageGetNextPageParam<ArtistRef>(),
-  });
+  }));
 }
 
-export function createArtistQuery(id: string) {
-  return createQuery({
-    queryKey: qk.artist(id),
-    queryFn: () => api.get<ArtistDetail>(`/api/artists/${id}`),
-  });
+export function createArtistQuery(id: () => string) {
+  return createQuery(() => ({
+    queryKey: qk.artist(id()),
+    queryFn: () => api.get<ArtistDetail>(`/api/artists/${id()}`),
+  }));
 }
 
-export function createAlbumQuery(id: string) {
-  return createQuery({
-    queryKey: qk.album(id),
-    queryFn: () => api.get<AlbumDetail>(`/api/albums/${id}`),
-  });
+export function createAlbumQuery(id: () => string) {
+  return createQuery(() => ({
+    queryKey: qk.album(id()),
+    queryFn: () => api.get<AlbumDetail>(`/api/albums/${id()}`),
+  }));
 }
 
-export function createSimilarArtistsQuery(id: string) {
-  return createQuery({
-    queryKey: qk.similarArtists(id),
-    queryFn: () => api.get<ArtistRef[]>(`/api/artists/${id}/similar`),
-    enabled: id.length > 0,
-  });
+export function createSimilarArtistsQuery(id: () => string) {
+  return createQuery(() => ({
+    queryKey: qk.similarArtists(id()),
+    queryFn: () => api.get<ArtistRef[]>(`/api/artists/${id()}/similar`),
+    enabled: id().length > 0,
+  }));
 }
 
-export function createArtistTopTracksQuery(id: string) {
-  return createQuery({
-    queryKey: qk.artistTopTracks(id),
-    queryFn: () => api.get<TrackRef[]>(`/api/artists/${id}/top-tracks`),
-    enabled: id.length > 0,
-  });
+export function createArtistTopTracksQuery(id: () => string) {
+  return createQuery(() => ({
+    queryKey: qk.artistTopTracks(id()),
+    queryFn: () => api.get<TrackRef[]>(`/api/artists/${id()}/top-tracks`),
+    enabled: id().length > 0,
+  }));
 }
 
-export function createSearchQuery(q: string) {
-  return createQuery({
-    queryKey: qk.search(q),
+export function createSearchQuery(q: () => string) {
+  return createQuery(() => ({
+    queryKey: qk.search(q()),
     queryFn: () =>
       api.get<SearchResponse>(
-        `/api/search?q=${encodeURIComponent(q)}&limit=${SEARCH_SUMMARY_LIMIT}`
+        `/api/search?q=${encodeURIComponent(q())}&limit=${SEARCH_SUMMARY_LIMIT}`
       ),
-    enabled: q.length > 0
-  });
+    enabled: q().length > 0
+  }));
 }
 
-export function createSearchArtistsInfiniteQuery(q: string) {
-  return createInfiniteQuery({
-    queryKey: qk.searchArtists(q),
+export function createSearchArtistsInfiniteQuery(q: () => string) {
+  return createInfiniteQuery(() => ({
+    queryKey: qk.searchArtists(q()),
     queryFn: ({ pageParam = 0 }) =>
       api.get<SearchResponse>(
-        `/api/search?q=${encodeURIComponent(q)}&limit=${SEARCH_FACET_PAGE_SIZE}&offset=${pageParam}`
+        `/api/search?q=${encodeURIComponent(q())}&limit=${SEARCH_FACET_PAGE_SIZE}&offset=${pageParam}`
       ).then((r) => r.artists),
     initialPageParam: 0,
     getNextPageParam: pageGetNextPageParam<ArtistRef>(),
-    enabled: q.length > 0
-  });
+    enabled: q().length > 0
+  }));
 }
 
-export function createSearchAlbumsInfiniteQuery(q: string) {
-  return createInfiniteQuery({
-    queryKey: qk.searchAlbums(q),
+export function createSearchAlbumsInfiniteQuery(q: () => string) {
+  return createInfiniteQuery(() => ({
+    queryKey: qk.searchAlbums(q()),
     queryFn: ({ pageParam = 0 }) =>
       api.get<SearchResponse>(
-        `/api/search?q=${encodeURIComponent(q)}&limit=${SEARCH_FACET_PAGE_SIZE}&offset=${pageParam}`
+        `/api/search?q=${encodeURIComponent(q())}&limit=${SEARCH_FACET_PAGE_SIZE}&offset=${pageParam}`
       ).then((r) => r.albums),
     initialPageParam: 0,
     getNextPageParam: pageGetNextPageParam<AlbumRef>(),
-    enabled: q.length > 0
-  });
+    enabled: q().length > 0
+  }));
 }
 
-export function createSearchTracksInfiniteQuery(q: string) {
-  return createInfiniteQuery({
-    queryKey: qk.searchTracks(q),
+export function createSearchTracksInfiniteQuery(q: () => string) {
+  return createInfiniteQuery(() => ({
+    queryKey: qk.searchTracks(q()),
     queryFn: ({ pageParam = 0 }) =>
       api.get<SearchResponse>(
-        `/api/search?q=${encodeURIComponent(q)}&limit=${SEARCH_FACET_PAGE_SIZE}&offset=${pageParam}`
+        `/api/search?q=${encodeURIComponent(q())}&limit=${SEARCH_FACET_PAGE_SIZE}&offset=${pageParam}`
       ).then((r) => r.tracks),
     initialPageParam: 0,
     getNextPageParam: pageGetNextPageParam<TrackRef>(),
-    enabled: q.length > 0
-  });
+    enabled: q().length > 0
+  }));
 }

@@ -5,7 +5,6 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
-	"sync/atomic"
 	"time"
 
 	"github.com/Fabled-Sword/minstrel/internal/buildinfo"
@@ -30,8 +29,8 @@ const (
 // falls back to the artist's tags by artist MBID, down-weighted as a
 // coarser signal. Name-based lookup is deferred to providers like Last.fm.
 type musicbrainzProvider struct {
-	enabled atomic.Bool
-	client  *providers.HTTPClient
+	providers.Configured
+	client *providers.HTTPClient
 }
 
 func init() {
@@ -54,11 +53,6 @@ func (p *musicbrainzProvider) DisplayName() string  { return "MusicBrainz" }
 func (p *musicbrainzProvider) RequiresAPIKey() bool { return false }
 func (p *musicbrainzProvider) DefaultEnabled() bool { return true }
 
-func (p *musicbrainzProvider) Configure(s ProviderSettings) error {
-	p.enabled.Store(s.Enabled)
-	return nil
-}
-
 // mbTagsResponse models the subset of /ws/2/recording/{mbid}?inc=tags we read.
 type mbTagsResponse struct {
 	Tags []mbTag `json:"tags"`
@@ -75,7 +69,7 @@ type mbTag struct {
 // error at the recording step is returned as-is (retry) rather than silently
 // masked by the artist fallback.
 func (p *musicbrainzProvider) FetchTrackTags(ctx context.Context, ref TrackRef) ([]Tag, error) {
-	if !p.enabled.Load() {
+	if !p.Enabled() {
 		return nil, ErrNotFound
 	}
 	if ref.MBID != "" {

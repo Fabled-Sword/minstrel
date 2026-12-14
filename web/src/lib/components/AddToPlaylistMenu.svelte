@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Plus } from 'lucide-svelte';
+  import { Plus } from '@lucide/svelte';
   import { useQueryClient } from '@tanstack/svelte-query';
   import { createPlaylistsQuery, appendTracks, createPlaylist } from '#lib/api/playlists.js';
   import { qk } from '#lib/api/queries.js';
@@ -17,8 +17,7 @@
   } = $props();
 
   const queryClient = useQueryClient();
-  const playlistsStore = $derived(createPlaylistsQuery());
-  const playlistsQuery = $derived($playlistsStore);
+  const playlistsQuery = createPlaylistsQuery();
   const ownPlaylists = $derived(
     (playlistsQuery?.data?.owned ?? []).slice().sort((a, b) => a.name.localeCompare(b.name))
   );

@@ -3,7 +3,7 @@
   import Cover from '#lib/components/Cover.svelte';
   import { plural } from '#lib/utils/plural.js';
   import { pageTitle } from '#lib/branding.js';
-  import { FileCheck, FileX } from 'lucide-svelte';
+  import { FileCheck, FileX } from '@lucide/svelte';
   import { createSuspectSourcesQuery, removeSuspectFile, setSuspectVerdict } from '#lib/api/admin.js';
   import { errMessage } from '#lib/api/errors.js';
   import { pushToast } from '#lib/stores/toast.svelte.js';
@@ -21,8 +21,7 @@
   // is a reason to look, not proof, so each row says what was done and offers
   // the undo: "This one is fine" lets the track back for good.
 
-  const queryStore = createSuspectSourcesQuery();
-  const query = $derived($queryStore);
+  const query = createSuspectSourcesQuery();
   const total = $derived(query.data?.pages?.[0]?.total ?? 0);
 
   // The server groups each page by folder, so a folder that straddles a page
@@ -167,7 +166,7 @@
                     {t.artist_name} ·
                     <a href="/albums/{t.album_id}" class="hover:text-text-primary hover:underline"
                       >{t.album_title}</a
-                    >{#if position(t)}<span class="text-text-muted"> · {position(t)}</span>{/if}
+                    >{#if position(t)}<span class="text-text-muted">{' '}· {position(t)}</span>{/if}
                   </div>
                   <!-- The file name is the evidence; the markers are read from it. -->
                   <div class="truncate font-mono text-xs text-text-muted" title={t.file_path}>

@@ -35,12 +35,12 @@ import com.fabledsword.minstrel.models.AdminQuarantineItemRef
 import com.fabledsword.minstrel.nav.AdminQuarantine
 import com.fabledsword.minstrel.shared.UiState
 import com.fabledsword.minstrel.shared.widgets.ConfirmDestructiveDialog
-import com.fabledsword.minstrel.shared.widgets.ShellContentWindowInsets
 import com.fabledsword.minstrel.shared.widgets.EmptyState
 import com.fabledsword.minstrel.shared.widgets.ErrorRetry
 import com.fabledsword.minstrel.shared.widgets.LoadingCentered
 import com.fabledsword.minstrel.shared.widgets.MinstrelTopAppBar
 import com.fabledsword.minstrel.shared.widgets.PullToRefreshScaffold
+import com.fabledsword.minstrel.shared.widgets.ShellContentWindowInsets
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -74,22 +74,26 @@ fun AdminQuarantineScreen(
         ) {
             when (val s = state) {
                 UiState.Loading -> LoadingCentered()
-                UiState.Empty -> EmptyState(
-                    title = "No reports",
-                    body = "When listeners flag a track as a bad rip, wrong tags or " +
-                        "a duplicate, their reports gather here.",
-                )
-                is UiState.Error -> ErrorRetry(
-                    title = "Couldn't load queue",
-                    message = s.message,
-                    onRetry = { viewModel.refresh() },
-                )
-                is UiState.Success -> QueueList(
-                    rows = s.data,
-                    onResolve = viewModel::resolve,
-                    onRemoveFile = viewModel::removeFile,
-                    onDeleteFile = viewModel::deleteFile,
-                )
+                UiState.Empty ->
+                    EmptyState(
+                        title = "No reports",
+                        body =
+                            "When listeners flag a track as a bad rip, wrong tags or " +
+                                "a duplicate, their reports gather here.",
+                    )
+                is UiState.Error ->
+                    ErrorRetry(
+                        title = "Couldn't load queue",
+                        message = s.message,
+                        onRetry = { viewModel.refresh() },
+                    )
+                is UiState.Success ->
+                    QueueList(
+                        rows = s.data,
+                        onResolve = viewModel::resolve,
+                        onRemoveFile = viewModel::removeFile,
+                        onDeleteFile = viewModel::deleteFile,
+                    )
             }
         }
     }
@@ -98,7 +102,10 @@ fun AdminQuarantineScreen(
 /** A confirm asked of the admin before a removal: which one, and of which track. */
 private enum class Removal { File, Library }
 
-private data class PendingRemoval(val row: AdminQuarantineItemRef, val kind: Removal)
+private data class PendingRemoval(
+    val row: AdminQuarantineItemRef,
+    val kind: Removal,
+)
 
 @Composable
 private fun QueueList(
@@ -146,20 +153,23 @@ private fun RemovalConfirm(
     onDismiss: () -> Unit,
 ) {
     val title = pending.row.trackTitle
-    val (heading, body, action) = when (pending.kind) {
-        Removal.File -> Triple(
-            "Remove the file?",
-            "Delete the file of \u201c$title\u201d and keep the track. It waits, with its likes " +
-                "and plays, and takes over a good copy when one is in the library. Its reports are cleared.",
-            "Remove the file",
-        )
-        Removal.Library -> Triple(
-            "Remove from library?",
-            "Remove \u201c$title\u201d and its file for good, with its likes, plays and playlist " +
-                "places. To keep the track for a good copy, remove the file instead.",
-            "Remove from library",
-        )
-    }
+    val (heading, body, action) =
+        when (pending.kind) {
+            Removal.File ->
+                Triple(
+                    "Remove the file?",
+                    "Delete the file of \u201c$title\u201d and keep the track. It waits, with its likes " +
+                        "and plays, and takes over a good copy when one is in the library. Its reports are cleared.",
+                    "Remove the file",
+                )
+            Removal.Library ->
+                Triple(
+                    "Remove from library?",
+                    "Remove \u201c$title\u201d and its file for good, with its likes, plays and playlist " +
+                        "places. To keep the track for a good copy, remove the file instead.",
+                    "Remove from library",
+                )
+        }
     ConfirmDestructiveDialog(
         title = heading,
         text = body,
@@ -177,9 +187,10 @@ private fun QuarantineRow(
     onDeleteFile: () -> Unit,
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(

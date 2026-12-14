@@ -8,13 +8,12 @@
 // Tests that assert on liked-state changes (LikeButton.test.ts) keep
 // their state-driven mocks inline.
 
-import { readable } from 'svelte/store';
 import { vi } from 'vitest';
 
 export function emptyLikesMock() {
   return {
     createLikedIdsQuery: () =>
-      readable({
+      ({
         data: { track_ids: [], album_ids: [], artist_ids: [] },
         isPending: false,
         isError: false

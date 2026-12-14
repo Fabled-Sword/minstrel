@@ -8,7 +8,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class GainStageTest {
-
     private fun floats(vararg v: Float): ByteBuffer =
         ByteBuffer.allocateDirect(v.size * 4).order(ByteOrder.nativeOrder()).apply {
             v.forEach { putFloat(it) }
@@ -21,7 +20,12 @@ class GainStageTest {
             flip()
         }
 
-    private fun runFloat(stage: GainStage, input: ByteBuffer, target: Float, limiting: Boolean): FloatArray {
+    private fun runFloat(
+        stage: GainStage,
+        input: ByteBuffer,
+        target: Float,
+        limiting: Boolean,
+    ): FloatArray {
         val out = ByteBuffer.allocateDirect(input.remaining()).order(ByteOrder.nativeOrder())
         stage.process(input, out, channels = 2, isFloat = true, target = target, limiting = limiting)
         out.flip()

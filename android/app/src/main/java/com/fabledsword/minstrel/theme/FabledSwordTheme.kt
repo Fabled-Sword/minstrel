@@ -23,7 +23,6 @@ data class FabledSwordTheme(
     val slate: Color,
     val iron: Color,
     val obsidian: Color,
-
     // Mode-independent action + status colors.
     val moss: Color,
     val bronze: Color,
@@ -33,7 +32,6 @@ data class FabledSwordTheme(
     val info: Color,
     val accent: Color,
     val onAction: Color,
-
     // Radii.
     val radiusSm: Dp,
     val radiusMd: Dp,
@@ -41,49 +39,51 @@ data class FabledSwordTheme(
     val radiusXl: Dp,
 ) {
     companion object {
-        val Dark: FabledSwordTheme = FabledSwordTheme(
-            parchment = FabledSwordDarkTokens.parchment,
-            vellum = FabledSwordDarkTokens.vellum,
-            ash = FabledSwordDarkTokens.ash,
-            pewter = FabledSwordDarkTokens.pewter,
-            slate = FabledSwordDarkTokens.slate,
-            iron = FabledSwordDarkTokens.iron,
-            obsidian = FabledSwordDarkTokens.obsidian,
-            moss = FabledSwordFlatTokens.moss,
-            bronze = FabledSwordFlatTokens.bronze,
-            oxblood = FabledSwordFlatTokens.oxblood,
-            warning = FabledSwordFlatTokens.warning,
-            error = FabledSwordFlatTokens.error,
-            info = FabledSwordFlatTokens.info,
-            accent = FabledSwordFlatTokens.accent,
-            onAction = FabledSwordFlatTokens.onAction,
-            radiusSm = FabledSwordFlatTokens.radiusSm,
-            radiusMd = FabledSwordFlatTokens.radiusMd,
-            radiusLg = FabledSwordFlatTokens.radiusLg,
-            radiusXl = FabledSwordFlatTokens.radiusXl,
-        )
+        val Dark: FabledSwordTheme =
+            FabledSwordTheme(
+                parchment = FabledSwordDarkTokens.parchment,
+                vellum = FabledSwordDarkTokens.vellum,
+                ash = FabledSwordDarkTokens.ash,
+                pewter = FabledSwordDarkTokens.pewter,
+                slate = FabledSwordDarkTokens.slate,
+                iron = FabledSwordDarkTokens.iron,
+                obsidian = FabledSwordDarkTokens.obsidian,
+                moss = FabledSwordFlatTokens.moss,
+                bronze = FabledSwordFlatTokens.bronze,
+                oxblood = FabledSwordFlatTokens.oxblood,
+                warning = FabledSwordFlatTokens.warning,
+                error = FabledSwordFlatTokens.error,
+                info = FabledSwordFlatTokens.info,
+                accent = FabledSwordFlatTokens.accent,
+                onAction = FabledSwordFlatTokens.onAction,
+                radiusSm = FabledSwordFlatTokens.radiusSm,
+                radiusMd = FabledSwordFlatTokens.radiusMd,
+                radiusLg = FabledSwordFlatTokens.radiusLg,
+                radiusXl = FabledSwordFlatTokens.radiusXl,
+            )
 
-        val Light: FabledSwordTheme = FabledSwordTheme(
-            parchment = FabledSwordLightTokens.parchment,
-            vellum = FabledSwordLightTokens.vellum,
-            ash = FabledSwordLightTokens.ash,
-            pewter = FabledSwordLightTokens.pewter,
-            slate = FabledSwordLightTokens.slate,
-            iron = FabledSwordLightTokens.iron,
-            obsidian = FabledSwordLightTokens.obsidian,
-            moss = FabledSwordFlatTokens.moss,
-            bronze = FabledSwordFlatTokens.bronze,
-            oxblood = FabledSwordFlatTokens.oxblood,
-            warning = FabledSwordFlatTokens.warning,
-            error = FabledSwordFlatTokens.error,
-            info = FabledSwordFlatTokens.info,
-            accent = FabledSwordFlatTokens.accent,
-            onAction = FabledSwordFlatTokens.onAction,
-            radiusSm = FabledSwordFlatTokens.radiusSm,
-            radiusMd = FabledSwordFlatTokens.radiusMd,
-            radiusLg = FabledSwordFlatTokens.radiusLg,
-            radiusXl = FabledSwordFlatTokens.radiusXl,
-        )
+        val Light: FabledSwordTheme =
+            FabledSwordTheme(
+                parchment = FabledSwordLightTokens.parchment,
+                vellum = FabledSwordLightTokens.vellum,
+                ash = FabledSwordLightTokens.ash,
+                pewter = FabledSwordLightTokens.pewter,
+                slate = FabledSwordLightTokens.slate,
+                iron = FabledSwordLightTokens.iron,
+                obsidian = FabledSwordLightTokens.obsidian,
+                moss = FabledSwordFlatTokens.moss,
+                bronze = FabledSwordFlatTokens.bronze,
+                oxblood = FabledSwordFlatTokens.oxblood,
+                warning = FabledSwordFlatTokens.warning,
+                error = FabledSwordFlatTokens.error,
+                info = FabledSwordFlatTokens.info,
+                accent = FabledSwordFlatTokens.accent,
+                onAction = FabledSwordFlatTokens.onAction,
+                radiusSm = FabledSwordFlatTokens.radiusSm,
+                radiusMd = FabledSwordFlatTokens.radiusMd,
+                radiusLg = FabledSwordFlatTokens.radiusLg,
+                radiusXl = FabledSwordFlatTokens.radiusXl,
+            )
     }
 }
 

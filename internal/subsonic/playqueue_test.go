@@ -95,7 +95,7 @@ func (f picksFixture) saveQueue(t *testing.T, query string) int {
 // it.
 func TestPlayQueue_SavedByOneAppIsWhatTheNextOneGets(t *testing.T) {
 	f := seedPicks(t)
-	id := func(title string) string { return uuidToID(f.tracks[title].ID) }
+	id := func(title string) string { return f.tracks[title].ID.String() }
 
 	if q := f.playQueue(t, f.user); q != nil {
 		t.Fatalf("before any save: queue %+v, want none", q)

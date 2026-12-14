@@ -15,7 +15,10 @@ plugins {
 
 android {
     namespace = "com.fabledsword.minstrel"
-    compileSdk = 36
+    // 37.1: Compose 1.13 requires compiling against Android 37.1 or later.
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         applicationId = "com.fabledsword.minstrel"

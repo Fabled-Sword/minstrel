@@ -10,6 +10,7 @@ import (
 	"github.com/Fabled-Sword/minstrel/internal/apierror"
 	"github.com/Fabled-Sword/minstrel/internal/audit"
 	"github.com/Fabled-Sword/minstrel/internal/auth"
+	"github.com/Fabled-Sword/minstrel/internal/db"
 	"github.com/Fabled-Sword/minstrel/internal/db/dbq"
 )
 
@@ -64,7 +65,7 @@ func (h *handlers) handleListMySessions(w http.ResponseWriter, r *http.Request) 
 	out := make([]sessionResp, 0, len(rows))
 	for _, s := range rows {
 		out = append(out, sessionResp{
-			ID:         uuidToString(s.ID),
+			ID:         s.ID.String(),
 			UserAgent:  s.UserAgent,
 			CreatedIP:  s.CreatedIp,
 			LastIP:     s.LastIp,
@@ -82,7 +83,7 @@ func (h *handlers) handleRevokeMySession(w http.ResponseWriter, r *http.Request)
 	if !ok {
 		return
 	}
-	id, ok := parseUUID(chi.URLParam(r, "id"))
+	id, ok := db.ParseUUID(chi.URLParam(r, "id"))
 	if !ok {
 		// Malformed and belongs-to-someone-else collapse to one answer on
 		// purpose: a distinguishable response would let a caller probe

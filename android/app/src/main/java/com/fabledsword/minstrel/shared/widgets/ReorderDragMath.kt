@@ -12,8 +12,10 @@ import kotlin.math.roundToInt
  * down moves one row, half a row up stays put. A row not yet measured
  * (height 0) moves nothing.
  */
-internal fun reorderDragDelta(offsetPx: Float, rowHeightPx: Int): Int =
-    if (rowHeightPx > 0) (offsetPx / rowHeightPx).roundToInt() else 0
+internal fun reorderDragDelta(
+    offsetPx: Float,
+    rowHeightPx: Int,
+): Int = if (rowHeightPx > 0) (offsetPx / rowHeightPx).roundToInt() else 0
 
 /**
  * The index a row dragged from [index] lands on, in a list of [count] rows

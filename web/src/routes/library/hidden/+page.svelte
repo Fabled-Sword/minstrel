@@ -2,7 +2,7 @@
   import Cover from '#lib/components/Cover.svelte';
   import KindPill from '#lib/components/KindPill.svelte';
   import { pageTitle } from '#lib/branding.js';
-  import { RotateCcw } from 'lucide-svelte';
+  import { RotateCcw } from '@lucide/svelte';
   import { useQueryClient } from '@tanstack/svelte-query';
   import { createMyQuarantineQuery, unflagTrack } from '#lib/api/quarantine.js';
   import { qk } from '#lib/api/queries.js';
@@ -12,8 +12,7 @@
   import { relativeTime } from '#lib/utils/relativeTime.js';
 
   const client = useQueryClient();
-  const queryStore = createMyQuarantineQuery();
-  const query = $derived($queryStore);
+  const query = createMyQuarantineQuery();
   const rows = $derived((query.data ?? []) as QuarantineMineRow[]);
 
   const REASON_LABELS: Record<QuarantineReason, string> = {

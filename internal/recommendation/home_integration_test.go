@@ -19,7 +19,7 @@ import (
 // twice. 20 liked artists, none played → Rediscover 10 + You-might-like 10.
 func TestHomeData_YouMightLike_FallbackFillsFromLikedArtists(t *testing.T) {
 	pool := dbtest.Pool(t)
-	user := seedUser(t, pool, "home-yml-fallback")
+	user := dbtest.SeedUser(t, pool, "home-yml-fallback")
 	liked := make(map[pgtype.UUID]bool, 20)
 	for i := 0; i < 20; i++ {
 		a := seedArtist(t, pool, fmt.Sprintf("YmlArtist%02d", i), "")
@@ -55,7 +55,7 @@ func TestHomeData_YouMightLike_FallbackFillsFromLikedArtists(t *testing.T) {
 // artists, no artist-likes, no plays → the artist row fills from them.
 func TestHomeData_YouMightLike_FallbackFromLikedTrackArtists(t *testing.T) {
 	pool := dbtest.Pool(t)
-	user := seedUser(t, pool, "home-yml-trackartists")
+	user := dbtest.SeedUser(t, pool, "home-yml-trackartists")
 	fromLiked := make(map[pgtype.UUID]bool, 12)
 	for i := 0; i < 12; i++ {
 		a := seedArtist(t, pool, fmt.Sprintf("TrkArtist%02d", i), "")
@@ -85,7 +85,7 @@ func TestHomeData_YouMightLike_FallbackFromLikedTrackArtists(t *testing.T) {
 
 func TestHomeData_NewUser_AllSectionsEmpty(t *testing.T) {
 	pool := dbtest.Pool(t)
-	user := seedUser(t, pool, "home-newuser")
+	user := dbtest.SeedUser(t, pool, "home-newuser")
 
 	got, err := HomeData(context.Background(), pool, user.ID)
 	if err != nil {
@@ -118,7 +118,7 @@ var _ map[pgtype.UUID]struct{}
 
 func TestHomeData_RecentlyAdded_OrderedByCreatedAt(t *testing.T) {
 	pool := dbtest.Pool(t)
-	user := seedUser(t, pool, "home-recents")
+	user := dbtest.SeedUser(t, pool, "home-recents")
 	a1 := seedArtist(t, pool, "ArtistA", "")
 	// Three albums, oldest first — created_at increases naturally with each insert.
 	al1 := seedAlbumForArtist(t, pool, a1.ID, "Older")
@@ -144,7 +144,7 @@ func TestHomeData_RecentlyAdded_OrderedByCreatedAt(t *testing.T) {
 
 func TestHomeData_MostPlayed_RanksByCount_HonorsQuarantine(t *testing.T) {
 	pool := dbtest.Pool(t)
-	user := seedUser(t, pool, "home-mostplayed")
+	user := dbtest.SeedUser(t, pool, "home-mostplayed")
 	artist := seedArtist(t, pool, "ArtistB", "")
 	album := seedAlbumForArtist(t, pool, artist.ID, "AlbumB")
 	tHigh := seedTrackOnAlbum(t, pool, album.ID, artist.ID, "High")
@@ -181,7 +181,7 @@ func TestHomeData_MostPlayed_RanksByCount_HonorsQuarantine(t *testing.T) {
 
 func TestHomeData_RediscoverAlbums_FallbackWhenSparse(t *testing.T) {
 	pool := dbtest.Pool(t)
-	user := seedUser(t, pool, "home-rediscover")
+	user := dbtest.SeedUser(t, pool, "home-rediscover")
 	artist := seedArtist(t, pool, "ArtistC", "")
 	// Like one album NOW (won't satisfy >30d eligibility) — should still
 	// surface via fallback because primary returns 0 rows.
@@ -210,7 +210,7 @@ func TestHomeData_RediscoverAlbums_FallbackWhenSparse(t *testing.T) {
 // explicit general_likes_albums entry.
 func TestHomeData_Rediscover_AlbumFromTrackLikes(t *testing.T) {
 	pool := dbtest.Pool(t)
-	user := seedUser(t, pool, "home-redis-tracklike")
+	user := dbtest.SeedUser(t, pool, "home-redis-tracklike")
 	artist := seedArtist(t, pool, "ArtistTL", "")
 	al := seedAlbumForArtist(t, pool, artist.ID, "TrackLiked")
 	t1 := seedTrackOnAlbum(t, pool, al.ID, artist.ID, "T1")
@@ -242,7 +242,7 @@ func TestHomeData_Rediscover_AlbumFromTrackLikes(t *testing.T) {
 // album-like exists.
 func TestHomeData_Rediscover_AlbumTrackLikeThreshold(t *testing.T) {
 	pool := dbtest.Pool(t)
-	user := seedUser(t, pool, "home-redis-threshold")
+	user := dbtest.SeedUser(t, pool, "home-redis-threshold")
 	artist := seedArtist(t, pool, "ArtistTh", "")
 	al := seedAlbumForArtist(t, pool, artist.ID, "OneTrackLiked")
 	t1 := seedTrackOnAlbum(t, pool, al.ID, artist.ID, "Solo")
@@ -267,7 +267,7 @@ func TestHomeData_Rediscover_AlbumTrackLikeThreshold(t *testing.T) {
 // eligible.
 func TestHomeData_Rediscover_DiversityCap(t *testing.T) {
 	pool := dbtest.Pool(t)
-	user := seedUser(t, pool, "home-redis-cap")
+	user := dbtest.SeedUser(t, pool, "home-redis-cap")
 	artist := seedArtist(t, pool, "ArtistDom", "")
 	albums := []dbq.Album{
 		seedAlbumForArtist(t, pool, artist.ID, "A1"),
@@ -301,7 +301,7 @@ func TestHomeData_Rediscover_DiversityCap(t *testing.T) {
 // broken if the user is actively spinning it).
 func TestHomeData_Rediscover_DedupVsMostPlayed(t *testing.T) {
 	pool := dbtest.Pool(t)
-	user := seedUser(t, pool, "home-redis-dedup")
+	user := dbtest.SeedUser(t, pool, "home-redis-dedup")
 	artist := seedArtist(t, pool, "ArtistD", "")
 	// "Forgotten" album: liked >30d ago, no recent plays — would be
 	// eligible on its own.

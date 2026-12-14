@@ -22,12 +22,11 @@ vi.mock('#lib/api/albums.js', async (orig) => {
 });
 
 vi.mock('#lib/api/playlists.js', async (orig) => {
-  const { readable } = await import('svelte/store');
   const actual = (await orig()) as Record<string, unknown>;
   return {
     ...actual,
     createPlaylistsQuery: () =>
-      readable({ data: { owned: [], public: [] }, isPending: false, isError: false }),
+      ({ data: { owned: [], public: [] }, isPending: false, isError: false }),
     appendTracks: vi.fn().mockResolvedValue({ id: 'p1', tracks: [] }),
     createPlaylist: vi.fn().mockResolvedValue({ id: 'p1', name: 'New' })
   };

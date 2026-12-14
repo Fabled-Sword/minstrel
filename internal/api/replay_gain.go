@@ -48,7 +48,7 @@ func (h *handlers) handleGetReplayGain(w http.ResponseWriter, r *http.Request) {
 	}
 	items := make(map[string]library.ReplayGain, len(gains))
 	for id, g := range gains {
-		items[uuidToString(id)] = g
+		items[id.String()] = g
 	}
 	writeJSON(w, http.StatusOK, replayGainResp{Items: items})
 }

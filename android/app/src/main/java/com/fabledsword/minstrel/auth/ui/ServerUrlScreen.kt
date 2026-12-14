@@ -51,63 +51,67 @@ data class ServerUrlFormState(
 )
 
 @HiltViewModel
-class ServerUrlViewModel @Inject constructor(
-    private val authStore: AuthStore,
-    private val probe: ServerProbe,
-) : ViewModel() {
+class ServerUrlViewModel
+    @Inject
+    constructor(
+        private val authStore: AuthStore,
+        private val probe: ServerProbe,
+    ) : ViewModel() {
+        private val internal =
+            MutableStateFlow(
+                // Pre-fill ONLY if the user has previously saved a real URL —
+                // the DEFAULT_BASE_URL placeholder (`http://localhost:8080`) is
+                // an internal HTTP-client fallback, not something a user
+                // typed. Leaving the field empty lets the OutlinedTextField's
+                // placeholder ("minstrel.example.com") show through so the user
+                // can just type without first having to clear.
+                ServerUrlFormState(
+                    url =
+                        authStore.baseUrl.value
+                            .takeIf { it != AuthStore.DEFAULT_BASE_URL }
+                            .orEmpty(),
+                ),
+            )
+        val state: StateFlow<ServerUrlFormState> = internal.asStateFlow()
 
-    private val internal = MutableStateFlow(
-        // Pre-fill ONLY if the user has previously saved a real URL —
-        // the DEFAULT_BASE_URL placeholder (`http://localhost:8080`) is
-        // an internal HTTP-client fallback, not something a user
-        // typed. Leaving the field empty lets the OutlinedTextField's
-        // placeholder ("minstrel.example.com") show through so the user
-        // can just type without first having to clear.
-        ServerUrlFormState(
-            url = authStore.baseUrl.value
-                .takeIf { it != AuthStore.DEFAULT_BASE_URL }
-                .orEmpty(),
-        ),
-    )
-    val state: StateFlow<ServerUrlFormState> = internal.asStateFlow()
+        private var probeJob: Job? = null
 
-    private var probeJob: Job? = null
+        fun setUrl(value: String) {
+            internal.update { it.copy(url = value, errorMessage = null) }
+        }
 
-    fun setUrl(value: String) {
-        internal.update { it.copy(url = value, errorMessage = null) }
-    }
-
-    /**
-     * Looks for Minstrel at the typed address ([ServerProbe]) and saves the
-     * full URL that answered, scheme included, so every caller of
-     * [AuthStore.baseUrl] still receives a complete URL.
-     */
-    fun submit() {
-        if (internal.value.probing) return
-        val typed = internal.value.url
-        probeJob = viewModelScope.launch {
-            internal.update { it.copy(probing = true, errorMessage = null) }
-            when (val result = probe.find(typed)) {
-                is ServerProbe.Result.Found -> {
-                    authStore.setBaseUrl(result.baseUrl)
-                    internal.update { it.copy(probing = false, saved = true) }
+        /**
+         * Looks for Minstrel at the typed address ([ServerProbe]) and saves the
+         * full URL that answered, scheme included, so every caller of
+         * [AuthStore.baseUrl] still receives a complete URL.
+         */
+        fun submit() {
+            if (internal.value.probing) return
+            val typed = internal.value.url
+            probeJob =
+                viewModelScope.launch {
+                    internal.update { it.copy(probing = true, errorMessage = null) }
+                    when (val result = probe.find(typed)) {
+                        is ServerProbe.Result.Found -> {
+                            authStore.setBaseUrl(result.baseUrl)
+                            internal.update { it.copy(probing = false, saved = true) }
+                        }
+                        is ServerProbe.Result.Failed ->
+                            internal.update { it.copy(probing = false, errorMessage = result.message) }
+                    }
                 }
-                is ServerProbe.Result.Failed ->
-                    internal.update { it.copy(probing = false, errorMessage = result.message) }
-            }
+        }
+
+        fun cancelProbe() {
+            probeJob?.cancel()
+            probeJob = null
+            internal.update { it.copy(probing = false) }
+        }
+
+        fun consumeSaved() {
+            internal.update { it.copy(saved = false) }
         }
     }
-
-    fun cancelProbe() {
-        probeJob?.cancel()
-        probeJob = null
-        internal.update { it.copy(probing = false) }
-    }
-
-    fun consumeSaved() {
-        internal.update { it.copy(saved = false) }
-    }
-}
 
 // ─── Screen ───────────────────────────────────────────────────────────
 
@@ -149,9 +153,10 @@ private fun ServerUrlForm(
     onCancel: () -> Unit,
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -176,10 +181,11 @@ private fun ServerUrlForm(
             },
             singleLine = true,
             enabled = !state.probing,
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Uri,
-                imeAction = ImeAction.Done,
-            ),
+            keyboardOptions =
+                KeyboardOptions(
+                    keyboardType = KeyboardType.Uri,
+                    imeAction = ImeAction.Done,
+                ),
             keyboardActions = KeyboardActions(onDone = { onSubmit() }),
         )
         if (state.errorMessage != null) {

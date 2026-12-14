@@ -1,4 +1,4 @@
-import { Volume1, Volume2, VolumeX } from 'lucide-svelte';
+import { Volume1, Volume2, VolumeX } from '@lucide/svelte';
 import type { RepeatMode } from './store.svelte';
 
 // The transport controls' rules, shared by every player surface (the play

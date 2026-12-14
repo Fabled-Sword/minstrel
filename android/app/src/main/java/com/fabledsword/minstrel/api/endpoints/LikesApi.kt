@@ -20,10 +20,16 @@ import retrofit2.http.Path
  */
 interface LikesApi {
     @POST("api/likes/{kind}/{id}")
-    suspend fun like(@Path("kind") kind: String, @Path("id") id: String)
+    suspend fun like(
+        @Path("kind") kind: String,
+        @Path("id") id: String,
+    )
 
     @DELETE("api/likes/{kind}/{id}")
-    suspend fun unlike(@Path("kind") kind: String, @Path("id") id: String)
+    suspend fun unlike(
+        @Path("kind") kind: String,
+        @Path("id") id: String,
+    )
 
     @GET("api/likes/ids")
     suspend fun ids(): LikedIdsWire

@@ -103,10 +103,11 @@ private fun SettingsBody(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = SectionEdge, vertical = SectionEdge),
+        modifier =
+            modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = SectionEdge, vertical = SectionEdge),
         verticalArrangement = Arrangement.spacedBy(SectionGap),
     ) {
         Section("This device") { deviceRows() }
@@ -167,7 +168,10 @@ private fun KindRow(
  * the system lets Minstrel post them at all.
  */
 @Composable
-private fun DeviceRows(backgroundDelivery: Boolean, onBackgroundDelivery: (Boolean) -> Unit) {
+private fun DeviceRows(
+    backgroundDelivery: Boolean,
+    onBackgroundDelivery: (Boolean) -> Unit,
+) {
     val context = LocalContext.current
     // Re-read on every resume: the user may come back from system settings.
     var phoneAllowed by remember { mutableStateOf(true) }
@@ -175,9 +179,10 @@ private fun DeviceRows(backgroundDelivery: Boolean, onBackgroundDelivery: (Boole
         phoneAllowed = NotificationManagerCompat.from(context).areNotificationsEnabled()
         onPauseOrDispose { }
     }
-    val askToNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        phoneAllowed = granted
-    }
+    val askToNotify =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            phoneAllowed = granted
+        }
     BackgroundDeliveryRow(
         checked = backgroundDelivery,
         onChange = { on ->
@@ -194,7 +199,10 @@ private fun DeviceRows(backgroundDelivery: Boolean, onBackgroundDelivery: (Boole
 }
 
 @Composable
-private fun BackgroundDeliveryRow(checked: Boolean, onChange: (Boolean) -> Unit) {
+private fun BackgroundDeliveryRow(
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+) {
     // The ongoing notice is the price of not using Google's push; said
     // plainly rather than left to be discovered.
     SwitchRow(
@@ -216,9 +224,10 @@ private fun PhoneBlockedRow(onClick: () -> Unit) {
 }
 
 private fun openAppNotificationSettings(context: Context) {
-    val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    val intent =
+        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     runCatching { context.startActivity(intent) }
 }
 
@@ -227,39 +236,49 @@ internal fun channelEnabled(
     row: NotificationKindSettingWire,
     channel: NotificationChannel,
     emailAvailable: Boolean,
-): Boolean = when (channel) {
-    NotificationChannel.INBOX -> true
-    NotificationChannel.PHONE -> row.inbox
-    NotificationChannel.EMAIL -> row.inbox && emailAvailable
-}
+): Boolean =
+    when (channel) {
+        NotificationChannel.INBOX -> true
+        NotificationChannel.PHONE -> row.inbox
+        NotificationChannel.EMAIL -> row.inbox && emailAvailable
+    }
 
-internal fun channelValue(row: NotificationKindSettingWire, channel: NotificationChannel): Boolean =
+internal fun channelValue(
+    row: NotificationKindSettingWire,
+    channel: NotificationChannel,
+): Boolean =
     when (channel) {
         NotificationChannel.INBOX -> row.inbox
         NotificationChannel.PHONE -> row.phone
         NotificationChannel.EMAIL -> row.email
     }
 
-internal fun channelLabel(c: NotificationChannel): String = when (c) {
-    NotificationChannel.INBOX -> "Inbox"
-    NotificationChannel.PHONE -> "Phone"
-    NotificationChannel.EMAIL -> "Email"
-}
+internal fun channelLabel(c: NotificationChannel): String =
+    when (c) {
+        NotificationChannel.INBOX -> "Inbox"
+        NotificationChannel.PHONE -> "Phone"
+        NotificationChannel.EMAIL -> "Email"
+    }
 
 /** Short row labels, the same as the web's. Unknown kinds show their key. */
-internal fun kindLabel(kind: String): String = when (kind) {
-    "new_music" -> "New music arrived"
-    "quarantine_flagged" -> "Tracks flagged"
-    "scan_failed" -> "Library scan failed"
-    "tracks_missing" -> "Tracks gone missing"
-    "duplicates_found" -> "Duplicates to review"
-    "duplicates_resolved" -> "Duplicates resolved"
-    "playback_errors" -> "Playback errors"
-    else -> kind
-}
+internal fun kindLabel(kind: String): String =
+    when (kind) {
+        "new_music" -> "New music arrived"
+        "quarantine_flagged" -> "Tracks flagged"
+        "scan_failed" -> "Library scan failed"
+        "tracks_missing" -> "Tracks gone missing"
+        "duplicates_found" -> "Duplicates to review"
+        "duplicates_resolved" -> "Duplicates resolved"
+        "playback_errors" -> "Playback errors"
+        else -> kind
+    }
 
-internal fun emailUnavailableLine(reason: String?, isAdmin: Boolean): String = when {
-    reason == "no_address" -> "Email is off: add an email address in your profile"
-    isAdmin -> "Email is off: SMTP isn't set up on the server"
-    else -> "Email is off: this server doesn't send email"
-}
+internal fun emailUnavailableLine(
+    reason: String?,
+    isAdmin: Boolean,
+): String =
+    when {
+        reason == "no_address" -> "Email is off: add an email address in your profile"
+        isAdmin -> "Email is off: SMTP isn't set up on the server"
+        else -> "Email is off: this server doesn't send email"
+    }

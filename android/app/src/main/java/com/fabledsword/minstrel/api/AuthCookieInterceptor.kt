@@ -20,43 +20,47 @@ import javax.inject.Singleton
  * from any of those hosts would sign the user out of Minstrel.
  */
 @Singleton
-class AuthCookieInterceptor @Inject constructor(
-    private val authStore: AuthStore,
-) : Interceptor {
-
-    override fun intercept(chain: Interceptor.Chain): Response {
-        val original = chain.request()
-        if (original.url.host != BaseUrlInterceptor.PLACEHOLDER_HOST) {
-            // External request — no Minstrel session cookie attached,
-            // and a 401 from this host does NOT clear the user's
-            // session. Pass through untouched.
-            return chain.proceed(original)
-        }
-        val cookie = authStore.sessionCookieForRequest()
-        val request = original.newBuilder().apply {
-            if (!cookie.isNullOrEmpty()) header("Cookie", cookie)
-        }.build()
-
-        val response = chain.proceed(request)
-
-        if (response.code == HTTP_UNAUTHORIZED) {
-            // Only a refusal of the cookie this request carried ends the
-            // session. A request sent without one says nothing about the
-            // stored login, and a refusal of an older cookie must not
-            // discard one a sign-in has stored since.
-            if (!cookie.isNullOrEmpty()) authStore.dropRejectedSessionCookie(cookie)
-        } else if (response.isSuccessful) {
-            // Capture the first Set-Cookie pair on login; subsequent
-            // responses that include Set-Cookie keep the store fresh.
-            response.headers("Set-Cookie").firstOrNull()?.let { sc ->
-                val firstPair = sc.substringBefore(';')
-                if (firstPair.isNotBlank()) authStore.setSessionCookie(firstPair)
+class AuthCookieInterceptor
+    @Inject
+    constructor(
+        private val authStore: AuthStore,
+    ) : Interceptor {
+        override fun intercept(chain: Interceptor.Chain): Response {
+            val original = chain.request()
+            if (original.url.host != BaseUrlInterceptor.PLACEHOLDER_HOST) {
+                // External request — no Minstrel session cookie attached,
+                // and a 401 from this host does NOT clear the user's
+                // session. Pass through untouched.
+                return chain.proceed(original)
             }
-        }
-        return response
-    }
+            val cookie = authStore.sessionCookieForRequest()
+            val request =
+                original
+                    .newBuilder()
+                    .apply {
+                        if (!cookie.isNullOrEmpty()) header("Cookie", cookie)
+                    }.build()
 
-    private companion object {
-        const val HTTP_UNAUTHORIZED = 401
+            val response = chain.proceed(request)
+
+            if (response.code == HTTP_UNAUTHORIZED) {
+                // Only a refusal of the cookie this request carried ends the
+                // session. A request sent without one says nothing about the
+                // stored login, and a refusal of an older cookie must not
+                // discard one a sign-in has stored since.
+                if (!cookie.isNullOrEmpty()) authStore.dropRejectedSessionCookie(cookie)
+            } else if (response.isSuccessful) {
+                // Capture the first Set-Cookie pair on login; subsequent
+                // responses that include Set-Cookie keep the store fresh.
+                response.headers("Set-Cookie").firstOrNull()?.let { sc ->
+                    val firstPair = sc.substringBefore(';')
+                    if (firstPair.isNotBlank()) authStore.setSessionCookie(firstPair)
+                }
+            }
+            return response
+        }
+
+        private companion object {
+            const val HTTP_UNAUTHORIZED = 401
+        }
     }
-}

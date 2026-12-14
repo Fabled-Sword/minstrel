@@ -3,7 +3,6 @@ package subsonic
 import (
 	"context"
 	"encoding/json"
-	"io"
 	"log/slog"
 	"math/rand/v2"
 	"net/http"
@@ -132,7 +131,7 @@ func (f picksFixture) exec(t *testing.T, sql string, args ...any) {
 }
 
 func (f picksFixture) handlers() *pickHandlers {
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logger := slog.New(slog.DiscardHandler)
 	return &pickHandlers{
 		pool: f.pool,
 		// A nil tuning service scores with the shipped radio weights.
@@ -266,18 +265,18 @@ func TestGetSimilarSongs_IsRadioFromASongAlbumOrArtist(t *testing.T) {
 			}
 		}
 	}
-	got, code := f.similar(t, h.getSimilarSongs, "similarSongs", uuidToID(f.tracks["Dusk"].ID))
+	got, code := f.similar(t, h.getSimilarSongs, "similarSongs", f.tracks["Dusk"].ID.String())
 	check("song", got, code, "Dusk")
-	got, code = f.similar(t, h.getSimilarSongs, "similarSongs", uuidToID(f.albums["Paper Boats"].ID))
+	got, code = f.similar(t, h.getSimilarSongs, "similarSongs", f.albums["Paper Boats"].ID.String())
 	check("album", got, code, "")
-	got, code = f.similar(t, h.getSimilarSongs2, "similarSongs2", uuidToID(f.artist.ID))
+	got, code = f.similar(t, h.getSimilarSongs2, "similarSongs2", f.artist.ID.String())
 	check("artist", got, code, "")
 
 	// getSimilarSongs2 takes only an artist; a missing song is no seed.
-	if _, code := f.similar(t, h.getSimilarSongs2, "similarSongs2", uuidToID(f.tracks["Dusk"].ID)); code != ErrDataNotFound {
+	if _, code := f.similar(t, h.getSimilarSongs2, "similarSongs2", f.tracks["Dusk"].ID.String()); code != ErrDataNotFound {
 		t.Errorf("getSimilarSongs2 with a song id: error %d, want %d", code, ErrDataNotFound)
 	}
-	if _, code := f.similar(t, h.getSimilarSongs, "similarSongs", uuidToID(f.albums["Gone Tide"].ID)); code != ErrDataNotFound {
+	if _, code := f.similar(t, h.getSimilarSongs, "similarSongs", f.albums["Gone Tide"].ID.String()); code != ErrDataNotFound {
 		t.Errorf("an album whose only file is missing: error %d, want %d", code, ErrDataNotFound)
 	}
 }
@@ -316,7 +315,7 @@ func TestGetPlaylists_MixesFirstAndOnlyWhatTheListenerMaySee(t *testing.T) {
 	var one struct {
 		Playlist PlaylistWithSongs `json:"playlist"`
 	}
-	if code := call(t, h.getPlaylist, f.user, "id="+uuidToID(mine), &one); code != 0 {
+	if code := call(t, h.getPlaylist, f.user, "id="+mine.String(), &one); code != 0 {
 		t.Fatalf("getPlaylist: error %d", code)
 	}
 	if got, want := titles(one.Playlist.Entries), []string{"Inlet", "Dusk"}; !slices.Equal(got, want) {
@@ -325,10 +324,10 @@ func TestGetPlaylists_MixesFirstAndOnlyWhatTheListenerMaySee(t *testing.T) {
 	if one.Playlist.SongCount != 2 || one.Playlist.Duration != 400 {
 		t.Errorf("songCount %d duration %d, want 2 and 400", one.Playlist.SongCount, one.Playlist.Duration)
 	}
-	if code := call(t, h.getPlaylist, f.user, "id="+uuidToID(shared), nil); code != 0 {
+	if code := call(t, h.getPlaylist, f.user, "id="+shared.String(), nil); code != 0 {
 		t.Errorf("someone's public playlist: error %d", code)
 	}
-	if code := call(t, h.getPlaylist, f.user, "id="+uuidToID(secret), nil); code != ErrDataNotFound {
+	if code := call(t, h.getPlaylist, f.user, "id="+secret.String(), nil); code != ErrDataNotFound {
 		t.Errorf("someone's private playlist: error %d, want %d", code, ErrDataNotFound)
 	}
 }

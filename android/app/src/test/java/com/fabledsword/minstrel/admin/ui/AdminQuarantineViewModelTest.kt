@@ -21,23 +21,27 @@ import kotlin.test.assertEquals
 /** Reports' two removals each reach their own endpoint, and either takes the row off the queue. */
 @ExtendWith(MainDispatcherExtension::class)
 class AdminQuarantineViewModelTest {
-    private val row = AdminQuarantineItemRef(
-        trackId = "t1",
-        trackTitle = "Prismatic",
-        artistName = "Fields of Ontario",
-        albumTitle = "Geomantic",
-        albumId = "al1",
-        reportCount = 1,
-    )
-    private val repository: AdminQuarantineRepository = mockk(relaxed = true) {
-        coEvery { list() } returns listOf(row)
-    }
-    private val eventsStream: EventsStream = mockk {
-        every { events } returns MutableSharedFlow<LiveEvent>()
-    }
-    private val network: NetworkStatusController = mockk {
-        every { state } returns MutableStateFlow(ServerHealth.Healthy)
-    }
+    private val row =
+        AdminQuarantineItemRef(
+            trackId = "t1",
+            trackTitle = "Prismatic",
+            artistName = "Fields of Ontario",
+            albumTitle = "Geomantic",
+            albumId = "al1",
+            reportCount = 1,
+        )
+    private val repository: AdminQuarantineRepository =
+        mockk(relaxed = true) {
+            coEvery { list() } returns listOf(row)
+        }
+    private val eventsStream: EventsStream =
+        mockk {
+            every { events } returns MutableSharedFlow<LiveEvent>()
+        }
+    private val network: NetworkStatusController =
+        mockk {
+            every { state } returns MutableStateFlow(ServerHealth.Healthy)
+        }
 
     // Lazy: built inside each test, after the extension has swapped in the test Main dispatcher.
     private val viewModel by lazy { AdminQuarantineViewModel(repository, eventsStream, network) }

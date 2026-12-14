@@ -17,9 +17,10 @@ package com.fabledsword.minstrel.shared
  * Any code handing a server-provided URL to a network client must
  * route through here — covers, stream URLs, anything `/api/...`.
  */
-fun resolveServerUrl(raw: String?): String? = when {
-    raw.isNullOrBlank() -> null
-    raw.startsWith("http://") || raw.startsWith("https://") -> raw
-    raw.startsWith("/") -> "http://placeholder.invalid$raw"
-    else -> "http://placeholder.invalid/$raw"
-}
+fun resolveServerUrl(raw: String?): String? =
+    when {
+        raw.isNullOrBlank() -> null
+        raw.startsWith("http://") || raw.startsWith("https://") -> raw
+        raw.startsWith("/") -> "http://placeholder.invalid$raw"
+        else -> "http://placeholder.invalid/$raw"
+    }

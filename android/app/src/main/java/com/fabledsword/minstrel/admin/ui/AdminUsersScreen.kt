@@ -2,37 +2,27 @@
 
 package com.fabledsword.minstrel.admin.ui
 
+import android.content.ClipData
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Copy
-import com.composables.icons.lucide.KeyRound
-import com.composables.icons.lucide.Plus
-import com.composables.icons.lucide.Trash2
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import android.content.ClipData
-import androidx.compose.ui.platform.ClipEntry
-import androidx.compose.ui.platform.LocalClipboard
-import com.fabledsword.minstrel.auth.PasswordRules
-import com.fabledsword.minstrel.models.Invite
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,19 +32,28 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
+import com.composables.icons.lucide.Copy
+import com.composables.icons.lucide.KeyRound
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Plus
+import com.composables.icons.lucide.Trash2
+import com.fabledsword.minstrel.auth.PasswordRules
 import com.fabledsword.minstrel.models.AdminUserRef
+import com.fabledsword.minstrel.models.Invite
 import com.fabledsword.minstrel.nav.AdminUsers
 import com.fabledsword.minstrel.shared.UiState
 import com.fabledsword.minstrel.shared.widgets.ConfirmDestructiveDialog
-import com.fabledsword.minstrel.shared.widgets.ShellContentWindowInsets
 import com.fabledsword.minstrel.shared.widgets.MinstrelTopAppBar
 import com.fabledsword.minstrel.shared.widgets.PullToRefreshScaffold
+import com.fabledsword.minstrel.shared.widgets.ShellContentWindowInsets
 import kotlinx.coroutines.launch
 
 @Composable
@@ -175,11 +174,15 @@ private fun AdminUsersScaffold(
 }
 
 @Composable
-private fun SectionHeader(label: String, trailing: (@Composable () -> Unit)? = null) {
+private fun SectionHeader(
+    label: String,
+    trailing: (@Composable () -> Unit)? = null,
+) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -202,15 +205,16 @@ private fun androidx.compose.foundation.lazy.LazyListScope.usersSection(
         UiState.Loading -> item { CenteredHint("Loading users…") }
         UiState.Empty -> item { CenteredHint("No registered users.") }
         is UiState.Error -> item { CenteredHint(state.message) }
-        is UiState.Success -> items(items = state.data, key = { it.id }) { user ->
-            UserRow(
-                user = user,
-                onSetAdmin = { onSetAdmin(user.id, it) },
-                onResetPassword = { onAskResetPassword(user) },
-                onDelete = { onAskDelete(user) },
-            )
-            HorizontalDivider()
-        }
+        is UiState.Success ->
+            items(items = state.data, key = { it.id }) { user ->
+                UserRow(
+                    user = user,
+                    onSetAdmin = { onSetAdmin(user.id, it) },
+                    onResetPassword = { onAskResetPassword(user) },
+                    onDelete = { onAskDelete(user) },
+                )
+                HorizontalDivider()
+            }
     }
 }
 
@@ -220,13 +224,15 @@ private fun androidx.compose.foundation.lazy.LazyListScope.invitesSection(
 ) {
     when {
         state.isLoading -> item { CenteredHint("Loading invites…") }
-        state.invites.isEmpty() -> item {
-            CenteredHint("No active invites. Use Generate to create one.")
-        }
-        else -> items(items = state.invites, key = { it.token }) { invite ->
-            InviteRow(invite = invite, onRevoke = { onRevoke(invite.token) })
-            HorizontalDivider()
-        }
+        state.invites.isEmpty() ->
+            item {
+                CenteredHint("No active invites. Use Generate to create one.")
+            }
+        else ->
+            items(items = state.invites, key = { it.token }) { invite ->
+                InviteRow(invite = invite, onRevoke = { onRevoke(invite.token) })
+                HorizontalDivider()
+            }
     }
 }
 
@@ -241,11 +247,15 @@ private fun CenteredHint(text: String) {
 }
 
 @Composable
-private fun InviteRow(invite: Invite, onRevoke: () -> Unit) {
+private fun InviteRow(
+    invite: Invite,
+    onRevoke: () -> Unit,
+) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
@@ -256,13 +266,14 @@ private fun InviteRow(invite: Invite, onRevoke: () -> Unit) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            val subtitle = buildString {
-                if (!invite.note.isNullOrEmpty()) {
-                    append(invite.note)
-                    append(" · ")
+            val subtitle =
+                buildString {
+                    if (!invite.note.isNullOrEmpty()) {
+                        append(invite.note)
+                        append(" · ")
+                    }
+                    append(if (invite.isRedeemed) "redeemed" else "expires ${invite.expiresAt}")
                 }
-                append(if (invite.isRedeemed) "redeemed" else "expires ${invite.expiresAt}")
-            }
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
@@ -284,7 +295,10 @@ private fun InviteRow(invite: Invite, onRevoke: () -> Unit) {
 }
 
 @Composable
-private fun GenerateInviteDialog(onDismiss: () -> Unit, onConfirm: (String?) -> Unit) {
+private fun GenerateInviteDialog(
+    onDismiss: () -> Unit,
+    onConfirm: (String?) -> Unit,
+) {
     var note by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -317,7 +331,10 @@ private fun GenerateInviteDialog(onDismiss: () -> Unit, onConfirm: (String?) -> 
 }
 
 @Composable
-private fun GeneratedInviteDialog(invite: Invite, onDismiss: () -> Unit) {
+private fun GeneratedInviteDialog(
+    invite: Invite,
+    onDismiss: () -> Unit,
+) {
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     AlertDialog(
@@ -399,9 +416,10 @@ private fun UserRow(
     onDelete: () -> Unit,
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
@@ -444,7 +462,11 @@ private fun UserRow(
 }
 
 @Composable
-private fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+private fun ToggleRow(
+    label: String,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -496,8 +518,9 @@ private fun DeleteConfirmDialog(
 ) {
     ConfirmDestructiveDialog(
         title = "Delete user?",
-        text = "Delete @${user.username}? This removes the account and all " +
-            "their data. Type $DELETE_CONFIRM_WORD to confirm.",
+        text =
+            "Delete @${user.username}? This removes the account and all " +
+                "their data. Type $DELETE_CONFIRM_WORD to confirm.",
         confirmLabel = "Delete",
         onConfirm = onConfirm,
         onDismiss = onDismiss,
@@ -506,4 +529,3 @@ private fun DeleteConfirmDialog(
 }
 
 private const val DELETE_CONFIRM_WORD = "DELETE"
-

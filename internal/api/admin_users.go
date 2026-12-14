@@ -23,6 +23,19 @@ type adminUserView struct {
 	CreatedAt        string  `json:"created_at"`
 }
 
+// adminUserViewOf is the admin view of user u, as the endpoints that change
+// a user answer with it.
+func adminUserViewOf(u dbq.User) adminUserView {
+	return adminUserView{
+		ID:               u.ID.String(),
+		Username:         u.Username,
+		DisplayName:      u.DisplayName,
+		IsAdmin:          u.IsAdmin,
+		DebugModeEnabled: u.DebugModeEnabled,
+		CreatedAt:        u.CreatedAt.Time.UTC().Format(time.RFC3339),
+	}
+}
+
 type listUsersResp struct {
 	Users []adminUserView `json:"users"`
 }
@@ -37,7 +50,7 @@ func (h *handlers) handleAdminListUsers(w http.ResponseWriter, r *http.Request) 
 	out := make([]adminUserView, 0, len(rows))
 	for _, row := range rows {
 		v := adminUserView{
-			ID:               uuidToString(row.ID),
+			ID:               row.ID.String(),
 			Username:         row.Username,
 			DisplayName:      row.DisplayName,
 			IsAdmin:          row.IsAdmin,
@@ -112,14 +125,7 @@ func (h *handlers) handleUpdateUserAdmin(w http.ResponseWriter, r *http.Request)
 	}
 	audit.WriteOrLog(r.Context(), h.pool, h.logger, caller.ID, targetID, action, nil)
 
-	writeJSON(w, http.StatusOK, adminUserView{
-		ID:               uuidToString(updated.ID),
-		Username:         updated.Username,
-		DisplayName:      updated.DisplayName,
-		IsAdmin:          updated.IsAdmin,
-		DebugModeEnabled: updated.DebugModeEnabled,
-		CreatedAt:        updated.CreatedAt.Time.UTC().Format(time.RFC3339),
-	})
+	writeJSON(w, http.StatusOK, adminUserViewOf(updated))
 }
 
 // --- Admin user create -----------------------------------------------------
@@ -179,14 +185,7 @@ func (h *handlers) handleAdminCreateUser(w http.ResponseWriter, r *http.Request)
 	audit.WriteOrLog(r.Context(), h.pool, h.logger, caller.ID, user.ID, audit.ActionCreateUserAdmin,
 		map[string]any{"is_admin": req.IsAdmin})
 
-	writeJSON(w, http.StatusOK, adminUserView{
-		ID:               uuidToString(user.ID),
-		Username:         user.Username,
-		DisplayName:      user.DisplayName,
-		IsAdmin:          user.IsAdmin,
-		DebugModeEnabled: user.DebugModeEnabled,
-		CreatedAt:        user.CreatedAt.Time.UTC().Format(time.RFC3339),
-	})
+	writeJSON(w, http.StatusOK, adminUserViewOf(user))
 }
 
 // --- Admin user delete -----------------------------------------------------
@@ -198,7 +197,7 @@ func (h *handlers) handleAdminDeleteUser(w http.ResponseWriter, r *http.Request)
 	}
 
 	q := dbq.New(h.pool)
-	target, apiErr := resolveByID(r, "id", q.GetUserByID, "user")
+	target, apiErr := resolveByID(r, h.logger, "id", q.GetUserByID, "user")
 	if apiErr != nil {
 		writeErr(w, apiErr)
 		return

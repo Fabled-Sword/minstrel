@@ -36,12 +36,12 @@ import com.fabledsword.minstrel.models.AdminTagSourceRef
 import com.fabledsword.minstrel.models.TagSourceTestResult
 import com.fabledsword.minstrel.nav.AdminTagSources
 import com.fabledsword.minstrel.shared.UiState
-import com.fabledsword.minstrel.shared.widgets.ShellContentWindowInsets
 import com.fabledsword.minstrel.shared.widgets.EmptyState
 import com.fabledsword.minstrel.shared.widgets.ErrorRetry
 import com.fabledsword.minstrel.shared.widgets.LoadingCentered
 import com.fabledsword.minstrel.shared.widgets.MinstrelTopAppBar
 import com.fabledsword.minstrel.shared.widgets.PullToRefreshScaffold
+import com.fabledsword.minstrel.shared.widgets.ShellContentWindowInsets
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -68,22 +68,25 @@ fun AdminTagSourcesScreen(
         ) {
             when (val s = state) {
                 UiState.Loading -> LoadingCentered()
-                UiState.Empty -> EmptyState(
-                    title = "No tag sources",
-                    body = "Tag-enrichment providers register on the server; none are available.",
-                )
-                is UiState.Error -> ErrorRetry(
-                    title = "Couldn't load tag sources",
-                    message = s.message,
-                    onRetry = { viewModel.refresh() },
-                )
-                is UiState.Success -> TagSourceList(
-                    providers = s.data.providers,
-                    testResults = s.data.testResults,
-                    onToggle = viewModel::setEnabled,
-                    onSaveKey = viewModel::saveApiKey,
-                    onTest = viewModel::test,
-                )
+                UiState.Empty ->
+                    EmptyState(
+                        title = "No tag sources",
+                        body = "Tag-enrichment providers register on the server; none are available.",
+                    )
+                is UiState.Error ->
+                    ErrorRetry(
+                        title = "Couldn't load tag sources",
+                        message = s.message,
+                        onRetry = { viewModel.refresh() },
+                    )
+                is UiState.Success ->
+                    TagSourceList(
+                        providers = s.data.providers,
+                        testResults = s.data.testResults,
+                        onToggle = viewModel::setEnabled,
+                        onSaveKey = viewModel::saveApiKey,
+                        onTest = viewModel::test,
+                    )
             }
         }
     }
@@ -156,7 +159,10 @@ private fun TagSourceCard(
 }
 
 @Composable
-private fun ApiKeyRow(provider: AdminTagSourceRef, onSaveKey: (String, String) -> Unit) {
+private fun ApiKeyRow(
+    provider: AdminTagSourceRef,
+    onSaveKey: (String, String) -> Unit,
+) {
     var key by remember(provider.id) { mutableStateOf("") }
     OutlinedTextField(
         value = key,

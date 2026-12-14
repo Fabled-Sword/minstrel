@@ -13,10 +13,12 @@ import kotlin.test.assertNull
  * position.
  */
 class SingleTrackQueueTest {
-
     private fun t(id: String) = TrackRef(id = id, title = "", albumId = "", artistId = "")
 
-    private fun route(manufacturer: String, zgt: Boolean = false) = UpnpRoute(
+    private fun route(
+        manufacturer: String,
+        zgt: Boolean = false,
+    ) = UpnpRoute(
         id = "uuid:x",
         name = "Room",
         manufacturer = manufacturer,

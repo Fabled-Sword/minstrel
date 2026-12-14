@@ -86,10 +86,10 @@ func TestHandleRemoveSuspectSourceFile_Integration(t *testing.T) {
 		h.handleRemoveSuspectSourceFile(w, req)
 		return w.Code
 	}
-	if code := remove(uuidToString(clean.ID)); code != http.StatusNotFound {
+	if code := remove(clean.ID.String()); code != http.StatusNotFound {
 		t.Errorf("removing a clean file's track: status %d, want 404", code)
 	}
-	if code := remove(uuidToString(rip.ID)); code != http.StatusNoContent {
+	if code := remove(rip.ID.String()); code != http.StatusNoContent {
 		t.Fatalf("removing the rip: status %d, want 204", code)
 	}
 	var reason *string
@@ -101,7 +101,7 @@ func TestHandleRemoveSuspectSourceFile_Integration(t *testing.T) {
 	if !missing || reason == nil || *reason != "suspect" {
 		t.Errorf("rip's track = missing %v, reason %v; want missing for a suspect source", missing, reason)
 	}
-	if code := remove(uuidToString(rip.ID)); code != http.StatusNotFound {
+	if code := remove(rip.ID.String()); code != http.StatusNotFound {
 		t.Errorf("removing it again: status %d, want 404 for a track already waiting", code)
 	}
 }

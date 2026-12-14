@@ -34,12 +34,17 @@ internal enum class OwnerStep {
     OWNED,
 }
 
-internal fun ownerStep(loaded: Boolean, signedInUserId: String?, ownerUserId: String?): OwnerStep = when {
-    !loaded || signedInUserId == null -> OwnerStep.WAIT
-    ownerUserId == null -> OwnerStep.ADOPT
-    ownerUserId != signedInUserId -> OwnerStep.SWITCH
-    else -> OwnerStep.OWNED
-}
+internal fun ownerStep(
+    loaded: Boolean,
+    signedInUserId: String?,
+    ownerUserId: String?,
+): OwnerStep =
+    when {
+        !loaded || signedInUserId == null -> OwnerStep.WAIT
+        ownerUserId == null -> OwnerStep.ADOPT
+        ownerUserId != signedInUserId -> OwnerStep.SWITCH
+        else -> OwnerStep.OWNED
+    }
 
 /**
  * Keeps one account's cached data from reaching another account on a
@@ -62,48 +67,53 @@ internal fun ownerStep(loaded: Boolean, signedInUserId: String?, ownerUserId: St
  * out under another account's session.
  */
 @Singleton
-class AccountCache @Inject constructor(
-    private val authStore: AuthStore,
-    authController: AuthController,
-    private val tables: AccountTables,
-    private val player: Lazy<PlayerController>,
-    @ApplicationScope scope: CoroutineScope,
-) {
-    private val ownedState = MutableStateFlow(false)
+class AccountCache
+    @Inject
+    constructor(
+        private val authStore: AuthStore,
+        authController: AuthController,
+        private val tables: AccountTables,
+        private val player: Lazy<PlayerController>,
+        @ApplicationScope scope: CoroutineScope,
+    ) {
+        private val ownedState = MutableStateFlow(false)
 
-    /** True while the signed-in account is the one the cached data belongs to. */
-    val ownedBySignedInUser: StateFlow<Boolean> = ownedState.asStateFlow()
+        /** True while the signed-in account is the one the cached data belongs to. */
+        val ownedBySignedInUser: StateFlow<Boolean> = ownedState.asStateFlow()
 
-    init {
-        scope.launch {
-            combine(
-                authStore.settingsLoaded,
-                authController.currentUser,
-                authStore.cacheOwnerUserId,
-            ) { loaded, user, owner -> Triple(loaded, user?.id, owner) }
-                .distinctUntilChanged()
-                .collect { (loaded, userId, owner) -> step(ownerStep(loaded, userId, owner), userId) }
-        }
-    }
-
-    private suspend fun step(step: OwnerStep, userId: String?) {
-        when (step) {
-            OwnerStep.WAIT -> ownedState.value = false
-            // The stored owner changes next, and that emission reports OWNED.
-            OwnerStep.ADOPT -> authStore.setCacheOwnerUserId(userId)
-            OwnerStep.SWITCH -> {
-                ownedState.value = false
-                clearAccountData()
-                authStore.setCacheOwnerUserId(userId)
+        init {
+            scope.launch {
+                combine(
+                    authStore.settingsLoaded,
+                    authController.currentUser,
+                    authStore.cacheOwnerUserId,
+                ) { loaded, user, owner -> Triple(loaded, user?.id, owner) }
+                    .distinctUntilChanged()
+                    .collect { (loaded, userId, owner) -> step(ownerStep(loaded, userId, owner), userId) }
             }
-            OwnerStep.OWNED -> ownedState.value = true
+        }
+
+        private suspend fun step(
+            step: OwnerStep,
+            userId: String?,
+        ) {
+            when (step) {
+                OwnerStep.WAIT -> ownedState.value = false
+                // The stored owner changes next, and that emission reports OWNED.
+                OwnerStep.ADOPT -> authStore.setCacheOwnerUserId(userId)
+                OwnerStep.SWITCH -> {
+                    ownedState.value = false
+                    clearAccountData()
+                    authStore.setCacheOwnerUserId(userId)
+                }
+                OwnerStep.OWNED -> ownedState.value = true
+            }
+        }
+
+        private suspend fun clearAccountData() {
+            Timber.i("account cache: another account signed in; clearing the last one's data")
+            tables.clear()
+            authStore.clearNotifiedUpTo()
+            player.get().clearQueue()
         }
     }
-
-    private suspend fun clearAccountData() {
-        Timber.i("account cache: another account signed in; clearing the last one's data")
-        tables.clear()
-        authStore.clearNotifiedUpTo()
-        player.get().clearQueue()
-    }
-}

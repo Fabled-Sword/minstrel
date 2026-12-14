@@ -5,7 +5,6 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/Fabled-Sword/minstrel/internal/apierror"
@@ -24,9 +23,8 @@ type adminCoverRefetchResp struct {
 // /api/admin/albums/{id}/cover/refetch. Synchronously clears + re-runs the
 // enricher for one album.
 func (h *handlers) handleAdminAlbumRefetchCover(w http.ResponseWriter, r *http.Request) {
-	albumID, ok := parseUUID(chi.URLParam(r, "id"))
+	albumID, ok := requireURLUUID(w, r, "id")
 	if !ok {
-		writeErr(w, apierror.BadRequest("bad_request", "invalid album id"))
 		return
 	}
 	if err := h.coverart.RetryAlbum(r.Context(), albumID); err != nil {
@@ -43,7 +41,7 @@ func (h *handlers) handleAdminAlbumRefetchCover(w http.ResponseWriter, r *http.R
 		return
 	}
 	writeJSON(w, http.StatusOK, adminCoverRefetchResp{
-		AlbumID:        uuidToString(albumID),
+		AlbumID:        albumID.String(),
 		CoverArtPath:   row.CoverArtPath,
 		CoverArtSource: row.CoverArtSource,
 	})

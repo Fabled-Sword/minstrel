@@ -10,8 +10,10 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/Fabled-Sword/minstrel/internal/apierror"
+	"github.com/Fabled-Sword/minstrel/internal/db"
 	"github.com/Fabled-Sword/minstrel/internal/db/dbq"
 	"github.com/Fabled-Sword/minstrel/internal/library"
+	"github.com/Fabled-Sword/minstrel/internal/ptr"
 	"github.com/Fabled-Sword/minstrel/internal/tracks"
 )
 
@@ -122,11 +124,11 @@ func groupMissingByDirectory(rows []dbq.ListMissingTracksRow) []missingGroupView
 	groups := make([]missingGroupView, 0, 8)
 	for _, row := range rows {
 		t := missingTrackView{
-			TrackID:          uuidToString(row.ID),
+			TrackID:          row.ID.String(),
 			Title:            row.Title,
-			ArtistID:         uuidToString(row.ArtistID),
+			ArtistID:         row.ArtistID.String(),
 			ArtistName:       row.ArtistName,
-			AlbumID:          uuidToString(row.AlbumID),
+			AlbumID:          row.AlbumID.String(),
 			AlbumTitle:       row.AlbumTitle,
 			FilePath:         row.FilePath,
 			DurationSec:      row.DurationMs / 1000,
@@ -191,7 +193,7 @@ func (h *handlers) handleForgetMissingTracks(w http.ResponseWriter, r *http.Requ
 	}
 	ids := make([]pgtype.UUID, 0, len(body.TrackIDs))
 	for _, raw := range body.TrackIDs {
-		id, ok := parseUUID(raw)
+		id, ok := db.ParseUUID(raw)
 		if !ok {
 			writeErr(w, apierror.BadRequest("invalid_id", "invalid id"))
 			return
@@ -251,7 +253,7 @@ func (h *handlers) handleExportMissingTracks(w http.ResponseWriter, r *http.Requ
 		}
 		_ = out.Write([]string{
 			row.ArtistName, row.AlbumTitle, optInt(row.DiscNumber), optInt(row.TrackNumber), row.Title,
-			optString(row.Mbid), optString(row.ReleaseGroupMbid), why, formatTimestamp(row.MissingSince),
+			ptr.Deref(row.Mbid), ptr.Deref(row.ReleaseGroupMbid), why, formatTimestamp(row.MissingSince),
 		})
 	}
 	out.Flush()
@@ -265,11 +267,4 @@ func optInt(v *int32) string {
 		return ""
 	}
 	return strconv.Itoa(int(*v))
-}
-
-func optString(v *string) string {
-	if v == nil {
-		return ""
-	}
-	return *v
 }

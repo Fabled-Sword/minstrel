@@ -8,7 +8,6 @@ import (
 	"log/slog"
 	"math"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -21,6 +20,7 @@ import (
 
 	"github.com/Fabled-Sword/minstrel/internal/db"
 	"github.com/Fabled-Sword/minstrel/internal/db/dbq"
+	"github.com/Fabled-Sword/minstrel/internal/proc"
 	syncpkg "github.com/Fabled-Sword/minstrel/internal/sync"
 	"github.com/Fabled-Sword/minstrel/internal/tagread"
 )
@@ -261,7 +261,7 @@ func (s *Scanner) tidyEmptyRows(ctx context.Context) {
 	}{{syncpkg.EntityAlbum, albums}, {syncpkg.EntityArtist, artists}} {
 		ids := make([]string, len(c.ids))
 		for i, id := range c.ids {
-			ids[i] = syncpkg.FormatUUID(id)
+			ids[i] = id.String()
 		}
 		if err := syncpkg.LogChanges(ctx, s.pool, c.entity, ids, syncpkg.OpDelete); err != nil {
 			s.logger.Warn("library scan: logging removed rows failed", "entity", c.entity, "err", err)
@@ -531,7 +531,7 @@ func (s *Scanner) scanFile(
 		return pgtype.UUID{}, false, fmt.Errorf("upsert track: %w", err)
 	}
 	if err := syncpkg.LogChange(ctx, s.pool, syncpkg.EntityTrack,
-		syncpkg.FormatUUID(track.ID), syncpkg.OpUpsert); err != nil {
+		track.ID.String(), syncpkg.OpUpsert); err != nil {
 		// Best-effort: log but don't fail the scan. The next scan that
 		// touches this track will re-emit the change.
 		s.logger.Warn("library scan: LogChange track upsert failed", "track_id", track.ID, "err", err)
@@ -668,7 +668,7 @@ func (s *Scanner) resolveArtist(ctx context.Context, q *dbq.Queries, name, mbid 
 		return dbq.Artist{}, err
 	}
 	if err := syncpkg.LogChange(ctx, s.pool, syncpkg.EntityArtist,
-		syncpkg.FormatUUID(artist.ID), syncpkg.OpUpsert); err != nil {
+		artist.ID.String(), syncpkg.OpUpsert); err != nil {
 		s.logger.Warn("library scan: LogChange artist upsert failed", "artist_id", artist.ID, "err", err)
 	}
 	return artist, nil
@@ -748,7 +748,7 @@ func (s *Scanner) resolveAlbum(ctx context.Context, q *dbq.Queries, artistID pgt
 		return dbq.Album{}, err
 	}
 	if err := syncpkg.LogChange(ctx, s.pool, syncpkg.EntityAlbum,
-		syncpkg.FormatUUID(album.ID), syncpkg.OpUpsert); err != nil {
+		album.ID.String(), syncpkg.OpUpsert); err != nil {
 		s.logger.Warn("library scan: LogChange album upsert failed", "album_id", album.ID, "err", err)
 	}
 	return album, nil
@@ -790,7 +790,7 @@ const probeTimeout = 10 * time.Second
 func probeDurationMs(ctx context.Context, path string) (int32, error) {
 	probeCtx, cancel := context.WithTimeout(ctx, probeTimeout)
 	defer cancel()
-	cmd := exec.CommandContext(probeCtx, "ffprobe",
+	cmd := proc.Gently(probeCtx, "ffprobe",
 		"-v", "error",
 		"-show_entries", "format=duration",
 		"-of", "default=noprint_wrappers=1:nokey=1",

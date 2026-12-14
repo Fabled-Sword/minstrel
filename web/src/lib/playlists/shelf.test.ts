@@ -82,14 +82,19 @@ describe('shelfMeta', () => {
   });
 
   test('user playlists do not count, and a shelf of only them says nothing', () => {
-    const mine = pl({ kind: 'user', system_variant: null, track_count: 3, created_at: '2025-01-01T00:00:00Z' });
+    const mine = pl({ kind: 'user', system_variant: null, track_count: 3, updated_at: '2025-01-01T00:00:00Z' });
     expect(shelfMeta([mine], now)).toBe('');
     expect(shelfMeta([pl({ track_count: 50 }), mine], now)).toBe('50 songs each · refreshed today');
   });
 
   test('different refresh days are not summarised', () => {
-    const mixes = [pl({}), pl({ created_at: '2026-11-20T08:00:00Z' })];
+    const mixes = [pl({}), pl({ updated_at: '2026-11-20T08:00:00Z' })];
     expect(shelfMeta(mixes, now)).toBe('100 songs each');
+  });
+
+  test('a mix first made weeks ago and rebuilt today reads as refreshed today', () => {
+    const mixes = [pl({ created_at: '2026-10-01T08:00:00Z', updated_at: '2026-11-23T08:00:00Z' })];
+    expect(shelfMeta(mixes, now)).toBe('100 songs each · refreshed today');
   });
 });
 

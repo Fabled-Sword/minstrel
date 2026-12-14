@@ -16,14 +16,18 @@ class UpdateVersioningTest {
     fun `decides on the ordering key when the server reports one`() {
         assertTrue(
             isUpdateAvailable(
-                serverCode = 3523847, serverName = "2026.09.10.1432",
-                installedCode = 3519456, installedName = "2026.09.09.1828",
+                serverCode = 3523847,
+                serverName = "2026.09.10.1432",
+                installedCode = 3519456,
+                installedName = "2026.09.09.1828",
             ),
         )
         assertFalse(
             isUpdateAvailable(
-                serverCode = 3519456, serverName = "2026.09.09.1828",
-                installedCode = 3523847, installedName = "2026.09.10.1432",
+                serverCode = 3519456,
+                serverName = "2026.09.09.1828",
+                installedCode = 3523847,
+                installedName = "2026.09.10.1432",
             ),
         )
     }
@@ -32,8 +36,10 @@ class UpdateVersioningTest {
     fun `an equal ordering key is not an update`() {
         assertFalse(
             isUpdateAvailable(
-                serverCode = 3523847, serverName = "2026.09.10.1432",
-                installedCode = 3523847, installedName = "2026.09.10.1432",
+                serverCode = 3523847,
+                serverName = "2026.09.10.1432",
+                installedCode = 3523847,
+                installedName = "2026.09.10.1432",
             ),
         )
     }
@@ -48,16 +54,20 @@ class UpdateVersioningTest {
         // Name looks older, key is newer — e.g. an older commit rebuilt later.
         assertTrue(
             isUpdateAvailable(
-                serverCode = 9_000_000, serverName = "2020.01.01.0000",
-                installedCode = 1, installedName = "2099.12.31.2359",
+                serverCode = 9_000_000,
+                serverName = "2020.01.01.0000",
+                installedCode = 1,
+                installedName = "2099.12.31.2359",
             ),
         )
         // Name looks newer, key is not. Offering this would be offering an
         // install the platform then refuses as a downgrade.
         assertFalse(
             isUpdateAvailable(
-                serverCode = 1, serverName = "2099.12.31.2359",
-                installedCode = 9_000_000, installedName = "2020.01.01.0000",
+                serverCode = 1,
+                serverName = "2099.12.31.2359",
+                installedCode = 9_000_000,
+                installedName = "2020.01.01.0000",
             ),
         )
     }
@@ -71,8 +81,10 @@ class UpdateVersioningTest {
     fun `the same app built again at a later minute is not offered`() {
         assertFalse(
             isUpdateAvailable(
-                serverCode = 3523900, serverName = "2026.09.10.1432",
-                installedCode = 3523847, installedName = "2026.09.10.1432",
+                serverCode = 3523900,
+                serverName = "2026.09.10.1432",
+                installedCode = 3523847,
+                installedName = "2026.09.10.1432",
             ),
         )
     }
@@ -81,14 +93,18 @@ class UpdateVersioningTest {
     fun `falls back to the name when the server reports no ordering key`() {
         assertTrue(
             isUpdateAvailable(
-                serverCode = null, serverName = "2026.09.10.1432",
-                installedCode = 3519456, installedName = "2026.09.09.1828",
+                serverCode = null,
+                serverName = "2026.09.10.1432",
+                installedCode = 3519456,
+                installedName = "2026.09.09.1828",
             ),
         )
         assertFalse(
             isUpdateAvailable(
-                serverCode = null, serverName = "2026.09.09.1828",
-                installedCode = 3519456, installedName = "2026.09.10.1432",
+                serverCode = null,
+                serverName = "2026.09.09.1828",
+                installedCode = 3519456,
+                installedName = "2026.09.10.1432",
             ),
         )
     }
@@ -105,8 +121,10 @@ class UpdateVersioningTest {
         // false and this would wrongly report no update despite a newer name.
         assertTrue(
             isUpdateAvailable(
-                serverCode = null, serverName = "2026.09.10.1432",
-                installedCode = 0, installedName = "2026.09.09.1828",
+                serverCode = null,
+                serverName = "2026.09.10.1432",
+                installedCode = 0,
+                installedName = "2026.09.09.1828",
             ),
         )
     }

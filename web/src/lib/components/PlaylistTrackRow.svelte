@@ -1,7 +1,7 @@
 <script lang="ts">
   // A track in a playlist. The look is TrackListRow's; what this adds is
   // the reorder grip, remove, and the two ways an entry can be dead.
-  import { GripVertical, X } from 'lucide-svelte';
+  import { GripVertical, X } from '@lucide/svelte';
   import type { PlaylistTrack } from '#lib/api/types.js';
   import { playlistTrackToRef } from '#lib/playlists/playlistTrackToRef.js';
   import TrackListRow from './TrackListRow.svelte';
@@ -97,7 +97,7 @@
 
   {#snippet note()}
     {#if isMissingFile}
-      <span class="text-error-fg"> · File missing</span>
+      <span class="text-error-fg">{' '}· File missing</span>
     {/if}
   {/snippet}
 

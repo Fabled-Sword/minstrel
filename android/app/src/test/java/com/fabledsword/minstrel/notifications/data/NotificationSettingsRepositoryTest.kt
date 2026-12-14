@@ -31,77 +31,85 @@ class NotificationSettingsRepositoryTest {
     private val dao: CachedNotificationDao = mockk(relaxed = true)
     private val mutationDao: CachedMutationDao = mockk()
     private val queue: MutationQueue = mockk(relaxed = true)
-    private val retrofit: Retrofit = mockk {
-        every { create(NotificationsApi::class.java) } returns api
-    }
+    private val retrofit: Retrofit =
+        mockk {
+            every { create(NotificationsApi::class.java) } returns api
+        }
     private val repo = NotificationSettingsRepository(retrofit, dao, mutationDao, queue, json)
 
-    private val settings = NotificationSettingsWire(
-        kinds = listOf(
-            NotificationKindSettingWire("new_music", false, inbox = true, phone = true, email = true),
-        ),
-        emailAvailable = true,
-    )
+    private val settings =
+        NotificationSettingsWire(
+            kinds =
+                listOf(
+                    NotificationKindSettingWire("new_music", false, inbox = true, phone = true, email = true),
+                ),
+            emailAvailable = true,
+        )
 
     private fun cached() {
-        coEvery { dao.getSettings() } returns CachedNotificationSettingsEntity(
-            json = json.encodeToString(NotificationSettingsWire.serializer(), settings),
-        )
+        coEvery { dao.getSettings() } returns
+            CachedNotificationSettingsEntity(
+                json = json.encodeToString(NotificationSettingsWire.serializer(), settings),
+            )
     }
 
     @Test
-    fun `a toggle is shown at once and sends only that channel`() = runTest {
-        cached()
-        coEvery { mutationDao.hasPending(MutationKind.NOTIFICATION_SETTING_SET) } returns false
-        val saved = mutableListOf<CachedNotificationSettingsEntity>()
-        coEvery { dao.upsertSettings(capture(saved)) } returns Unit
-        val body = slot<PutNotificationSettingsBody>()
-        coEvery { api.putSettings(capture(body)) } returns settings
+    fun `a toggle is shown at once and sends only that channel`() =
+        runTest {
+            cached()
+            coEvery { mutationDao.hasPending(MutationKind.NOTIFICATION_SETTING_SET) } returns false
+            val saved = mutableListOf<CachedNotificationSettingsEntity>()
+            coEvery { dao.upsertSettings(capture(saved)) } returns Unit
+            val body = slot<PutNotificationSettingsBody>()
+            coEvery { api.putSettings(capture(body)) } returns settings
 
-        repo.set("new_music", NotificationChannel.EMAIL, false)
+            repo.set("new_music", NotificationChannel.EMAIL, false)
 
-        val optimistic = json.decodeFromString(NotificationSettingsWire.serializer(), saved.first().json)
-        assertFalse(optimistic.kinds.single().email)
-        assertEquals(
-            listOf(NotificationSettingChangeWire(kind = "new_music", email = false)),
-            body.captured.kinds,
-        )
-        coVerify(exactly = 0) { queue.enqueueNotificationSettingSet(any()) }
-    }
-
-    @Test
-    fun `a toggle that cannot reach the server is queued`() = runTest {
-        cached()
-        coEvery { mutationDao.hasPending(MutationKind.NOTIFICATION_SETTING_SET) } returns false
-        coEvery { api.putSettings(any()) } throws IOException("offline")
-
-        repo.set("new_music", NotificationChannel.PHONE, false)
-
-        coVerify {
-            queue.enqueueNotificationSettingSet(NotificationSettingPayload("new_music", "phone", false))
+            val optimistic = json.decodeFromString(NotificationSettingsWire.serializer(), saved.first().json)
+            assertFalse(optimistic.kinds.single().email)
+            assertEquals(
+                listOf(NotificationSettingChangeWire(kind = "new_music", email = false)),
+                body.captured.kinds,
+            )
+            coVerify(exactly = 0) { queue.enqueueNotificationSettingSet(any()) }
         }
-    }
 
     @Test
-    fun `a toggle behind a queued one queues too`() = runTest {
-        cached()
-        coEvery { mutationDao.hasPending(MutationKind.NOTIFICATION_SETTING_SET) } returns true
+    fun `a toggle that cannot reach the server is queued`() =
+        runTest {
+            cached()
+            coEvery { mutationDao.hasPending(MutationKind.NOTIFICATION_SETTING_SET) } returns false
+            coEvery { api.putSettings(any()) } throws IOException("offline")
 
-        repo.set("new_music", NotificationChannel.INBOX, false)
+            repo.set("new_music", NotificationChannel.PHONE, false)
 
-        coVerify(exactly = 0) { api.putSettings(any()) }
-        coVerify {
-            queue.enqueueNotificationSettingSet(NotificationSettingPayload("new_music", "inbox", false))
+            coVerify {
+                queue.enqueueNotificationSettingSet(NotificationSettingPayload("new_music", "phone", false))
+            }
         }
-    }
 
     @Test
-    fun `refresh leaves a queued change on screen`() = runTest {
-        coEvery { api.getSettings() } returns settings
-        coEvery { mutationDao.hasPending(MutationKind.NOTIFICATION_SETTING_SET) } returns true
+    fun `a toggle behind a queued one queues too`() =
+        runTest {
+            cached()
+            coEvery { mutationDao.hasPending(MutationKind.NOTIFICATION_SETTING_SET) } returns true
 
-        repo.refresh()
+            repo.set("new_music", NotificationChannel.INBOX, false)
 
-        coVerify(exactly = 0) { dao.upsertSettings(any()) }
-    }
+            coVerify(exactly = 0) { api.putSettings(any()) }
+            coVerify {
+                queue.enqueueNotificationSettingSet(NotificationSettingPayload("new_music", "inbox", false))
+            }
+        }
+
+    @Test
+    fun `refresh leaves a queued change on screen`() =
+        runTest {
+            coEvery { api.getSettings() } returns settings
+            coEvery { mutationDao.hasPending(MutationKind.NOTIFICATION_SETTING_SET) } returns true
+
+            repo.refresh()
+
+            coVerify(exactly = 0) { dao.upsertSettings(any()) }
+        }
 }

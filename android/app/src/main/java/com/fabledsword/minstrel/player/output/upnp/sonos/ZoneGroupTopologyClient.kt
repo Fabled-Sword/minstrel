@@ -15,12 +15,13 @@ class ZoneGroupTopologyClient(
     private val controlUrl: HttpUrl,
 ) {
     suspend fun getZoneGroupState(): List<SonosZoneGroup> {
-        val args = soap.call(
-            controlUrl = controlUrl,
-            serviceType = SERVICE_TYPE,
-            action = "GetZoneGroupState",
-            args = emptyMap(),
-        )
+        val args =
+            soap.call(
+                controlUrl = controlUrl,
+                serviceType = SERVICE_TYPE,
+                action = "GetZoneGroupState",
+                args = emptyMap(),
+            )
         val inner = args["ZoneGroupState"].orEmpty()
         Timber.w(
             "ZGT extracted ZoneGroupState (%d chars): %s",

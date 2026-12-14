@@ -1,13 +1,13 @@
-# syntax=docker/dockerfile:1.6
+# syntax=docker/dockerfile:1.29
 
-FROM node:22-bookworm-slim AS web
+FROM node:26-trixie-slim AS web
 WORKDIR /web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci
 COPY web/ ./
 RUN npm run build
 
-FROM golang:1.26-bookworm AS builder
+FROM golang:1.27-trixie AS builder
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
@@ -31,7 +31,7 @@ RUN go build -trimpath \
       -X 'github.com/Fabled-Sword/minstrel/internal/buildinfo.Channel=${MINSTREL_CHANNEL}'" \
     -o /out/minstrel ./cmd/minstrel
 
-FROM debian:bookworm-slim
+FROM debian:trixie-slim
 # ffmpeg: duration probes and the exact-tier audio hash (a SHA-256 of the
 # encoded audio packets, so no decode). libchromaprint-tools: fpcalc, the
 # acoustic fingerprint that tells the same recording at two bitrates apart

@@ -5,10 +5,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
 class SonosTopologyTest {
-
     @Test
     fun `single zone group with one member`() {
-        val xml = """
+        val xml =
+            """
             <ZoneGroupState>
               <ZoneGroups>
                 <ZoneGroup Coordinator="RINCON_A" ID="RINCON_A:1">
@@ -17,7 +17,7 @@ class SonosTopologyTest {
                 </ZoneGroup>
               </ZoneGroups>
             </ZoneGroupState>
-        """.trimIndent()
+            """.trimIndent()
         val groups = SonosTopology.parse(xml)
         assertEquals(1, groups.size)
         val g = groups.first()
@@ -28,7 +28,8 @@ class SonosTopologyTest {
 
     @Test
     fun `stereo pair collapses to one group with two members`() {
-        val xml = """
+        val xml =
+            """
             <ZoneGroupState>
               <ZoneGroups>
                 <ZoneGroup Coordinator="RINCON_L" ID="RINCON_L:2">
@@ -41,7 +42,7 @@ class SonosTopologyTest {
                 </ZoneGroup>
               </ZoneGroups>
             </ZoneGroupState>
-        """.trimIndent()
+            """.trimIndent()
         val groups = SonosTopology.parse(xml)
         assertEquals(1, groups.size)
         val g = groups.first()
@@ -53,7 +54,8 @@ class SonosTopologyTest {
 
     @Test
     fun `multi-speaker group lists coordinator name`() {
-        val xml = """
+        val xml =
+            """
             <ZoneGroupState>
               <ZoneGroups>
                 <ZoneGroup Coordinator="RINCON_X" ID="RINCON_X:3">
@@ -62,7 +64,7 @@ class SonosTopologyTest {
                 </ZoneGroup>
               </ZoneGroups>
             </ZoneGroupState>
-        """.trimIndent()
+            """.trimIndent()
         val groups = SonosTopology.parse(xml)
         assertEquals("Office", groups.first().name)
     }
@@ -77,7 +79,8 @@ class SonosTopologyTest {
         // Some Sonos firmware sends the topology as nested elements with
         // no escaping. After SoapClient.readUntilEndTag rebuilds a flat
         // string, parse should still find the groups.
-        val xml = """
+        val xml =
+            """
             <ZoneGroupState>
               <ZoneGroups>
                 <ZoneGroup Coordinator="RINCON_A" ID="RINCON_A:1">
@@ -86,14 +89,15 @@ class SonosTopologyTest {
                 </ZoneGroup>
               </ZoneGroups>
             </ZoneGroupState>
-        """.trimIndent()
+            """.trimIndent()
         val groups = SonosTopology.parse(xml)
         assertEquals(1, groups.size)
     }
 
     @Test
     fun `parses escaped ZoneGroupState wrapped in entities`() {
-        val xml = """
+        val xml =
+            """
             &lt;ZoneGroupState&gt;
               &lt;ZoneGroups&gt;
                 &lt;ZoneGroup Coordinator="RINCON_A" ID="RINCON_A:1"&gt;
@@ -102,7 +106,7 @@ class SonosTopologyTest {
                 &lt;/ZoneGroup&gt;
               &lt;/ZoneGroups&gt;
             &lt;/ZoneGroupState&gt;
-        """.trimIndent()
+            """.trimIndent()
         val groups = SonosTopology.parse(xml)
         assertEquals(1, groups.size)
     }

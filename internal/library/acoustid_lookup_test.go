@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"log/slog"
 	"path/filepath"
 	"strings"
@@ -116,7 +115,7 @@ func testWorker(t *testing.T, pool *pgxpool.Pool, client recordingLookup) *Acous
 	if _, err := settings.Set(ctx, AcoustIDSettingsUpdate{Enabled: true, MinScore: 0.85, APIKey: &key}); err != nil {
 		t.Fatal(err)
 	}
-	w := NewAcoustIDLookupWorker(pool, slog.New(slog.NewTextHandler(io.Discard, nil)), settings, client)
+	w := NewAcoustIDLookupWorker(pool, slog.New(slog.DiscardHandler), settings, client)
 	w.fingerprint = func(_ context.Context, path string) (lookupFingerprint, error) {
 		return lookupFingerprint{fingerprint: path, durationSec: 200}, nil
 	}

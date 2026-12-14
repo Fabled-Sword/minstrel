@@ -27,7 +27,7 @@ func TestHandleRadio_ColdStart_OnlySeedReturned(t *testing.T) {
 	album := seedAlbum(t, pool, artist.ID, "X", 1990)
 	seed := seedTrack(t, pool, album.ID, artist.ID, "Seed", 1, 100_000)
 
-	w := callRadio(h, user, "seed_track="+uuidToString(seed.ID))
+	w := callRadio(h, user, "seed_track="+seed.ID.String())
 	if w.Code != http.StatusOK {
 		t.Fatalf("status = %d body=%s", w.Code, w.Body.String())
 	}
@@ -52,7 +52,7 @@ func TestHandleRadio_Typical_SeedFirstPlusPicks(t *testing.T) {
 		seedTrack(t, pool, album.ID, artist.ID, "T"+string(rune('0'+i)), i, 100_000)
 	}
 
-	w := callRadio(h, user, "seed_track="+uuidToString(seed.ID))
+	w := callRadio(h, user, "seed_track="+seed.ID.String())
 	if w.Code != http.StatusOK {
 		t.Fatalf("status = %d", w.Code)
 	}
@@ -82,11 +82,11 @@ func TestHandleRadio_BadLimitIs400(t *testing.T) {
 	artist := seedArtist(t, pool, "X")
 	album := seedAlbum(t, pool, artist.ID, "X", 1990)
 	seed := seedTrack(t, pool, album.ID, artist.ID, "Seed", 1, 100_000)
-	w := callRadio(h, user, "seed_track="+uuidToString(seed.ID)+"&limit=0")
+	w := callRadio(h, user, "seed_track="+seed.ID.String()+"&limit=0")
 	if w.Code != http.StatusBadRequest {
 		t.Errorf("limit=0 status = %d", w.Code)
 	}
-	w = callRadio(h, user, "seed_track="+uuidToString(seed.ID)+"&limit=-1")
+	w = callRadio(h, user, "seed_track="+seed.ID.String()+"&limit=-1")
 	if w.Code != http.StatusBadRequest {
 		t.Errorf("limit=-1 status = %d", w.Code)
 	}
@@ -102,7 +102,7 @@ func TestHandleRadio_LimitClampedToMax(t *testing.T) {
 	for i := 2; i <= 6; i++ {
 		seedTrack(t, pool, album.ID, artist.ID, "T"+string(rune('0'+i)), i, 100_000)
 	}
-	w := callRadio(h, user, "seed_track="+uuidToString(seed.ID)+"&limit=99999")
+	w := callRadio(h, user, "seed_track="+seed.ID.String()+"&limit=99999")
 	if w.Code != http.StatusOK {
 		t.Fatalf("status = %d", w.Code)
 	}
@@ -128,7 +128,7 @@ func TestHandleRadio_WithSimilarityPool_RanksLBSimilarHigher(t *testing.T) {
 		seed.ID, target.ID); err != nil {
 		t.Fatalf("insert sim: %v", err)
 	}
-	w := callRadio(h, user, "seed_track="+uuidToString(seed.ID)+"&limit=3")
+	w := callRadio(h, user, "seed_track="+seed.ID.String()+"&limit=3")
 	if w.Code != http.StatusOK {
 		t.Fatalf("status = %d body=%s", w.Code, w.Body.String())
 	}
@@ -136,10 +136,10 @@ func TestHandleRadio_WithSimilarityPool_RanksLBSimilarHigher(t *testing.T) {
 	_ = json.Unmarshal(w.Body.Bytes(), &resp)
 	targetIdx, controlIdx := -1, -1
 	for i, tr := range resp.Tracks {
-		if tr.ID == uuidToString(target.ID) {
+		if tr.ID == target.ID.String() {
 			targetIdx = i
 		}
-		if tr.ID == uuidToString(control.ID) {
+		if tr.ID == control.ID.String() {
 			controlIdx = i
 		}
 	}
@@ -162,7 +162,7 @@ func TestHandleRadio_ExcludeParamFiltersOut(t *testing.T) {
 	for i := 3; i <= 6; i++ {
 		seedTrack(t, pool, album.ID, artist.ID, "T"+string(rune('0'+i)), i, 100_000)
 	}
-	q := "seed_track=" + uuidToString(seed.ID) + "&limit=10&exclude=" + uuidToString(excluded.ID)
+	q := "seed_track=" + seed.ID.String() + "&limit=10&exclude=" + excluded.ID.String()
 	w := callRadio(h, user, q)
 	if w.Code != http.StatusOK {
 		t.Fatalf("status = %d", w.Code)
@@ -170,7 +170,7 @@ func TestHandleRadio_ExcludeParamFiltersOut(t *testing.T) {
 	var resp RadioResponse
 	_ = json.Unmarshal(w.Body.Bytes(), &resp)
 	for _, tr := range resp.Tracks {
-		if tr.ID == uuidToString(excluded.ID) {
+		if tr.ID == excluded.ID.String() {
 			t.Error("excluded track present in response")
 		}
 	}
@@ -184,7 +184,7 @@ func TestHandleRadio_ExcludeParamMalformedSkipped(t *testing.T) {
 	album := seedAlbum(t, pool, artist.ID, "X", 1990)
 	seed := seedTrack(t, pool, album.ID, artist.ID, "Seed", 1, 100_000)
 	other := seedTrack(t, pool, album.ID, artist.ID, "Other", 2, 100_000)
-	q := "seed_track=" + uuidToString(seed.ID) + "&limit=5&exclude=not-a-uuid," + uuidToString(other.ID)
+	q := "seed_track=" + seed.ID.String() + "&limit=5&exclude=not-a-uuid," + other.ID.String()
 	w := callRadio(h, user, q)
 	if w.Code != http.StatusOK {
 		t.Fatalf("status = %d (malformed UUID should be silently dropped)", w.Code)
@@ -192,7 +192,7 @@ func TestHandleRadio_ExcludeParamMalformedSkipped(t *testing.T) {
 	var resp RadioResponse
 	_ = json.Unmarshal(w.Body.Bytes(), &resp)
 	for _, tr := range resp.Tracks {
-		if tr.ID == uuidToString(other.ID) {
+		if tr.ID == other.ID.String() {
 			t.Error("other track should still be excluded after dropping malformed entry")
 		}
 	}
@@ -207,13 +207,13 @@ func TestHandleRadio_SeedAlwaysAtIndex0(t *testing.T) {
 	artist := seedArtist(t, pool, "X")
 	album := seedAlbum(t, pool, artist.ID, "X", 1990)
 	seed := seedTrack(t, pool, album.ID, artist.ID, "Seed", 1, 100_000)
-	w := callRadio(h, user, "seed_track="+uuidToString(seed.ID))
+	w := callRadio(h, user, "seed_track="+seed.ID.String())
 	if w.Code != http.StatusOK {
 		t.Fatalf("status = %d", w.Code)
 	}
 	var resp RadioResponse
 	_ = json.Unmarshal(w.Body.Bytes(), &resp)
-	if len(resp.Tracks) == 0 || resp.Tracks[0].ID != uuidToString(seed.ID) {
+	if len(resp.Tracks) == 0 || resp.Tracks[0].ID != seed.ID.String() {
 		t.Errorf("seed not at index 0: %v", resp.Tracks)
 	}
 }
@@ -269,7 +269,7 @@ func TestHandleRadio_ContextualMatch_BoostsRankingOverControl(t *testing.T) {
 
 	// Request radio. The deterministic RNG (rng=0.5 → jitter contribution = 0)
 	// means rankings are reproducible for this test.
-	w := callRadio(h, user, "seed_track="+uuidToString(seed.ID))
+	w := callRadio(h, user, "seed_track="+seed.ID.String())
 	if w.Code != http.StatusOK {
 		t.Fatalf("status = %d body=%s", w.Code, w.Body.String())
 	}

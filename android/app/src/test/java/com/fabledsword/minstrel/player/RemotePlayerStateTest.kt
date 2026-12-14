@@ -6,7 +6,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class RemotePlayerStateTest {
-
     // A renderer error stops playback and is kept to report, but what the
     // listener asked for survives it, so a failed play can resume locally.
     @Test

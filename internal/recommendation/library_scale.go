@@ -94,8 +94,8 @@ func ScaleForLibrary(base CandidateSourceLimits, libraryTracks int64) CandidateS
 
 // CountLibraryTracks returns the whole library's track count.
 //
-// Reuses CountTracksMatching with an empty pattern — `title ILIKE '%%'`
-// matches every row — rather than adding a query.
+// Reuses CountTracksMatching with an empty search, which matches every row,
+// rather than adding a query.
 // The user id is left invalid so the quarantine anti-join is skipped: this
 // number sizes a pool, and a per-user view of it would be false precision.
 func CountLibraryTracks(ctx context.Context, q *dbq.Queries) (int64, error) {

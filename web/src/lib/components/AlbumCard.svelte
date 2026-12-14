@@ -3,7 +3,7 @@
   import { api } from '#lib/api/client.js';
   import { enqueueTracks, playQueue } from '#lib/player/store.svelte.js';
   import { playSource } from '#lib/player/playSource.js';
-  import { Play } from 'lucide-svelte';
+  import { Play } from '@lucide/svelte';
   import AlbumMenu from './AlbumMenu.svelte';
   import CardActionCluster from './CardActionCluster.svelte';
   import Cover from './Cover.svelte';

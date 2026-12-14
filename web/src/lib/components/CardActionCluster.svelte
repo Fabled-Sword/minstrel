@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { Plus } from 'lucide-svelte';
+  import { Plus } from '@lucide/svelte';
   import LikeButton from './LikeButton.svelte';
 
   // Shared chrome for AlbumCard / ArtistCard / CompactTrackCard. Owns

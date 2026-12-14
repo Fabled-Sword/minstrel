@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/Fabled-Sword/minstrel/internal/ptr"
 	"github.com/go-chi/chi/v5"
 )
 
@@ -55,7 +56,7 @@ func TestUpdateProfile_ChangesOnlyTheFieldsSent(t *testing.T) {
 		}
 		if !sameOptional(name, step.wantName) || !sameOptional(mail, step.wantMail) {
 			t.Errorf("after %s: profile = (%q, %q), want (%q, %q)",
-				step.body, deref(name), deref(mail), deref(step.wantName), deref(step.wantMail))
+				step.body, ptr.Deref(name), ptr.Deref(mail), ptr.Deref(step.wantName), ptr.Deref(step.wantMail))
 		}
 	}
 }

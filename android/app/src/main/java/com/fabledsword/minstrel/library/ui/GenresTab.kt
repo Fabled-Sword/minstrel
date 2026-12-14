@@ -10,11 +10,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -32,8 +32,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composables.icons.lucide.ArrowLeft
-import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.LibraryBig
+import com.composables.icons.lucide.Lucide
 import com.fabledsword.minstrel.library.widgets.AlbumCard
 import com.fabledsword.minstrel.models.AlbumRef
 import com.fabledsword.minstrel.shared.UiState
@@ -74,22 +74,26 @@ private fun GenreIndex(viewModel: BrowseViewModel) {
     val sort by viewModel.genreSort.collectAsStateWithLifecycle()
 
     when (val s = state) {
-        UiState.Loading -> EmptyState(
-            title = "Reading your genres…",
-            body = "",
-            icon = Lucide.LibraryBig,
-        )
-        UiState.Empty -> EmptyState(
-            title = "No genres found",
-            body = "Genres come from the genre tag on your audio files. If your " +
-                "library is tagged but this is empty, try a rescan from the admin " +
-                "screen.",
-            icon = Lucide.LibraryBig,
-        )
-        is UiState.Error -> ErrorRetry(
-            message = s.message,
-            onRetry = viewModel::loadGenres,
-        )
+        UiState.Loading ->
+            EmptyState(
+                title = "Reading your genres…",
+                body = "",
+                icon = Lucide.LibraryBig,
+            )
+        UiState.Empty ->
+            EmptyState(
+                title = "No genres found",
+                body =
+                    "Genres come from the genre tag on your audio files. If your " +
+                        "library is tagged but this is empty, try a rescan from the admin " +
+                        "screen.",
+                icon = Lucide.LibraryBig,
+            )
+        is UiState.Error ->
+            ErrorRetry(
+                message = s.message,
+                onRetry = viewModel::loadGenres,
+            )
         is UiState.Success -> {
             val visible = visibleGenres(s.data, filter, sort)
             Column(modifier = Modifier.fillMaxSize()) {
@@ -161,11 +165,12 @@ private fun GenreIndexControls(
                 label = { Text("A–Z") },
             )
             Text(
-                text = if (filter.isBlank()) {
-                    "$total genres"
-                } else {
-                    "$shown of $total"
-                },
+                text =
+                    if (filter.isBlank()) {
+                        "$total genres"
+                    } else {
+                        "$shown of $total"
+                    },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -174,12 +179,17 @@ private fun GenreIndexControls(
 }
 
 @Composable
-private fun GenreRow(genre: String, trackCount: Int, onClick: () -> Unit) {
+private fun GenreRow(
+    genre: String,
+    trackCount: Int,
+    onClick: () -> Unit,
+) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -263,20 +273,23 @@ fun BrowseAlbumResults(
         }
 
         when {
-            state.failed && state.albums.isEmpty() -> ErrorRetry(
-                message = "Couldn't load albums.",
-                onRetry = onRetry,
-            )
-            state.loading && state.albums.isEmpty() -> EmptyState(
-                title = "Loading…",
-                body = "",
-            )
+            state.failed && state.albums.isEmpty() ->
+                ErrorRetry(
+                    message = "Couldn't load albums.",
+                    onRetry = onRetry,
+                )
+            state.loading && state.albums.isEmpty() ->
+                EmptyState(
+                    title = "Loading…",
+                    body = "",
+                )
             state.albums.isEmpty() -> EmptyState(title = emptyTitle, body = emptyBody)
-            else -> BrowseAlbumGrid(
-                state = state,
-                onLoadMore = onLoadMore,
-                onAlbumClick = onAlbumClick,
-            )
+            else ->
+                BrowseAlbumGrid(
+                    state = state,
+                    onLoadMore = onLoadMore,
+                    onAlbumClick = onAlbumClick,
+                )
         }
     }
 }
@@ -334,8 +347,13 @@ private fun BrowseAlbumGrid(
  * is still in flight — a count that appears as 0 and then corrects itself reads
  * as a bug.
  */
-internal fun albumCountLabel(total: Int, loading: Boolean, loaded: Int): String = when {
-    loading && loaded == 0 -> ""
-    total == 1 -> "1 album"
-    else -> "$total albums"
-}
+internal fun albumCountLabel(
+    total: Int,
+    loading: Boolean,
+    loaded: Int,
+): String =
+    when {
+        loading && loaded == 0 -> ""
+        total == 1 -> "1 album"
+        else -> "$total albums"
+    }

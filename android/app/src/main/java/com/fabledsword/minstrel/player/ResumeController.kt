@@ -28,78 +28,81 @@ import javax.inject.Singleton
  * if the user never opened the in-app UI this run.
  */
 @Singleton
-class ResumeController @Inject constructor(
-    private val playerController: PlayerController,
-    private val dao: CachedResumeStateDao,
-    private val json: Json,
-    @ApplicationScope private val scope: CoroutineScope,
-) {
-    init {
-        scope.launch { observeAndPersist() }
-    }
-
-    suspend fun restore() {
-        // runCatching folds row-missing + decode-failure + empty-tracks into
-        // a single null-or-go-ahead expression so detekt's ReturnCount rule
-        // is satisfied. The .onFailure side effect drops a corrupted row
-        // rather than leaving a poison pill across launches.
-        val row = dao.get() ?: return
-        val payload =
-            runCatching { json.decodeFromString<ResumePayload>(row.json) }
-                .onFailure {
-                    Timber.w(it, "ResumeController: dropping unreadable resume state")
-                    dao.clear()
-                }
-                .getOrNull()
-                ?.takeIf { it.tracks.isNotEmpty() }
-                ?: return
-        // Wait for the MediaController binding before
-        // calling setQueue, otherwise restore() racing the IPC
-        // handshake silently drops the persisted queue (PlayerController
-        // setQueue early-returns when mediaController is null).
-        playerController.awaitReady()
-        playerController.setQueue(
-            tracks = payload.tracks,
-            initialIndex = payload.queueIndex
-                .coerceAtLeast(0)
-                .coerceAtMost(payload.tracks.lastIndex),
-            source = payload.source,
-            // Cold-boot resume must NOT auto-start
-            // playback. The user has been away from the app; starting
-            // audio on cold launch is surprising. They tap play to
-            // resume. Queue + position are restored; transport is idle.
-            autoplay = false,
-        )
-        // PositionMs not seeked yet — Player connection may still be
-        // establishing; the seek call would no-op. Acceptable to start
-        // from 0 on resume for now; #future-polish if it bothers anyone.
-    }
-
-    private suspend fun observeAndPersist() {
-        playerController.uiState
-            // Skip the initial "empty" snapshot before anything has been played.
-            .drop(1)
-            .map { Triple(it.currentTrack?.id, it.queueIndex, it.queue.size) }
-            .distinctUntilChanged()
-            .collect { persistCurrentSnapshot() }
-    }
-
-    private suspend fun persistCurrentSnapshot() {
-        val state = playerController.uiState.value
-        if (state.queue.isEmpty()) {
-            // Clear so an emptied queue doesn't auto-restore stale tracks.
-            dao.clear()
-            return
+class ResumeController
+    @Inject
+    constructor(
+        private val playerController: PlayerController,
+        private val dao: CachedResumeStateDao,
+        private val json: Json,
+        @ApplicationScope private val scope: CoroutineScope,
+    ) {
+        init {
+            scope.launch { observeAndPersist() }
         }
-        val payload = ResumePayload(
-            tracks = state.queue,
-            queueIndex = state.queueIndex.coerceAtLeast(0),
-            positionMs = state.positionMs,
-        )
-        dao.upsert(
-            CachedResumeStateEntity(
-                json = json.encodeToString(ResumePayload.serializer(), payload),
-            ),
-        )
+
+        suspend fun restore() {
+            // runCatching folds row-missing + decode-failure + empty-tracks into
+            // a single null-or-go-ahead expression so detekt's ReturnCount rule
+            // is satisfied. The .onFailure side effect drops a corrupted row
+            // rather than leaving a poison pill across launches.
+            val row = dao.get() ?: return
+            val payload =
+                runCatching { json.decodeFromString<ResumePayload>(row.json) }
+                    .onFailure {
+                        Timber.w(it, "ResumeController: dropping unreadable resume state")
+                        dao.clear()
+                    }.getOrNull()
+                    ?.takeIf { it.tracks.isNotEmpty() }
+                    ?: return
+            // Wait for the MediaController binding before
+            // calling setQueue, otherwise restore() racing the IPC
+            // handshake silently drops the persisted queue (PlayerController
+            // setQueue early-returns when mediaController is null).
+            playerController.awaitReady()
+            playerController.setQueue(
+                tracks = payload.tracks,
+                initialIndex =
+                    payload.queueIndex
+                        .coerceAtLeast(0)
+                        .coerceAtMost(payload.tracks.lastIndex),
+                source = payload.source,
+                // Cold-boot resume must NOT auto-start
+                // playback. The user has been away from the app; starting
+                // audio on cold launch is surprising. They tap play to
+                // resume. Queue + position are restored; transport is idle.
+                autoplay = false,
+            )
+            // PositionMs not seeked yet — Player connection may still be
+            // establishing; the seek call would no-op. Acceptable to start
+            // from 0 on resume for now; #future-polish if it bothers anyone.
+        }
+
+        private suspend fun observeAndPersist() {
+            playerController.uiState
+                // Skip the initial "empty" snapshot before anything has been played.
+                .drop(1)
+                .map { Triple(it.currentTrack?.id, it.queueIndex, it.queue.size) }
+                .distinctUntilChanged()
+                .collect { persistCurrentSnapshot() }
+        }
+
+        private suspend fun persistCurrentSnapshot() {
+            val state = playerController.uiState.value
+            if (state.queue.isEmpty()) {
+                // Clear so an emptied queue doesn't auto-restore stale tracks.
+                dao.clear()
+                return
+            }
+            val payload =
+                ResumePayload(
+                    tracks = state.queue,
+                    queueIndex = state.queueIndex.coerceAtLeast(0),
+                    positionMs = state.positionMs,
+                )
+            dao.upsert(
+                CachedResumeStateEntity(
+                    json = json.encodeToString(ResumePayload.serializer(), payload),
+                ),
+            )
+        }
     }
-}

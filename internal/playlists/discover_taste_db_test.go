@@ -38,7 +38,7 @@ func seedTasteTag(t *testing.T, pool *pgxpool.Pool, userID pgtype.UUID, tag stri
 func TestListTasteUnheardTracksForDiscover_CapsBeforeLimit(t *testing.T) {
 	pool := dbtest.Pool(t)
 	ctx := context.Background()
-	u := seedUser(t, pool, "tastecap")
+	u := dbtest.SeedUser(t, pool, "tastecap")
 
 	profile := []string{"Lo-Fi", "Downtempo", "Hip Hop", "Instrumental", "Chillwave"}
 	for _, tag := range profile {

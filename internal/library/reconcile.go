@@ -155,7 +155,7 @@ func logTrackChanges(ctx context.Context, q trackReconciler, ids []pgtype.UUID) 
 	}
 	strIDs := make([]string, 0, len(ids))
 	for _, id := range ids {
-		strIDs = append(strIDs, syncpkg.FormatUUID(id))
+		strIDs = append(strIDs, id.String())
 	}
 	// OpUpsert, not OpDelete: the track still exists and keeps its history —
 	// only its playability changed. A delete would tell clients to drop the

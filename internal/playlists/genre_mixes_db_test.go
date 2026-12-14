@@ -42,7 +42,7 @@ func seedGenre(t *testing.T, pool *pgxpool.Pool, genre string, artists, perArtis
 func TestListGenreMixCandidates_TiersAndSizeFloor(t *testing.T) {
 	pool := dbtest.Pool(t)
 	ctx := context.Background()
-	u := seedUser(t, pool, "gmixcand")
+	u := dbtest.SeedUser(t, pool, "gmixcand")
 	now := time.Now().UTC()
 
 	seedGenre(t, pool, "Shoegaze", 6, 5)
@@ -88,7 +88,7 @@ func TestListGenreMixCandidates_TiersAndSizeFloor(t *testing.T) {
 func TestListGenreMixTracks_LeavesOutSongsOfGenresAlreadyPicked(t *testing.T) {
 	pool := dbtest.Pool(t)
 	ctx := context.Background()
-	u := seedUser(t, pool, "gmixexcl")
+	u := dbtest.SeedUser(t, pool, "gmixexcl")
 
 	punk := seedGenre(t, pool, "Ska Punk", 4, 5)
 	shared := punk[:5]
@@ -123,7 +123,7 @@ func TestListGenreMixTracks_LeavesOutSongsOfGenresAlreadyPicked(t *testing.T) {
 func TestListGenreMixTracks_SplitsFamiliarAndDropsRejectedTracks(t *testing.T) {
 	pool := dbtest.Pool(t)
 	ctx := context.Background()
-	u := seedUser(t, pool, "gmixtracks")
+	u := dbtest.SeedUser(t, pool, "gmixtracks")
 	now := time.Now().UTC()
 
 	shoegaze := seedGenre(t, pool, "Shoegaze", 6, 5)
@@ -181,7 +181,7 @@ func TestListGenreMixTracks_SplitsFamiliarAndDropsRejectedTracks(t *testing.T) {
 func TestBuildSystemPlaylists_GenreMixes(t *testing.T) {
 	pool := dbtest.Pool(t)
 	ctx := context.Background()
-	u := seedUser(t, pool, "gmixbuild")
+	u := dbtest.SeedUser(t, pool, "gmixbuild")
 	now := time.Now().UTC()
 
 	shoegaze := seedGenre(t, pool, "Shoegaze", 8, 5)
@@ -222,7 +222,7 @@ func TestBuildSystemPlaylists_GenreMixes(t *testing.T) {
 		}
 		n++
 		if !inGenre[id] {
-			t.Errorf("track %s in the Shoegaze mix is not a Shoegaze track", uuidString(id))
+			t.Errorf("track %s in the Shoegaze mix is not a Shoegaze track", id.String())
 		}
 		if kind != nil {
 			kinds[*kind]++
@@ -273,7 +273,7 @@ func meanPosition(sum map[pgtype.UUID]int, tracks []dbq.Track) float64 {
 func TestListGenreMixTracks_FamiliarLeansTowardFavourites(t *testing.T) {
 	pool := dbtest.Pool(t)
 	ctx := context.Background()
-	u := seedUser(t, pool, "gmixfav")
+	u := dbtest.SeedUser(t, pool, "gmixfav")
 	now := time.Now().UTC()
 
 	tracks := seedGenre(t, pool, "Krautrock", 4, 5)
@@ -304,7 +304,7 @@ func TestListGenreMixTracks_FamiliarLeansTowardFavourites(t *testing.T) {
 func TestListGenreMixTracks_UnheardLeansTowardTheUsersArtists(t *testing.T) {
 	pool := dbtest.Pool(t)
 	ctx := context.Background()
-	u := seedUser(t, pool, "gmixartist")
+	u := dbtest.SeedUser(t, pool, "gmixartist")
 	now := time.Now().UTC()
 
 	tracks := seedGenre(t, pool, "Shoegaze", 3, 12)

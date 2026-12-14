@@ -31,39 +31,43 @@ import javax.inject.Singleton
  * error in the caller's normal error path.
  */
 @Singleton
-class BaseUrlInterceptor @Inject constructor(
-    private val authStore: AuthStore,
-) : Interceptor {
+class BaseUrlInterceptor
+    @Inject
+    constructor(
+        private val authStore: AuthStore,
+    ) : Interceptor {
+        override fun intercept(chain: Interceptor.Chain): Response {
+            val original = chain.request()
+            // Early-bail keeps the no-op path for external URLs cheap
+            // (no AuthStore read, no URL parse).
+            if (original.url.host != PLACEHOLDER_HOST) return chain.proceed(original)
+            // Unparseable baseUrl folds into the same proceed path — keeps
+            // detekt's ReturnCount happy by avoiding a second early return.
+            val rewritten: HttpUrl =
+                authStore.baseUrl.value.toHttpUrlOrNull()?.let { baseUrl ->
+                    original.url
+                        .newBuilder()
+                        .scheme(baseUrl.scheme)
+                        .host(baseUrl.host)
+                        .port(baseUrl.port)
+                        .build()
+                } ?: original.url
+            return chain.proceed(
+                original
+                    .newBuilder()
+                    .url(rewritten)
+                    // Lets CleartextGuardInterceptor tell server requests from
+                    // external fetches once the placeholder host is gone.
+                    .tag(MinstrelServerRequest::class.java, MinstrelServerRequest)
+                    .build(),
+            )
+        }
 
-    override fun intercept(chain: Interceptor.Chain): Response {
-        val original = chain.request()
-        // Early-bail keeps the no-op path for external URLs cheap
-        // (no AuthStore read, no URL parse).
-        if (original.url.host != PLACEHOLDER_HOST) return chain.proceed(original)
-        // Unparseable baseUrl folds into the same proceed path — keeps
-        // detekt's ReturnCount happy by avoiding a second early return.
-        val rewritten: HttpUrl = authStore.baseUrl.value.toHttpUrlOrNull()?.let { baseUrl ->
-            original.url.newBuilder()
-                .scheme(baseUrl.scheme)
-                .host(baseUrl.host)
-                .port(baseUrl.port)
-                .build()
-        } ?: original.url
-        return chain.proceed(
-            original.newBuilder()
-                .url(rewritten)
-                // Lets CleartextGuardInterceptor tell server requests from
-                // external fetches once the placeholder host is gone.
-                .tag(MinstrelServerRequest::class.java, MinstrelServerRequest)
-                .build(),
-        )
+        companion object {
+            /** Sentinel host used by Retrofit + every code path that builds
+             *  a Minstrel-server URL via the `http://placeholder.invalid/...`
+             *  form (see [com.fabledsword.minstrel.shared.resolveServerUrl],
+             *  CoverUrls.kt, AlbumRef/TrackRef cover getters). */
+            const val PLACEHOLDER_HOST = "placeholder.invalid"
+        }
     }
-
-    companion object {
-        /** Sentinel host used by Retrofit + every code path that builds
-         *  a Minstrel-server URL via the `http://placeholder.invalid/...`
-         *  form (see [com.fabledsword.minstrel.shared.resolveServerUrl],
-         *  CoverUrls.kt, AlbumRef/TrackRef cover getters). */
-        const val PLACEHOLDER_HOST = "placeholder.invalid"
-    }
-}

@@ -24,24 +24,35 @@ interface PlaylistsApi {
      * playlists (not kind-filtered).
      */
     @GET("api/playlists")
-    suspend fun list(@Query("kind") kind: String = "all"): PlaylistsListWire
+    suspend fun list(
+        @Query("kind") kind: String = "all",
+    ): PlaylistsListWire
 
     @GET("api/playlists/{id}")
-    suspend fun get(@Path("id") id: String): PlaylistDetailWire
+    suspend fun get(
+        @Path("id") id: String,
+    ): PlaylistDetailWire
 
     /**
      * POST /api/playlists — make a playlist under the id the app chose,
      * so a create queued offline and sent again finds the same list.
      */
     @POST("api/playlists")
-    suspend fun create(@Body body: CreatePlaylistRequest)
+    suspend fun create(
+        @Body body: CreatePlaylistRequest,
+    )
 
     /** PATCH /api/playlists/{id} — rename, or make public or private. Null fields stay as they are. */
     @PATCH("api/playlists/{id}")
-    suspend fun update(@Path("id") id: String, @Body body: UpdatePlaylistRequest)
+    suspend fun update(
+        @Path("id") id: String,
+        @Body body: UpdatePlaylistRequest,
+    )
 
     @DELETE("api/playlists/{id}")
-    suspend fun delete(@Path("id") id: String)
+    suspend fun delete(
+        @Path("id") id: String,
+    )
 
     /**
      * DELETE /api/playlists/{id}/tracks/{position}. [trackId] is the song
@@ -62,7 +73,10 @@ interface PlaylistsApi {
      * changes nothing the second time.
      */
     @PUT("api/playlists/{id}/tracks")
-    suspend fun reorder(@Path("id") id: String, @Body body: ReorderTracksRequest)
+    suspend fun reorder(
+        @Path("id") id: String,
+        @Body body: ReorderTracksRequest,
+    )
 
     /** POST /api/playlists/{id}/tracks — append the given track IDs to the owner's playlist. */
     @POST("api/playlists/{id}/tracks")
@@ -79,7 +93,9 @@ interface PlaylistsApi {
      * pick seed tracks. The kind is the raw system_variant.
      */
     @POST("api/playlists/system/{kind}/refresh")
-    suspend fun refreshSystem(@Path("kind") variant: String): RefreshSystemResponse
+    suspend fun refreshSystem(
+        @Path("kind") variant: String,
+    ): RefreshSystemResponse
 
     /**
      * GET /api/playlists/system/{kind}/shuffle. Returns
@@ -89,7 +105,9 @@ interface PlaylistsApi {
      * the stored order.
      */
     @GET("api/playlists/system/{kind}/shuffle")
-    suspend fun systemShuffle(@Path("kind") variant: String): PlaylistDetailWire
+    suspend fun systemShuffle(
+        @Path("kind") variant: String,
+    ): PlaylistDetailWire
 }
 
 /**

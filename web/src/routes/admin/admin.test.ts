@@ -17,12 +17,11 @@ vi.mock('$app/state', () => ({
 }));
 
 vi.mock('#lib/api/admin.js', async () => {
-  const { readable } = await import('svelte/store');
   return {
     createAdminSummaryQuery: vi.fn(),
     createAdminStatusQuery: vi.fn(),
     createScanStatusQuery: vi.fn(() =>
-      readable({
+      ({
         data: { id: '', started_at: '', finished_at: null, in_flight: false },
         isPending: false,
         isError: false
@@ -154,9 +153,8 @@ describe('admin Overview page', () => {
   });
 
   test('a failed scan needs you too', async () => {
-    const { readable } = await import('svelte/store');
     (createScanStatusQuery as ReturnType<typeof vi.fn>).mockReturnValueOnce(
-      readable({
+      ({
         data: { id: 's1', started_at: ago(1), finished_at: ago(1), in_flight: false, error_message: 'library root not mounted' },
         isPending: false,
         isError: false

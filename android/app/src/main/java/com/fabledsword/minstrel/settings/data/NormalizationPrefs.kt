@@ -24,32 +24,39 @@ data class NormalizationPrefs(
         val TARGETS: List<Int> = listOf(-18, -16, -14)
 
         /** Must match library.DefaultNormalizationPrefs on the server. */
-        val DEFAULT: NormalizationPrefs = NormalizationPrefs(
-            mode = NormalizationMode.AUTO,
-            targetLufs = -18,
-            boost = NormalizationBoost.HEADROOM,
-        )
+        val DEFAULT: NormalizationPrefs =
+            NormalizationPrefs(
+                mode = NormalizationMode.AUTO,
+                targetLufs = -18,
+                boost = NormalizationBoost.HEADROOM,
+            )
     }
 }
 
 @Serializable
 enum class NormalizationMode {
     /** Tracks play at their mastered volume. */
-    @SerialName("off") OFF,
+    @SerialName("off")
+    OFF,
 
     /** Album gain while an album plays in order, track gain otherwise. */
-    @SerialName("auto") AUTO,
+    @SerialName("auto")
+    AUTO,
 
-    @SerialName("track") TRACK,
+    @SerialName("track")
+    TRACK,
 
-    @SerialName("album") ALBUM,
+    @SerialName("album")
+    ALBUM,
 }
 
 @Serializable
 enum class NormalizationBoost {
     /** Quiet tracks are raised only as far as their true peak allows. */
-    @SerialName("headroom") HEADROOM,
+    @SerialName("headroom")
+    HEADROOM,
 
     /** Quiet tracks are raised all the way and a limiter holds the peaks. */
-    @SerialName("limiter") LIMITER,
+    @SerialName("limiter")
+    LIMITER,
 }

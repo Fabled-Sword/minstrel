@@ -17,7 +17,7 @@ services:
     depends_on: [postgres]
     networks: [demo]
   postgres:
-    image: postgres:17
+    image: postgres:19
     environment: {POSTGRES_USER: minstrel, POSTGRES_PASSWORD: minstrel, POSTGRES_DB: minstrel}
     networks: [demo]
 networks:

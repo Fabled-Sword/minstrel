@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/Fabled-Sword/minstrel/internal/apierror"
+	"github.com/Fabled-Sword/minstrel/internal/db"
 	"github.com/Fabled-Sword/minstrel/internal/db/dbq"
 	"github.com/Fabled-Sword/minstrel/internal/library"
 	syncpkg "github.com/Fabled-Sword/minstrel/internal/sync"
@@ -37,8 +38,8 @@ type syncResponse struct {
 //   - 204 No Content — no changes since cursor
 //   - 200 OK         — JSON syncResponse with upserts, deletes, new cursor
 //   - 410 Gone       — the client must reset its cursor to 0: the cursor is
-//     older than a delete the log has dropped, or past anything this server
-//     has handed out
+//     past anything this server has handed out (a server restored from an
+//     older backup)
 //   - 401 / 500      — standard envelope errors
 func (h *handlers) handleLibrarySync(w http.ResponseWriter, r *http.Request) {
 	if _, ok := requireUser(w, r); !ok {
@@ -54,23 +55,16 @@ func (h *handlers) handleLibrarySync(w http.ResponseWriter, r *http.Request) {
 	q := dbq.New(h.pool)
 
 	// The log keeps every entity's latest change, so a client syncing from
-	// 0 gets the whole library. It drops deletes older than its retention,
-	// and a cursor below the newest dropped one may have missed it: the
-	// client resets and syncs again from 0.
+	// 0 gets the whole library, and any cursor this server handed out reads
+	// on from where it is. Rows below a cursor may have been compacted away,
+	// and that is not a reason to send the client back to 0: the oldest
+	// surviving rows sit below deletes the compactor has dropped, so a client
+	// paging up from 0 holds such cursors too, and turning it back would
+	// loop it forever. A client away longer than the compactor's retention
+	// misses the deletes dropped meanwhile; starting over would not deliver
+	// them either. It keeps those entities until it asks for one and gets
+	// 404.
 	if since > 0 {
-		trimmed, err := q.GetLibraryChangesTrimmedThrough(ctx)
-		if err != nil {
-			writeErrWithLog(w, h.logger, "library_sync: GetLibraryChangesTrimmedThrough", err)
-			return
-		}
-		if since < trimmed {
-			writeErr(w, &apierror.Error{
-				Status:  http.StatusGone,
-				Code:    "cursor_too_old",
-				Message: "reset client cursor to 0 and resync",
-			})
-			return
-		}
 		// A cursor past anything this server has handed out comes from a
 		// server restored from an older backup: the changes between the
 		// backup and the cursor are gone, and the ones made from here on would
@@ -199,7 +193,7 @@ func (h *handlers) hydrateUpserts(
 func stringsToUUIDs(strs []string) []pgtype.UUID {
 	out := make([]pgtype.UUID, 0, len(strs))
 	for _, s := range strs {
-		u, ok := parseUUID(s)
+		u, ok := db.ParseUUID(s)
 		if !ok {
 			continue
 		}

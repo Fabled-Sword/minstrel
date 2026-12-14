@@ -39,7 +39,12 @@ class CleartextGuardInterceptor(
         if (request.isHttps || request.tag(MinstrelServerRequest::class.java) == null) {
             return chain.proceed(request)
         }
-        val address = chain.connection()?.route()?.socketAddress?.address
+        val address =
+            chain
+                .connection()
+                ?.route()
+                ?.socketAddress
+                ?.address
         if (address != null && !allows(address)) {
             throw CleartextToPublicHostException(request.url.host)
         }
@@ -48,8 +53,9 @@ class CleartextGuardInterceptor(
 }
 
 /** The server was reached over plain HTTP at a public address, and refused. */
-class CleartextToPublicHostException(host: String) :
-    IOException("refusing plain http:// to $host: it is a public address")
+class CleartextToPublicHostException(
+    host: String,
+) : IOException("refusing plain http:// to $host: it is a public address")
 
 /** Which addresses plain HTTP may reach: the home network, never the internet. */
 object CleartextPolicy {
@@ -62,8 +68,10 @@ object CleartextPolicy {
 
     fun allows(address: InetAddress): Boolean =
         address.isLoopbackAddress ||
-            address.isSiteLocalAddress || // 10/8, 172.16/12, 192.168/16
-            address.isLinkLocalAddress || // 169.254/16, fe80::/10
+            address.isSiteLocalAddress ||
+            // 10/8, 172.16/12, 192.168/16
+            address.isLinkLocalAddress ||
+            // 169.254/16, fe80::/10
             address.isAnyLocalAddress ||
             isCarrierGradeNat(address) ||
             isUniqueLocal(address)

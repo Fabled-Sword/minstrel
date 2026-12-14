@@ -46,24 +46,27 @@ class SsdpDiscovery(
     fun start(scope: CoroutineScope) {
         if (listenJob != null) return
         val wifi = context.getSystemService<WifiManager>() ?: return
-        multicastLock = wifi.createMulticastLock(MULTICAST_LOCK_TAG).apply {
-            setReferenceCounted(false)
-            acquire()
-        }
-        val sock = MulticastSocket(ANY_LOCAL_PORT).apply {
-            joinGroup(InetAddress.getByName(SSDP_MULTICAST_ADDR))
-        }
+        multicastLock =
+            wifi.createMulticastLock(MULTICAST_LOCK_TAG).apply {
+                setReferenceCounted(false)
+                acquire()
+            }
+        val sock =
+            MulticastSocket(ANY_LOCAL_PORT).apply {
+                joinGroup(InetAddress.getByName(SSDP_MULTICAST_ADDR))
+            }
         socket = sock
-        listenJob = scope.launch(Dispatchers.IO) {
-            val buf = ByteArray(SOCKET_READ_BUFFER_BYTES)
-            val packet = DatagramPacket(buf, buf.size)
-            while (isActive) {
-                runCatching { sock.receive(packet) }.onSuccess {
-                    val raw = String(packet.data, 0, packet.length, StandardCharsets.UTF_8)
-                    parseLocation(raw)?.let { discoveriesInternal.tryEmit(it) }
+        listenJob =
+            scope.launch(Dispatchers.IO) {
+                val buf = ByteArray(SOCKET_READ_BUFFER_BYTES)
+                val packet = DatagramPacket(buf, buf.size)
+                while (isActive) {
+                    runCatching { sock.receive(packet) }.onSuccess {
+                        val raw = String(packet.data, 0, packet.length, StandardCharsets.UTF_8)
+                        parseLocation(raw)?.let { discoveriesInternal.tryEmit(it) }
+                    }
                 }
             }
-        }
     }
 
     fun stop() {
@@ -80,27 +83,38 @@ class SsdpDiscovery(
      * Responses arrive on the listener socket and emit via
      * [discoveries] as their LOCATION URL.
      */
-    suspend fun requestActiveScan() = withContext(Dispatchers.IO) {
-        val sock = socket ?: return@withContext
-        val payload = buildMSearchPayload().toByteArray(StandardCharsets.UTF_8)
-        val packet = DatagramPacket(
-            payload,
-            payload.size,
-            InetAddress.getByName(SSDP_MULTICAST_ADDR),
-            SSDP_PORT,
-        )
-        runCatching { sock.send(packet) }
-        Unit
-    }
+    suspend fun requestActiveScan() =
+        withContext(Dispatchers.IO) {
+            val sock = socket ?: return@withContext
+            val payload = buildMSearchPayload().toByteArray(StandardCharsets.UTF_8)
+            val packet =
+                DatagramPacket(
+                    payload,
+                    payload.size,
+                    InetAddress.getByName(SSDP_MULTICAST_ADDR),
+                    SSDP_PORT,
+                )
+            runCatching { sock.send(packet) }
+            Unit
+        }
 
-    private fun buildMSearchPayload(): String = buildString {
-        append("M-SEARCH * HTTP/1.1\r\n")
-        append("HOST: ").append(SSDP_MULTICAST_ADDR).append(":").append(SSDP_PORT).append("\r\n")
-        append("MAN: \"ssdp:discover\"\r\n")
-        append("MX: ").append(MSEARCH_MX_SECONDS).append("\r\n")
-        append("ST: ").append(MEDIA_RENDERER_TARGET).append("\r\n")
-        append("\r\n")
-    }
+    private fun buildMSearchPayload(): String =
+        buildString {
+            append("M-SEARCH * HTTP/1.1\r\n")
+            append("HOST: ")
+                .append(SSDP_MULTICAST_ADDR)
+                .append(":")
+                .append(SSDP_PORT)
+                .append("\r\n")
+            append("MAN: ")
+                .append('"')
+                .append("ssdp:discover")
+                .append('"')
+                .append("\r\n")
+            append("MX: ").append(MSEARCH_MX_SECONDS).append("\r\n")
+            append("ST: ").append(MEDIA_RENDERER_TARGET).append("\r\n")
+            append("\r\n")
+        }
 
     private fun parseLocation(raw: String): String? {
         raw.lineSequence().forEach { line ->

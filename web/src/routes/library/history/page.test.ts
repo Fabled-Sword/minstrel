@@ -28,19 +28,14 @@ vi.mock('#lib/api/history.js', async () => {
   return {
     ...actual,
     createHistoryQuery: () => ({
-      subscribe: (run: (v: unknown) => void) => {
-        run({
-          data: mockData,
-          isPending: mockIsPending,
-          isError: mockIsError,
-          error: mockIsError ? new Error('test') : null,
-          hasNextPage: mockHasNextPage,
-          isFetchingNextPage: mockIsFetchingNextPage,
-          fetchNextPage: mockFetchNextPage,
-          refetch: mockRefetch
-        });
-        return () => {};
-      }
+      data: mockData,
+      isPending: mockIsPending,
+      isError: mockIsError,
+      error: mockIsError ? new Error('test') : null,
+      hasNextPage: mockHasNextPage,
+      isFetchingNextPage: mockIsFetchingNextPage,
+      fetchNextPage: mockFetchNextPage,
+      refetch: mockRefetch
     })
   };
 });

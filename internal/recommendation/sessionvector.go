@@ -1,8 +1,6 @@
 package recommendation
 
 import (
-	"github.com/jackc/pgx/v5/pgtype"
-
 	"github.com/Fabled-Sword/minstrel/internal/db/dbq"
 	"github.com/Fabled-Sword/minstrel/internal/genretag"
 )
@@ -28,7 +26,7 @@ func BuildSessionVector(priorTracks []dbq.Track) SessionVector {
 	}
 	seen := map[string]bool{}
 	for _, t := range priorTracks {
-		artistID := uuidString(t.ArtistID)
+		artistID := t.ArtistID.String()
 		if !seen[artistID] {
 			seen[artistID] = true
 			v.Artists = append(v.Artists, artistID)
@@ -36,14 +34,7 @@ func BuildSessionVector(priorTracks []dbq.Track) SessionVector {
 		for _, g := range genretag.Split(t.Genre) {
 			v.Tags[g]++
 		}
-		v.RecentTrackIDs = append(v.RecentTrackIDs, uuidString(t.ID))
+		v.RecentTrackIDs = append(v.RecentTrackIDs, t.ID.String())
 	}
 	return v
-}
-
-func uuidString(u pgtype.UUID) string {
-	if !u.Valid {
-		return ""
-	}
-	return u.String()
 }

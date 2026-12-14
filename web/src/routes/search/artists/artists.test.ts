@@ -69,6 +69,7 @@ describe('search artists overflow', () => {
     state.pageUrl = new URL('http://localhost/search/artists');
     render(ArtistsOverflow);
     expect(screen.getByText(/no query/i)).toBeInTheDocument();
-    expect(createSearchArtistsInfiniteQuery).not.toHaveBeenCalled();
+    // An empty query string leaves the search switched off.
+    expect((createSearchArtistsInfiniteQuery as ReturnType<typeof vi.fn>).mock.calls[0][0]()).toBe('');
   });
 });

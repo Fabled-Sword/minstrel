@@ -32,6 +32,7 @@ import (
 	"time"
 
 	"github.com/Fabled-Sword/minstrel/internal/buildinfo"
+	"github.com/Fabled-Sword/minstrel/internal/periodic"
 )
 
 // DefaultBaseURL is the lookup endpoint.
@@ -152,12 +153,8 @@ func (c *Client) wait(ctx context.Context) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if d := time.Until(c.lastCall.Add(minInterval)); d > 0 {
-		t := time.NewTimer(d)
-		defer t.Stop()
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case <-t.C:
+		if err := periodic.Sleep(ctx, d); err != nil {
+			return err
 		}
 	}
 	c.lastCall = time.Now()

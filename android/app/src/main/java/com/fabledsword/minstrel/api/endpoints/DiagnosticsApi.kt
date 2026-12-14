@@ -14,7 +14,9 @@ import retrofit2.http.POST
  */
 interface DiagnosticsApi {
     @POST("api/diagnostics")
-    suspend fun report(@Body body: DiagnosticsReportRequest)
+    suspend fun report(
+        @Body body: DiagnosticsReportRequest,
+    )
 }
 
 @Serializable

@@ -67,5 +67,8 @@ interface CachedPlaylistTrackDao {
         "DELETE FROM cached_playlist_tracks " +
             "WHERE playlistId = :playlistId AND trackId IN (:trackIds)",
     )
-    suspend fun deleteTracksFromPlaylist(playlistId: String, trackIds: List<String>)
+    suspend fun deleteTracksFromPlaylist(
+        playlistId: String,
+        trackIds: List<String>,
+    )
 }

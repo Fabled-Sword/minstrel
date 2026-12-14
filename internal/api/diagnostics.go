@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/Fabled-Sword/minstrel/internal/apierror"
+	"github.com/Fabled-Sword/minstrel/internal/db"
 	"github.com/Fabled-Sword/minstrel/internal/db/dbq"
 )
 
@@ -161,8 +162,8 @@ func (h *handlers) handleListAdminDiagnostics(w http.ResponseWriter, r *http.Req
 	out := make([]adminDiagnosticView, 0, len(rows))
 	for _, row := range rows {
 		out = append(out, adminDiagnosticView{
-			ID:         uuidToString(row.ID),
-			UserID:     uuidToString(row.UserID),
+			ID:         row.ID.String(),
+			UserID:     row.UserID.String(),
 			Username:   row.Username,
 			ClientID:   row.ClientID,
 			AppVersion: row.AppVersion,
@@ -206,7 +207,7 @@ func (h *handlers) buildDiagnosticsFilter(
 		Off:      int32(offset),
 		Lim:      int32(limit),
 	}
-	if uid, valid := parseUUID(get("user_id")); valid {
+	if uid, valid := db.ParseUUID(get("user_id")); valid {
 		params.UserID = uid
 	}
 	return params, true
@@ -229,7 +230,7 @@ type adminDiagnosticDeviceView struct {
 // devices so the admin UI can populate its device filter.
 func (h *handlers) handleListAdminDiagnosticDevices(w http.ResponseWriter, r *http.Request) {
 	var userID pgtype.UUID
-	if uid, valid := parseUUID(r.URL.Query().Get("user_id")); valid {
+	if uid, valid := db.ParseUUID(r.URL.Query().Get("user_id")); valid {
 		userID = uid
 	}
 	rows, err := dbq.New(h.pool).ListDiagnosticDevices(r.Context(), userID)
@@ -241,7 +242,7 @@ func (h *handlers) handleListAdminDiagnosticDevices(w http.ResponseWriter, r *ht
 	for _, row := range rows {
 		out = append(out, adminDiagnosticDeviceView{
 			ClientID:   row.ClientID,
-			UserID:     uuidToString(row.UserID),
+			UserID:     row.UserID.String(),
 			Username:   row.Username,
 			AppVersion: row.AppVersion,
 			OsVersion:  row.OsVersion,
@@ -278,15 +279,8 @@ func (h *handlers) handleAdminDebugModeToggle(w http.ResponseWriter, r *http.Req
 		return
 	}
 	h.logger.Info("admin: debug mode toggled",
-		"target_user", uuidToString(targetID), "enabled", req.Enabled)
-	writeJSON(w, http.StatusOK, adminUserView{
-		ID:               uuidToString(updated.ID),
-		Username:         updated.Username,
-		DisplayName:      updated.DisplayName,
-		IsAdmin:          updated.IsAdmin,
-		DebugModeEnabled: updated.DebugModeEnabled,
-		CreatedAt:        updated.CreatedAt.Time.UTC().Format(time.RFC3339),
-	})
+		"target_user", targetID.String(), "enabled", req.Enabled)
+	writeJSON(w, http.StatusOK, adminUserViewOf(updated))
 }
 
 // parseDiagPaging reads limit/offset with diagnostics-specific caps.

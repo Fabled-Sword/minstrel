@@ -12,8 +12,8 @@
   import { radioFromRow } from '#lib/player/radioFromRow.js';
 
   const q = $derived((page.url.searchParams.get('q') ?? '').trim());
-  const queryStore = $derived(q ? createSearchQuery(q) : null);
-  const query = $derived(queryStore ? $queryStore : null);
+  const searchQ = createSearchQuery(() => q);
+  const query = $derived(q ? searchQ : null);
 
   const artists = $derived(query?.data?.artists);
   const albums  = $derived(query?.data?.albums);

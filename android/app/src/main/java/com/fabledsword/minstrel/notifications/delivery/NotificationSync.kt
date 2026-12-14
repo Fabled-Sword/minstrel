@@ -27,53 +27,60 @@ import javax.inject.Singleton
  * is still there, unread.
  */
 @Singleton
-class NotificationSync @Inject constructor(
-    private val notifications: NotificationsRepository,
-    private val settings: NotificationSettingsRepository,
-    private val prefs: AuthSessionDao,
-    private val poster: NotificationPoster,
-) {
-    // One catch-up at a time: a nudge arriving with a reconnect must not
-    // read the mark before the other has moved it.
-    private val mutex = Mutex()
+class NotificationSync
+    @Inject
+    constructor(
+        private val notifications: NotificationsRepository,
+        private val settings: NotificationSettingsRepository,
+        private val prefs: AuthSessionDao,
+        private val poster: NotificationPoster,
+    ) {
+        // One catch-up at a time: a nudge arriving with a reconnect must not
+        // read the mark before the other has moved it.
+        private val mutex = Mutex()
 
-    /**
-     * Announces what is new since the mark, then moves it. Failure is quiet on
-     * purpose: this runs on a reconnect, exactly when a request is most likely
-     * to lose a race with a network still settling, and the next trigger tries
-     * again. While the app is on screen nothing is posted (the bell shows it),
-     * but the mark still moves, so it is not announced later either.
-     */
-    suspend fun catchUp() {
-        mutex.withLock { catchUpLocked() }
-    }
-
-    private suspend fun catchUpLocked() {
-        try {
-            notifications.refresh()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (
-            @Suppress("TooGenericExceptionCaught") e: Throwable,
-        ) {
-            Timber.i(e, "notification catch-up: refresh failed; next trigger retries")
-            return
+        /**
+         * Announces what is new since the mark, then moves it. Failure is quiet on
+         * purpose: this runs on a reconnect, exactly when a request is most likely
+         * to lose a race with a network still settling, and the next trigger tries
+         * again. While the app is on screen nothing is posted (the bell shows it),
+         * but the mark still moves, so it is not announced later either.
+         */
+        suspend fun catchUp() {
+            mutex.withLock { catchUpLocked() }
         }
-        val plan = planCatchUp(
-            page = notifications.cachedPage(),
-            mark = prefs.get()?.notifiedUpTo,
-            phoneOn = phoneOnFor(settings.settings.first()),
-        )
-        if (!appOnScreen()) announcementFor(plan.announce)?.let(poster::post)
-        plan.upTo?.let { prefs.setNotifiedUpTo(it) }
-    }
 
-    /** On sign-out: the next account starts with no mark, so it announces no backlog. */
-    suspend fun forget() {
-        mutex.withLock { prefs.setNotifiedUpTo(null) }
-    }
+        private suspend fun catchUpLocked() {
+            try {
+                notifications.refresh()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (
+                @Suppress("TooGenericExceptionCaught") e: Throwable,
+            ) {
+                Timber.i(e, "notification catch-up: refresh failed; next trigger retries")
+                return
+            }
+            val plan =
+                planCatchUp(
+                    page = notifications.cachedPage(),
+                    mark = prefs.get()?.notifiedUpTo,
+                    phoneOn = phoneOnFor(settings.settings.first()),
+                )
+            if (!appOnScreen()) announcementFor(plan.announce)?.let(poster::post)
+            plan.upTo?.let { prefs.setNotifiedUpTo(it) }
+        }
 
-    private suspend fun appOnScreen(): Boolean = withContext(Dispatchers.Main) {
-        ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+        /** On sign-out: the next account starts with no mark, so it announces no backlog. */
+        suspend fun forget() {
+            mutex.withLock { prefs.setNotifiedUpTo(null) }
+        }
+
+        private suspend fun appOnScreen(): Boolean =
+            withContext(Dispatchers.Main) {
+                ProcessLifecycleOwner
+                    .get()
+                    .lifecycle.currentState
+                    .isAtLeast(Lifecycle.State.STARTED)
+            }
     }
-}

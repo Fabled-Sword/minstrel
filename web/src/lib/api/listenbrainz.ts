@@ -23,22 +23,22 @@ export function setListenBrainzEnabled(enabled: boolean): Promise<LBStatus> {
 export const LB_QUERY_KEY = ['settings', 'listenbrainz'] as const;
 
 export function createLBStatusQuery() {
-  return createQuery({
+  return createQuery(() => ({
     queryKey: LB_QUERY_KEY,
     queryFn: getListenBrainzStatus
-  });
+  }));
 }
 
 export function createTokenMutation(queryClient: QueryClient) {
-  return createMutation<LBStatus, Error, string>({
+  return createMutation<LBStatus, Error, string>(() => ({
     mutationFn: (token: string) => setListenBrainzToken(token),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: LB_QUERY_KEY })
-  });
+  }));
 }
 
 export function createEnabledMutation(queryClient: QueryClient) {
-  return createMutation<LBStatus, Error, boolean>({
+  return createMutation<LBStatus, Error, boolean>(() => ({
     mutationFn: (enabled: boolean) => setListenBrainzEnabled(enabled),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: LB_QUERY_KEY })
-  });
+  }));
 }

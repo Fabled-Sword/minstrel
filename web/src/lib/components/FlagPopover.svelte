@@ -1,6 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { Flag } from 'lucide-svelte';
+  import { Flag } from '@lucide/svelte';
   import { useQueryClient } from '@tanstack/svelte-query';
   import { flagTrack } from '#lib/api/quarantine.js';
   import { errCode } from '#lib/api/errors.js';

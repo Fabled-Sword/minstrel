@@ -17,8 +17,8 @@
   // channel. Toggles are optimistic; a failed save puts the switch back.
 
   const client = useQueryClient();
-  const queryStore = createNotificationSettingsQuery();
-  const settings = $derived($queryStore.data as NotificationSettings | undefined);
+  const settingsQ = createNotificationSettingsQuery();
+  const settings = $derived(settingsQ.data as NotificationSettings | undefined);
   const forEveryone = $derived((settings?.kinds ?? []).filter((k) => !k.admin_only));
   const forAdmins = $derived((settings?.kinds ?? []).filter((k) => k.admin_only));
 

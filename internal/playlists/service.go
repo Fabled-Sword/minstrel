@@ -28,7 +28,6 @@ import (
 	"github.com/Fabled-Sword/minstrel/internal/apierror"
 	"github.com/Fabled-Sword/minstrel/internal/db/dbq"
 	"github.com/Fabled-Sword/minstrel/internal/eventbus"
-	syncpkg "github.com/Fabled-Sword/minstrel/internal/sync"
 )
 
 // Typed errors. The API layer maps each to its wire status code; tests
@@ -660,8 +659,8 @@ func (s *Service) publish(kind string, ownerID, playlistID pgtype.UUID) {
 	}
 	s.bus.Publish(eventbus.Event{
 		Kind:   kind,
-		UserID: syncpkg.FormatUUID(ownerID),
-		Data:   map[string]any{"playlist_id": syncpkg.FormatUUID(playlistID)},
+		UserID: ownerID.String(),
+		Data:   map[string]any{"playlist_id": playlistID.String()},
 	})
 }
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import SecretField from '#lib/components/settings/SecretField.svelte';
   import {
     saveBackups,
     testBackups,
@@ -64,6 +65,17 @@
       pushToast(errMessage(e), 'error');
     } finally {
       saving = false;
+    }
+  }
+
+  // Removes only the secret key: the saved settings go back as they are, so
+  // unsaved edits elsewhere on the card stay unsaved.
+  async function removeKey() {
+    try {
+      onsaved(await saveBackups({ ...fromConfig(config), secret_key: '', clear_secret_key: true }));
+      pushToast('Secret key removed.');
+    } catch (e) {
+      pushToast(errMessage(e), 'error');
     }
   }
 
@@ -138,14 +150,7 @@
       <input id="backup-access-key" bind:value={draft.access_key} autocomplete="off" spellcheck="false" class="{field} w-56 font-mono" />
     </SettingRow>
     <SettingRow label="Secret key" for="backup-secret-key" hint="Kept encrypted on the server.">
-      <input
-        id="backup-secret-key"
-        type="password"
-        autocomplete="new-password"
-        bind:value={secretKey}
-        placeholder={config.has_secret_key ? 'Key saved' : 'Paste key'}
-        class="{field} w-56 font-mono"
-      />
+      <SecretField id="backup-secret-key" has={config.has_secret_key} bind:value={secretKey} remove={removeKey} disabled={saving} />
     </SettingRow>
     <SettingRow label="Upload limit" for="backup-limit" hint="KiB a second, so an upload leaves room on the connection. 0 is no limit.">
       <input id="backup-limit" type="number" min="0" step="256" bind:value={draft.upload_limit_kib} class="{field} w-28" />

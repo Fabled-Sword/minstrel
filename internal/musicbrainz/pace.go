@@ -7,6 +7,8 @@ import (
 	"context"
 	"sync"
 	"time"
+
+	"github.com/Fabled-Sword/minstrel/internal/periodic"
 )
 
 // MinInterval honours MusicBrainz's 1 request/second ceiling, with headroom.
@@ -42,14 +44,7 @@ func (p *Pacer) Wait(ctx context.Context) error {
 	if wait <= 0 {
 		return ctx.Err()
 	}
-	timer := time.NewTimer(wait)
-	defer timer.Stop()
-	select {
-	case <-ctx.Done():
-		return ctx.Err()
-	case <-timer.C:
-		return nil
-	}
+	return periodic.Sleep(ctx, wait)
 }
 
 var shared = &Pacer{Interval: MinInterval}

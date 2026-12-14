@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"log/slog"
 	"path/filepath"
 	"sync"
@@ -12,7 +11,6 @@ import (
 
 	"github.com/Fabled-Sword/minstrel/internal/db/dbq"
 	"github.com/Fabled-Sword/minstrel/internal/dbtest"
-	syncpkg "github.com/Fabled-Sword/minstrel/internal/sync"
 )
 
 // TestLoudnessBackfill_Integration pins which tracks a pass measures, what it
@@ -61,7 +59,7 @@ func TestLoudnessBackfill_Integration(t *testing.T) {
 	if err != nil {
 		t.Fatalf("loudness settings: %v", err)
 	}
-	w := NewLoudnessBackfillWorker(pool, slog.New(slog.NewTextHandler(io.Discard, nil)), settings)
+	w := NewLoudnessBackfillWorker(pool, slog.New(slog.DiscardHandler), settings)
 	// A batch of one forces the keyset cursor across several queries in a pass.
 	w.batch = 1
 	var mu sync.Mutex
@@ -137,7 +135,7 @@ func TestLoudnessBackfill_Integration(t *testing.T) {
 	var logged int
 	if err := pool.QueryRow(ctx, `SELECT count(*) FROM library_changes
 	                               WHERE entity_type = 'track' AND op = 'upsert' AND entity_id = $1`,
-		syncpkg.FormatUUID(stale.ID)).Scan(&logged); err != nil {
+		stale.ID.String()).Scan(&logged); err != nil {
 		t.Fatalf("count sync changes: %v", err)
 	}
 	if logged != 1 {

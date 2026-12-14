@@ -20,7 +20,7 @@ func TestCastStreamToken_HappyPath(t *testing.T) {
 	artist := seedArtist(t, pool, "Artist")
 	album := seedAlbum(t, pool, artist.ID, "Album", 0)
 	track := seedTrack(t, pool, album.ID, artist.ID, "Song", 1, 180_000)
-	trackID := uuidToString(track.ID)
+	trackID := track.ID.String()
 	h.streamSecret = []byte("cast-token-test-secret")
 
 	body, err := json.Marshal(castTokenRequest{
@@ -111,7 +111,7 @@ func TestCastStreamToken_ClampsExpSeconds(t *testing.T) {
 	artist := seedArtist(t, pool, "Artist")
 	album := seedAlbum(t, pool, artist.ID, "Album", 0)
 	track := seedTrack(t, pool, album.ID, artist.ID, "Song", 1, 180_000)
-	trackID := uuidToString(track.ID)
+	trackID := track.ID.String()
 	h.streamSecret = []byte("cast-token-test-secret")
 
 	// Request 1 second (below min 60), expect clamp to 60s.

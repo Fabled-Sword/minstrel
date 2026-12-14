@@ -186,7 +186,7 @@ describe('/library/genres drill-down', () => {
     render(GenresPage);
 
     // The decoded genre must reach the API, not the percent-encoded form.
-    expect(createAlbumsByGenreInfiniteQuery).toHaveBeenCalledWith('Rock/Pop');
+    expect(asMock(createAlbumsByGenreInfiniteQuery).mock.calls[0][0]()).toBe('Rock/Pop');
     expect(screen.getByText('First Album')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Rock/Pop' })).toBeInTheDocument();
   });

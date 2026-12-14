@@ -54,16 +54,18 @@ internal fun NormalizationCardContent(
     }
 }
 
-private fun modeLabel(mode: NormalizationMode): String = when (mode) {
-    NormalizationMode.OFF -> "Off"
-    NormalizationMode.AUTO -> "Auto"
-    NormalizationMode.TRACK -> "Track"
-    NormalizationMode.ALBUM -> "Album"
-}
+private fun modeLabel(mode: NormalizationMode): String =
+    when (mode) {
+        NormalizationMode.OFF -> "Off"
+        NormalizationMode.AUTO -> "Auto"
+        NormalizationMode.TRACK -> "Track"
+        NormalizationMode.ALBUM -> "Album"
+    }
 
-private fun modeHint(mode: NormalizationMode): String = when (mode) {
-    NormalizationMode.OFF -> "Tracks play at their mastered volume."
-    NormalizationMode.AUTO -> "Album gain for whole albums, track gain otherwise."
-    NormalizationMode.TRACK -> "Every track at the same loudness."
-    NormalizationMode.ALBUM -> "Albums keep their own quiet and loud tracks."
-}
+private fun modeHint(mode: NormalizationMode): String =
+    when (mode) {
+        NormalizationMode.OFF -> "Tracks play at their mastered volume."
+        NormalizationMode.AUTO -> "Album gain for whole albums, track gain otherwise."
+        NormalizationMode.TRACK -> "Every track at the same loudness."
+        NormalizationMode.ALBUM -> "Albums keep their own quiet and loud tracks."
+    }

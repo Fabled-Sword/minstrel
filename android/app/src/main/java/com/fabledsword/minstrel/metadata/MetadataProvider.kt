@@ -43,104 +43,114 @@ private const val HTTP_NOT_FOUND = 404
  * automatically when the fetch lands.
  */
 @Singleton
-class MetadataProvider @Inject constructor(
-    private val albumDao: CachedAlbumDao,
-    private val artistDao: CachedArtistDao,
-    private val trackDao: CachedTrackDao,
-    private val libraryRepository: LibraryRepository,
-    @ApplicationScope private val appScope: CoroutineScope,
-) {
-    private val inFlightAlbums = ConcurrentHashMap<String, Job>()
-    private val inFlightArtists = ConcurrentHashMap<String, Job>()
-    private val inFlightTracks = ConcurrentHashMap<String, Job>()
-
-    // Caps concurrent on-miss fetches so a cold Home (~30 tiles) doesn't
-    // fire ~30 parallel /api calls. Per-id dedup (above) is orthogonal:
-    // the gate bounds distinct-id fetches; extras suspend on the semaphore.
-    private val fetchGate = Semaphore(MAX_CONCURRENT_FETCHES)
-
-    /**
-     * Live AlbumRef? for [id]. Fires a background fetch the first
-     * time the cache emits null. Safe to subscribe concurrently from
-     * multiple tiles — fetch is deduplicated.
-     */
-    fun observeAlbum(id: String): Flow<AlbumRef?> =
-        albumDao.observeById(id)
-            .map { it?.toDomain() }
-            .onEach { row -> if (row == null) fetchAlbum(id) }
-
-    fun observeArtist(id: String): Flow<ArtistRef?> =
-        combine(
-            artistDao.observeById(id),
-            albumDao.observeByArtist(id),
-        ) { artist, albums ->
-            artist?.toDomain(coverAlbumId = albums.minByOrNull { it.sortTitle }?.id ?: "")
-        }.onEach { row -> if (row == null) fetchArtist(id) }
-
-    fun observeTrack(id: String): Flow<TrackRef?> =
-        trackDao.observeById(id)
-            .map { it?.toDomain() }
-            .onEach { row -> if (row == null) fetchTrack(id) }
-
-    /**
-     * Force-refresh [id] from the server even if the cache has it.
-     * Used by [FreshnessSweeper] to walk stale rows. Same dedup as
-     * the on-miss path — repeated calls during an in-flight fetch
-     * are no-ops.
-     */
-    fun refreshAlbum(id: String): Job = fetchAlbum(id)
-    fun refreshArtist(id: String): Job = fetchArtist(id)
-    fun refreshTrack(id: String): Job = fetchTrack(id)
-
-    private fun fetchAlbum(id: String): Job = launchDeduped(
-        inFlightAlbums,
-        id,
-        onGone = { albumDao.deleteByIds(listOf(id)) },
+class MetadataProvider
+    @Inject
+    constructor(
+        private val albumDao: CachedAlbumDao,
+        private val artistDao: CachedArtistDao,
+        private val trackDao: CachedTrackDao,
+        private val libraryRepository: LibraryRepository,
+        @ApplicationScope private val appScope: CoroutineScope,
     ) {
-        libraryRepository.refreshAlbumDetail(id)
-    }
+        private val inFlightAlbums = ConcurrentHashMap<String, Job>()
+        private val inFlightArtists = ConcurrentHashMap<String, Job>()
+        private val inFlightTracks = ConcurrentHashMap<String, Job>()
 
-    private fun fetchArtist(id: String): Job = launchDeduped(
-        inFlightArtists,
-        id,
-        onGone = { artistDao.deleteByIds(listOf(id)) },
-    ) {
-        libraryRepository.refreshArtistDetail(id)
-    }
+        // Caps concurrent on-miss fetches so a cold Home (~30 tiles) doesn't
+        // fire ~30 parallel /api calls. Per-id dedup (above) is orthogonal:
+        // the gate bounds distinct-id fetches; extras suspend on the semaphore.
+        private val fetchGate = Semaphore(MAX_CONCURRENT_FETCHES)
 
-    private fun fetchTrack(id: String): Job = launchDeduped(
-        inFlightTracks,
-        id,
-        onGone = { trackDao.deleteByIds(listOf(id)) },
-    ) {
-        libraryRepository.refreshTrack(id)
-    }
+        /**
+         * Live AlbumRef? for [id]. Fires a background fetch the first
+         * time the cache emits null. Safe to subscribe concurrently from
+         * multiple tiles — fetch is deduplicated.
+         */
+        fun observeAlbum(id: String): Flow<AlbumRef?> =
+            albumDao
+                .observeById(id)
+                .map { it?.toDomain() }
+                .onEach { row -> if (row == null) fetchAlbum(id) }
 
-    /**
-     * [onGone] runs when the server answers 404: the row no longer exists
-     * there (a duplicate merge, a deleted file), so the cached copy is
-     * dropped. Kept, it stays stale forever and [FreshnessSweeper] asks for
-     * it every pass. Any other failure leaves the row for a retry.
-     */
-    private fun launchDeduped(
-        inFlight: ConcurrentHashMap<String, Job>,
-        id: String,
-        onGone: suspend () -> Unit,
-        block: suspend () -> Unit,
-    ): Job = inFlight.computeIfAbsent(id) {
-        appScope.launch {
-            try {
-                fetchGate.withPermit { block() }
-            } catch (e: HttpException) {
-                if (e.code() == HTTP_NOT_FOUND) onGone()
-            } catch (
-                @Suppress("TooGenericExceptionCaught", "SwallowedException") e: Throwable,
+        fun observeArtist(id: String): Flow<ArtistRef?> =
+            combine(
+                artistDao.observeById(id),
+                albumDao.observeByArtist(id),
+            ) { artist, albums ->
+                artist?.toDomain(coverAlbumId = albums.minByOrNull { it.sortTitle }?.id ?: "")
+            }.onEach { row -> if (row == null) fetchArtist(id) }
+
+        fun observeTrack(id: String): Flow<TrackRef?> =
+            trackDao
+                .observeById(id)
+                .map { it?.toDomain() }
+                .onEach { row -> if (row == null) fetchTrack(id) }
+
+        /**
+         * Force-refresh [id] from the server even if the cache has it.
+         * Used by [FreshnessSweeper] to walk stale rows. Same dedup as
+         * the on-miss path — repeated calls during an in-flight fetch
+         * are no-ops.
+         */
+        fun refreshAlbum(id: String): Job = fetchAlbum(id)
+
+        fun refreshArtist(id: String): Job = fetchArtist(id)
+
+        fun refreshTrack(id: String): Job = fetchTrack(id)
+
+        private fun fetchAlbum(id: String): Job =
+            launchDeduped(
+                inFlightAlbums,
+                id,
+                onGone = { albumDao.deleteByIds(listOf(id)) },
             ) {
-                // Soft-fail. Row stays null; tile stays skeletal until
-                // FreshnessSweeper retries or the user pulls to refresh.
-            } finally {
-                inFlight.remove(id)
+                libraryRepository.refreshAlbumDetail(id)
             }
-        }
+
+        private fun fetchArtist(id: String): Job =
+            launchDeduped(
+                inFlightArtists,
+                id,
+                onGone = { artistDao.deleteByIds(listOf(id)) },
+            ) {
+                libraryRepository.refreshArtistDetail(id)
+            }
+
+        private fun fetchTrack(id: String): Job =
+            launchDeduped(
+                inFlightTracks,
+                id,
+                onGone = { trackDao.deleteByIds(listOf(id)) },
+            ) {
+                libraryRepository.refreshTrack(id)
+            }
+
+        /**
+         * [onGone] runs when the server answers 404: the row no longer exists
+         * there (a duplicate merge, a deleted file), so the cached copy is
+         * dropped. Kept, it stays stale forever and [FreshnessSweeper] asks for
+         * it every pass. Any other failure leaves the row for a retry.
+         */
+        private fun launchDeduped(
+            inFlight: ConcurrentHashMap<String, Job>,
+            id: String,
+            onGone: suspend () -> Unit,
+            block: suspend () -> Unit,
+        ): Job =
+            inFlight.computeIfAbsent(id) {
+                appScope.launch {
+                    try {
+                        fetchGate.withPermit { block() }
+                    } catch (e: HttpException) {
+                        if (e.code() == HTTP_NOT_FOUND) onGone()
+                    } catch (
+                        @Suppress("TooGenericExceptionCaught", "SwallowedException") e: Throwable,
+                    ) {
+                        // Soft-fail. Row stays null; tile stays skeletal until
+                        // FreshnessSweeper retries or the user pulls to refresh.
+                    } finally {
+                        inFlight.remove(id)
+                    }
+                }
+            }
     }
-}

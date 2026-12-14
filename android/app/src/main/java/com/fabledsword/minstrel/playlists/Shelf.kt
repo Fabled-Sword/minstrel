@@ -23,7 +23,10 @@ import kotlin.math.roundToInt
  * reuses its own first albums rather than showing nothing. [perTile] is
  * how many covers a tile shows (one for a card, three for a genre band).
  */
-fun assignShelfCovers(playlists: List<PlaylistRef>, perTile: Int): List<List<String>> {
+fun assignShelfCovers(
+    playlists: List<PlaylistRef>,
+    perTile: Int,
+): List<List<String>> {
     val used = mutableSetOf<String>()
     return playlists.map { p ->
         val fresh = p.coverAlbumIds.filter { it !in used }.take(perTile)
@@ -34,9 +37,9 @@ fun assignShelfCovers(playlists: List<PlaylistRef>, perTile: Int): List<List<Str
 }
 
 /**
- * System playlists are rebuilt in place, so created_at is when the mix was
- * last refreshed. Worded for a person ("Refreshed today"), not as "3h ago".
- * Empty when [iso] does not parse.
+ * When a system mix was last rebuilt (pass its [PlaylistRef.refreshedAt]),
+ * worded for a person ("Refreshed today"), not as "3h ago". Empty when [iso]
+ * does not parse.
  */
 fun refreshedLabel(
     iso: String,
@@ -82,7 +85,7 @@ fun shelfMeta(
         parts += "about ${plural(rounded, "song", "songs")} each"
     }
 
-    val labels = mixes.map { refreshedLabel(it.createdAt, now, zone) }.toSet()
+    val labels = mixes.map { refreshedLabel(it.refreshedAt, now, zone) }.toSet()
     val label = labels.singleOrNull()
     if (!label.isNullOrEmpty()) parts += label.lowercase(Locale.getDefault())
 
@@ -105,7 +108,11 @@ val byShelfRank: Comparator<PlaylistRef> =
 fun songsLikeArtist(p: PlaylistRef): String = p.name.replace(SONGS_LIKE_PREFIX, "")
 
 /** An sRGB colour as 0–255 channels; kept free of Compose so it unit-tests. */
-data class Rgb(val r: Int, val g: Int, val b: Int)
+data class Rgb(
+    val r: Int,
+    val g: Int,
+    val b: Int,
+)
 
 /**
  * The colour a wide card or genre band is washed in, from its lead cover's
@@ -119,24 +126,34 @@ fun washTone(c: Rgb): Rgb {
     return fromHsl(h, min(s, MAX_WASH_SATURATION), min(l, MAX_WASH_LIGHTNESS))
 }
 
-private fun toHsl(r: Double, g: Double, b: Double): Triple<Double, Double, Double> {
+private fun toHsl(
+    r: Double,
+    g: Double,
+    b: Double,
+): Triple<Double, Double, Double> {
     val mx = maxOf(r, g, b)
     val mn = minOf(r, g, b)
     val l = (mx + mn) / 2
     if (mx == mn) return Triple(0.0, 0.0, l)
     val d = mx - mn
     val s = if (l > HALF) d / (2 - mx - mn) else d / (mx + mn)
-    val h = when (mx) {
-        r -> (g - b) / d + (if (g < b) HUE_SECTORS else 0.0)
-        g -> (b - r) / d + 2
-        else -> (r - g) / d + 4
-    }
+    val h =
+        when (mx) {
+            r -> (g - b) / d + (if (g < b) HUE_SECTORS else 0.0)
+            g -> (b - r) / d + 2
+            else -> (r - g) / d + 4
+        }
     return Triple(h / HUE_SECTORS, s, l)
 }
 
-private fun fromHsl(h: Double, s: Double, l: Double): Rgb {
+private fun fromHsl(
+    h: Double,
+    s: Double,
+    l: Double,
+): Rgb {
     val q = if (l < HALF) l * (1 + s) else l + s - l * s
     val p = 2 * l - q
+
     fun channel(t0: Double): Double {
         var t = t0
         if (t < 0) t += 1

@@ -11,7 +11,6 @@ import kotlin.test.assertTrue
 
 /** Mirrors web/src/lib/player/gain.test.ts: both players must level alike. */
 class GainMathTest {
-
     private fun prefs(
         mode: NormalizationMode = NormalizationMode.AUTO,
         target: Int = -18,
@@ -51,22 +50,24 @@ class GainMathTest {
         val quiet = ReplayGain(trackGain = 8f, trackPeak = 0.5f, albumGain = null, albumPeak = null)
         val headroom = GainMath.gainDb(prefs(mode = NormalizationMode.TRACK), quiet, false)
         assertEquals(-1f - 20f * log10(0.5f), headroom, 1e-4f)
-        val limited = GainMath.gainDb(
-            prefs(mode = NormalizationMode.TRACK, boost = NormalizationBoost.LIMITER),
-            quiet,
-            false,
-        )
+        val limited =
+            GainMath.gainDb(
+                prefs(mode = NormalizationMode.TRACK, boost = NormalizationBoost.LIMITER),
+                quiet,
+                false,
+            )
         assertEquals(8f, limited)
     }
 
     @Test
     fun `no boost passes the cap`() {
         val silent = ReplayGain(trackGain = 30f, trackPeak = 0.001f, albumGain = null, albumPeak = null)
-        val db = GainMath.gainDb(
-            prefs(mode = NormalizationMode.TRACK, boost = NormalizationBoost.LIMITER),
-            silent,
-            false,
-        )
+        val db =
+            GainMath.gainDb(
+                prefs(mode = NormalizationMode.TRACK, boost = NormalizationBoost.LIMITER),
+                silent,
+                false,
+            )
         assertEquals(GainMath.MAX_BOOST_DB, db)
     }
 
@@ -76,7 +77,11 @@ class GainMathTest {
         assertEquals(-9f, GainMath.gainDb(prefs(mode = NormalizationMode.TRACK), hot, false))
     }
 
-    private fun pos(album: String, track: Int?, disc: Int? = 1) = AlbumPosition(album, disc, track)
+    private fun pos(
+        album: String,
+        track: Int?,
+        disc: Int? = 1,
+    ) = AlbumPosition(album, disc, track)
 
     @Test
     fun `in-order neighbours from the same album are album play`() {

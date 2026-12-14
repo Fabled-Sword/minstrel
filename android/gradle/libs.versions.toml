@@ -1,47 +1,48 @@
 [versions]
-# Pinned for JDK 25 + AGP 9 + KSP-built-in-Kotlin compat:
-#   - Gradle 9.1.0 supports JDK 25 (see gradle-wrapper.properties)
-#   - AGP 9.0.1 requires Gradle 9.1.0+
-#   - Kotlin 2.3.x: AGP 9's built-in Kotlin path; the older kotlin-android
-#     plugin can't cast AGP 9's ApplicationExtension to the removed
-#     BaseExtension, and KSP 1.x isn't compatible with built-in Kotlin
-#   - KSP 2.3.x: adds AGP 9 built-in Kotlin
-#     support, so we don't need the kotlin-android plugin at all
-agp = "9.0.1"
-kotlin = "2.3.21"
-ksp = "2.3.8"
-hilt = "2.59.2"
-hilt-androidx = "1.2.0"
-compose-bom = "2026.05.01"
-nav-compose = "2.8.3"
-room = "2.8.4"
-retrofit = "2.11.0"
-okhttp = "4.12.0"
-kotlinx-serialization = "1.7.3"
-kotlinx-coroutines = "1.9.0"
-kotlinx-datetime = "0.6.1"
+# These move together. AGP 9 compiles Kotlin itself ("built-in Kotlin"), so
+# there is no kotlin-android plugin to apply, and KSP 2.3+ supports that
+# path. AGP 9.5 needs Gradle 9.x (gradle-wrapper.properties), and both run
+# on the JDK 25 in the ci-android image.
+agp = "9.5.3"
+# Kotlin stays below 2.5: Hilt 2.61 reads Kotlin metadata only up to 2.4, and
+# its compiler fails on 2.5 classes ("Provided Metadata instance has version
+# 2.5.0, while maximum supported version is 2.4.0"). renovate.json holds the
+# Kotlin plugins below 2.5 for the same reason; lift both once a Hilt release
+# reads 2.5 metadata.
+kotlin = "2.4.21"
+ksp = "2.3.15"
+hilt = "2.61"
+hilt-androidx = "1.4.0"
+compose-bom = "2026.12.00"
+nav-compose = "2.10.2"
+room = "2.8.5"
+retrofit = "3.0.0"
+okhttp = "5.5.1"
+kotlinx-serialization = "1.13.0"
+kotlinx-coroutines = "1.11.0"
+kotlinx-datetime = "0.8.0-0.6.x-compat"
 kotlinx-serialization-converter = "1.0.0"
-media3 = "1.11.0"
-mediarouter = "1.7.0"
-coil = "3.0.0-rc02"
-palette = "1.0.0"
+media3 = "1.11.1"
+mediarouter = "1.9.0"
+coil = "3.6.3"
+palette = "1.1.0"
 timber = "5.0.1"
-work = "2.10.0"
-lifecycle = "2.8.7"
-junit-jupiter = "5.11.3"
-turbine = "1.2.0"
-mockk = "1.13.13"
+work = "2.12.0"
+lifecycle = "2.11.1"
+junit-jupiter = "6.1.3"
+turbine = "1.2.1"
+mockk = "1.14.13"
 compose-test = "1.7.5"
-ktlint-gradle = "12.1.1"
-detekt = "2.0.0-alpha.3"
+ktlint-gradle = "14.2.0"
+detekt = "2.0.0-alpha.7"
 kxml2 = "2.3.0"
 
 [libraries]
-androidx-core-ktx = { module = "androidx.core:core-ktx", version = "1.13.1" }
+androidx-core-ktx = { module = "androidx.core:core-ktx", version = "1.19.1" }
 androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
 androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
 androidx-lifecycle-process = { module = "androidx.lifecycle:lifecycle-process", version.ref = "lifecycle" }
-androidx-activity-compose = { module = "androidx.activity:activity-compose", version = "1.9.3" }
+androidx-activity-compose = { module = "androidx.activity:activity-compose", version = "1.13.0" }
 androidx-nav-compose = { module = "androidx.navigation:navigation-compose", version.ref = "nav-compose" }
 androidx-hilt-nav-compose = { module = "androidx.hilt:hilt-navigation-compose", version.ref = "hilt-androidx" }
 androidx-hilt-work = { module = "androidx.hilt:hilt-work", version.ref = "hilt-androidx" }
@@ -85,7 +86,7 @@ androidx-palette = { module = "androidx.palette:palette-ktx", version.ref = "pal
 icons-lucide = { module = "com.composables:icons-lucide-cmp", version = "2.2.1" }
 timber = { module = "com.jakewharton.timber:timber", version.ref = "timber" }
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit-jupiter" }
-junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher", version = "1.11.3" }
+junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher", version = "6.1.3" }
 turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
 mockk = { module = "io.mockk:mockk", version.ref = "mockk" }
 compose-ui-test = { module = "androidx.compose.ui:ui-test-junit4" }

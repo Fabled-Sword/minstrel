@@ -66,14 +66,14 @@ class AuthCookieInterceptorTest {
         // before transport.
         authStore.setBaseUrl(server.url("/").toString())
         client =
-            OkHttpClient.Builder()
+            OkHttpClient
+                .Builder()
                 .addInterceptor(AuthCookieInterceptor(authStore))
                 .addInterceptor(BaseUrlInterceptor(authStore))
                 .build()
     }
 
-    private fun placeholderUrl(path: String): String =
-        "http://${BaseUrlInterceptor.PLACEHOLDER_HOST}$path"
+    private fun placeholderUrl(path: String): String = "http://${BaseUrlInterceptor.PLACEHOLDER_HOST}$path"
 
     @AfterEach
     fun teardown() {
@@ -170,7 +170,8 @@ class AuthCookieInterceptorTest {
             }
         val loading = AuthStore(dao, slowVault, CoroutineScope(SupervisorJob() + Dispatchers.Default))
         val launchClient =
-            OkHttpClient.Builder()
+            OkHttpClient
+                .Builder()
                 .addInterceptor(AuthCookieInterceptor(loading))
                 .addInterceptor(BaseUrlInterceptor(loading))
                 .build()

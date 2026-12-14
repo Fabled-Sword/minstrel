@@ -16,8 +16,8 @@ import (
 func TestSubsonic_ListsOnlyWhatTheListenerCanPlay(t *testing.T) {
 	f := seedPicks(t)
 	b := &browseHandlers{pool: f.pool}
-	lantern := uuidToID(f.albums["Lantern Hours"].ID)
-	gone := uuidToID(f.albums["Gone Tide"].ID)
+	lantern := f.albums["Lantern Hours"].ID.String()
+	gone := f.albums["Gone Tide"].ID.String()
 
 	var album AlbumResponse
 	if code := call(t, b.getAlbum, f.user, "id="+lantern, &album); code != 0 {
@@ -69,7 +69,7 @@ func TestSubsonic_ListsOnlyWhatTheListenerCanPlay(t *testing.T) {
 	}
 
 	var artist ArtistResponse
-	if code := call(t, b.getArtist, f.user, "id="+uuidToID(f.artist.ID), &artist); code != 0 {
+	if code := call(t, b.getArtist, f.user, "id="+f.artist.ID.String(), &artist); code != 0 {
 		t.Fatalf("getArtist: error %d", code)
 	}
 	for _, a := range artist.Artist.Albums {

@@ -18,31 +18,39 @@ import javax.inject.Inject
 private const val SHARE_STOP_TIMEOUT_MS = 5_000L
 
 @HiltViewModel
-class NotificationSettingsViewModel @Inject constructor(
-    private val repository: NotificationSettingsRepository,
-    authController: AuthController,
-    private val authStore: AuthStore,
-) : ViewModel() {
-    /** "Notifications when the app is closed": this device's choice. */
-    val backgroundDelivery: StateFlow<Boolean> = authStore.backgroundDelivery
+class NotificationSettingsViewModel
+    @Inject
+    constructor(
+        private val repository: NotificationSettingsRepository,
+        authController: AuthController,
+        private val authStore: AuthStore,
+    ) : ViewModel() {
+        /** "Notifications when the app is closed": this device's choice. */
+        val backgroundDelivery: StateFlow<Boolean> = authStore.backgroundDelivery
 
-    val settings: StateFlow<NotificationSettingsWire?> = repository.settings
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(SHARE_STOP_TIMEOUT_MS), null)
+        val settings: StateFlow<NotificationSettingsWire?> =
+            repository.settings
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(SHARE_STOP_TIMEOUT_MS), null)
 
-    val isAdmin: StateFlow<Boolean> = authController.currentUser
-        .map { it?.isAdmin == true }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(SHARE_STOP_TIMEOUT_MS), false)
+        val isAdmin: StateFlow<Boolean> =
+            authController.currentUser
+                .map { it?.isAdmin == true }
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(SHARE_STOP_TIMEOUT_MS), false)
 
-    init {
-        // Offline, the device's copy stands.
-        viewModelScope.launch { runCatching { repository.refresh() } }
+        init {
+            // Offline, the device's copy stands.
+            viewModelScope.launch { runCatching { repository.refresh() } }
+        }
+
+        fun set(
+            kind: String,
+            channel: NotificationChannel,
+            value: Boolean,
+        ) {
+            viewModelScope.launch { repository.set(kind, channel, value) }
+        }
+
+        fun setBackgroundDelivery(on: Boolean) {
+            authStore.setBackgroundDelivery(on)
+        }
     }
-
-    fun set(kind: String, channel: NotificationChannel, value: Boolean) {
-        viewModelScope.launch { repository.set(kind, channel, value) }
-    }
-
-    fun setBackgroundDelivery(on: Boolean) {
-        authStore.setBackgroundDelivery(on)
-    }
-}

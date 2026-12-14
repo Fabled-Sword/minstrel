@@ -54,8 +54,8 @@ func TestEnrichArtist_WhichArtistsAreAsked(t *testing.T) {
 	pool := dbtest.Pool(t)
 	ctx := context.Background()
 	q := dbq.New(pool)
-	resetRegistryForTests()
-	t.Cleanup(resetRegistryForTests)
+	ResetRegistryForTests()
+	t.Cleanup(ResetRegistryForTests)
 	Register(&stubArtistProvider{
 		fakeProvider: fakeProvider{id: "stub-artist", defaultOn: true},
 		thumb:        []byte("thumb_bytes"),
@@ -96,7 +96,7 @@ func TestEnrichArtist_WhichArtistsAreAsked(t *testing.T) {
 		if row.ArtistArtSource == nil || *row.ArtistArtSource != tc.wantSource {
 			t.Errorf("%s: source = %v, want %q", tc.name, row.ArtistArtSource, tc.wantSource)
 		}
-		_, statErr := os.Stat(filepath.Join(dataDir, "artist-art", uuidString(artistID), "thumb.jpg"))
+		_, statErr := os.Stat(filepath.Join(dataDir, "artist-art", artistID.String(), "thumb.jpg"))
 		if asked := statErr == nil; asked != tc.wantAsked {
 			t.Errorf("%s: thumb written = %v, want %v", tc.name, asked, tc.wantAsked)
 		}
@@ -110,8 +110,8 @@ func TestEnrichArtist_OnePictureOfTwo(t *testing.T) {
 	pool := dbtest.Pool(t)
 	ctx := context.Background()
 	q := dbq.New(pool)
-	resetRegistryForTests()
-	t.Cleanup(resetRegistryForTests)
+	ResetRegistryForTests()
+	t.Cleanup(ResetRegistryForTests)
 	stub := &stubArtistProvider{fakeProvider: fakeProvider{id: "one-picture", defaultOn: true}}
 	Register(stub)
 	e := newTestEnricher(t, pool)
@@ -165,8 +165,8 @@ func TestEnrichArtist_All404_SettlesNone(t *testing.T) {
 	ctx := context.Background()
 	q := dbq.New(pool)
 
-	resetRegistryForTests()
-	t.Cleanup(resetRegistryForTests)
+	ResetRegistryForTests()
+	t.Cleanup(ResetRegistryForTests)
 
 	stub := &stubArtistProvider{
 		fakeProvider: fakeProvider{id: "404-provider", defaultOn: true},
@@ -203,8 +203,8 @@ func TestEnrichArtist_EmptyProviders_SettlesNone(t *testing.T) {
 
 	// Register a plain provider that does NOT implement ArtistArtProvider —
 	// EnabledArtistProviders will return an empty slice.
-	resetRegistryForTests()
-	t.Cleanup(resetRegistryForTests)
+	ResetRegistryForTests()
+	t.Cleanup(ResetRegistryForTests)
 	Register(&fakeProvider{id: "album-only", defaultOn: true})
 
 	e := newTestEnricher(t, pool)
@@ -231,8 +231,8 @@ func TestEnrichArtist_ErrTransient_LeavesNull(t *testing.T) {
 	ctx := context.Background()
 	q := dbq.New(pool)
 
-	resetRegistryForTests()
-	t.Cleanup(resetRegistryForTests)
+	ResetRegistryForTests()
+	t.Cleanup(ResetRegistryForTests)
 
 	stub := &stubArtistProvider{
 		fakeProvider: fakeProvider{id: "transient-provider", defaultOn: true},
@@ -265,8 +265,8 @@ func TestEnrichArtist_FilesystemLayout(t *testing.T) {
 	ctx := context.Background()
 	q := dbq.New(pool)
 
-	resetRegistryForTests()
-	t.Cleanup(resetRegistryForTests)
+	ResetRegistryForTests()
+	t.Cleanup(ResetRegistryForTests)
 
 	thumbBytes := []byte("thumb_content")
 	fanartBytes := []byte("fanart_content")
@@ -285,7 +285,7 @@ func TestEnrichArtist_FilesystemLayout(t *testing.T) {
 		t.Fatalf("EnrichArtist: %v", err)
 	}
 
-	artistIDStr := uuidString(artistID)
+	artistIDStr := artistID.String()
 	thumbPath := filepath.Join(dataDir, "artist-art", artistIDStr, "thumb.jpg")
 	fanartPath := filepath.Join(dataDir, "artist-art", artistIDStr, "fanart.jpg")
 
@@ -326,7 +326,7 @@ func TestCleanupArtistArt_RemovesDirectory(t *testing.T) {
 		Bytes: [16]byte{0xbb, 0xbb, 0xbb, 0xbb, 0xbb, 0xbb, 0xbb, 0xbb, 0xbb, 0xbb, 0xbb, 0xbb, 0xbb, 0xbb, 0xbb, 0xbb},
 		Valid: true,
 	}
-	artistDir := filepath.Join(dataDir, "artist-art", uuidString(artistID))
+	artistDir := filepath.Join(dataDir, "artist-art", artistID.String())
 	if err := os.MkdirAll(artistDir, 0o755); err != nil {
 		t.Fatalf("mkdir: %v", err)
 	}
@@ -356,6 +356,24 @@ func TestCleanupArtistArt_IdempotentMissingDir(t *testing.T) {
 	}
 }
 
+func TestCleanupArtistArt_AnUnsetIDRemovesNothing(t *testing.T) {
+	dataDir := t.TempDir()
+	other := filepath.Join(dataDir, "artist-art", "some-artist", "thumb.jpg")
+	if err := os.MkdirAll(filepath.Dir(other), 0o755); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+	if err := os.WriteFile(other, []byte("x"), 0o644); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+
+	if err := CleanupArtistArt(dataDir, pgtype.UUID{}); err == nil {
+		t.Error("CleanupArtistArt accepted an unset id")
+	}
+	if _, err := os.Stat(other); err != nil {
+		t.Errorf("another artist's picture is gone: %v", err)
+	}
+}
+
 // --- MBID guard ---
 
 func TestEnrichArtist_NoMBID_SettlesNone(t *testing.T) {
@@ -363,8 +381,8 @@ func TestEnrichArtist_NoMBID_SettlesNone(t *testing.T) {
 	ctx := context.Background()
 	q := dbq.New(pool)
 
-	resetRegistryForTests()
-	t.Cleanup(resetRegistryForTests)
+	ResetRegistryForTests()
+	t.Cleanup(ResetRegistryForTests)
 
 	// No MBID still runs the provider chain (name-based providers can
 	// resolve without one). An MBID-only provider returns ErrNotFound
@@ -414,8 +432,8 @@ func TestEnrichArtist_APictureFoundIsInTheSyncLog(t *testing.T) {
 	pool := dbtest.Pool(t)
 	ctx := context.Background()
 	q := dbq.New(pool)
-	resetRegistryForTests()
-	t.Cleanup(resetRegistryForTests)
+	ResetRegistryForTests()
+	t.Cleanup(ResetRegistryForTests)
 	stub := &stubArtistProvider{
 		fakeProvider: fakeProvider{id: "sync-log-provider", defaultOn: true},
 		thumb:        []byte("thumb"),

@@ -13,7 +13,9 @@ import retrofit2.http.POST
  */
 interface PlaybackErrorsApi {
     @POST("api/playback-errors")
-    suspend fun report(@Body body: PlaybackErrorReportRequest)
+    suspend fun report(
+        @Body body: PlaybackErrorReportRequest,
+    )
 }
 
 /**

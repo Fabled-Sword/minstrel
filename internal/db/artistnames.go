@@ -26,6 +26,25 @@ func TrackArtistNames(ctx context.Context, q *dbq.Queries, albumID pgtype.UUID) 
 	return out, nil
 }
 
+// AlbumArtistNames reads the name of each distinct artist behind albums,
+// keyed by the artist id as pgtype.UUID.String() writes it. A listing calls
+// it once for its whole page rather than looking an artist up per album.
+func AlbumArtistNames(ctx context.Context, q *dbq.Queries, albums []dbq.Album) (map[string]string, error) {
+	out := make(map[string]string, len(albums))
+	for _, a := range albums {
+		key := a.ArtistID.String()
+		if _, ok := out[key]; ok {
+			continue
+		}
+		artist, err := q.GetArtistByID(ctx, a.ArtistID)
+		if err != nil {
+			return nil, err
+		}
+		out[key] = artist.Name
+	}
+	return out, nil
+}
+
 // For is the name of artist id, or fallback when it is unknown (including on
 // a nil ArtistNames, as a failed lookup returns).
 func (n ArtistNames) For(id pgtype.UUID, fallback string) string {

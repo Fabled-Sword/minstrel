@@ -41,7 +41,10 @@ import com.fabledsword.minstrel.theme.LocalActionColors
  * (the album art), [actions] on the row's clickable container, where a
  * screen reader finds it.
  */
-class ReorderHandles(val drag: Modifier, val actions: Modifier)
+class ReorderHandles(
+    val drag: Modifier,
+    val actions: Modifier,
+)
 
 /**
  * A list row that can be dragged to a new place and swiped away: the queue's
@@ -73,26 +76,28 @@ fun ReorderableRemovableRow(
 ) {
     var dragOffsetY by remember { mutableFloatStateOf(0f) }
     var rowHeightPx by remember { mutableIntStateOf(0) }
-    val dismissState = rememberSwipeToDismissBoxState(
-        confirmValueChange = { value ->
-            if (value == SwipeToDismissBoxValue.EndToStart) {
-                onRemove()
-                true
-            } else {
-                false
-            }
-        },
-    )
+    val dismissState =
+        rememberSwipeToDismissBoxState(
+            confirmValueChange = { value ->
+                if (value == SwipeToDismissBoxValue.EndToStart) {
+                    onRemove()
+                    true
+                } else {
+                    false
+                }
+            },
+        )
     SwipeToDismissBox(
         state = dismissState,
         enableDismissFromStartToEnd = false,
         backgroundContent = { RemoveSwipeBackground() },
         // The lift lives out here so a row being dragged vertically carries
         // its swipe container with it rather than sliding out of one.
-        modifier = Modifier
-            .onSizeChanged { rowHeightPx = it.height }
-            .zIndex(if (dragOffsetY != 0f) 1f else 0f)
-            .graphicsLayer { translationY = dragOffsetY },
+        modifier =
+            Modifier
+                .onSizeChanged { rowHeightPx = it.height }
+                .zIndex(if (dragOffsetY != 0f) 1f else 0f)
+                .graphicsLayer { translationY = dragOffsetY },
     ) {
         content(
             ReorderHandles(
@@ -116,10 +121,11 @@ fun ReorderableRemovableRow(
 private fun RemoveSwipeBackground() {
     val actions = LocalActionColors.current
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(actions.destructive)
-            .padding(horizontal = 24.dp),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(actions.destructive)
+                .padding(horizontal = 24.dp),
         contentAlignment = Alignment.CenterEnd,
     ) {
         Row(
@@ -147,17 +153,32 @@ private fun Modifier.reorderActions(
     removeLabel: String,
     onMove: (Int, Int) -> Unit,
     onRemove: () -> Unit,
-): Modifier = semantics {
-    customActions = listOf(
-        CustomAccessibilityAction("Move up") {
-            if (index > 0) { onMove(index, index - 1); true } else false
-        },
-        CustomAccessibilityAction("Move down") {
-            if (index < count - 1) { onMove(index, index + 1); true } else false
-        },
-        CustomAccessibilityAction(removeLabel) { onRemove(); true },
-    )
-}
+): Modifier =
+    semantics {
+        customActions =
+            listOf(
+                CustomAccessibilityAction("Move up") {
+                    if (index > 0) {
+                        onMove(index, index - 1)
+                        true
+                    } else {
+                        false
+                    }
+                },
+                CustomAccessibilityAction("Move down") {
+                    if (index < count - 1) {
+                        onMove(index, index + 1)
+                        true
+                    } else {
+                        false
+                    }
+                },
+                CustomAccessibilityAction(removeLabel) {
+                    onRemove()
+                    true
+                },
+            )
+    }
 
 /**
  * The long-press drag. The row follows the finger during the drag, as on
@@ -169,25 +190,26 @@ private fun Modifier.reorderDrag(
     rowHeightPx: Int,
     onOffsetChange: (Float) -> Unit,
     onMove: (Int, Int) -> Unit,
-): Modifier = composed {
-    var offset by remember { mutableFloatStateOf(0f) }
-    pointerInput(index, count, rowHeightPx) {
-        detectDragGesturesAfterLongPress(
-            onDrag = { change, dragAmount ->
-                change.consume()
-                offset += dragAmount.y
-                onOffsetChange(offset)
-            },
-            onDragEnd = {
-                val target = reorderDragTarget(index, offset, rowHeightPx, count)
-                if (target != index) onMove(index, target)
-                offset = 0f
-                onOffsetChange(0f)
-            },
-            onDragCancel = {
-                offset = 0f
-                onOffsetChange(0f)
-            },
-        )
+): Modifier =
+    composed {
+        var offset by remember { mutableFloatStateOf(0f) }
+        pointerInput(index, count, rowHeightPx) {
+            detectDragGesturesAfterLongPress(
+                onDrag = { change, dragAmount ->
+                    change.consume()
+                    offset += dragAmount.y
+                    onOffsetChange(offset)
+                },
+                onDragEnd = {
+                    val target = reorderDragTarget(index, offset, rowHeightPx, count)
+                    if (target != index) onMove(index, target)
+                    offset = 0f
+                    onOffsetChange(0f)
+                },
+                onDragCancel = {
+                    offset = 0f
+                    onOffsetChange(0f)
+                },
+            )
+        }
     }
-}

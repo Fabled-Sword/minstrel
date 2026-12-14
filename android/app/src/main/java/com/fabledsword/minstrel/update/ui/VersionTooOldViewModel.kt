@@ -13,10 +13,13 @@ import javax.inject.Inject
  * [VersionResult] plus its recheck trigger for the banner button.
  */
 @HiltViewModel
-class VersionTooOldViewModel @Inject constructor(
-    private val controller: NetworkStatusController,
-    @Suppress("UnusedPrivateProperty") savedStateHandle: SavedStateHandle,
-) : ViewModel() {
-    val result: StateFlow<VersionResult> = controller.versionResult
-    fun recheck() = controller.recheck()
-}
+class VersionTooOldViewModel
+    @Inject
+    constructor(
+        private val controller: NetworkStatusController,
+        @Suppress("UnusedPrivateProperty") savedStateHandle: SavedStateHandle,
+    ) : ViewModel() {
+        val result: StateFlow<VersionResult> = controller.versionResult
+
+        fun recheck() = controller.recheck()
+    }

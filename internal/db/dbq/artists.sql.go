@@ -38,7 +38,7 @@ func (q *Queries) CountArtists(ctx context.Context) (int64, error) {
 }
 
 const countArtistsMatching = `-- name: CountArtistsMatching :one
-SELECT COUNT(*) FROM artists WHERE name ILIKE '%' || $1::text || '%'
+SELECT COUNT(*) FROM artists WHERE name ILIKE '%' || like_literal($1::text) || '%'
 `
 
 func (q *Queries) CountArtistsMatching(ctx context.Context, dollar_1 string) (int64, error) {
@@ -400,19 +400,19 @@ func (q *Queries) ListTrackArtistsForAlbum(ctx context.Context, albumID pgtype.U
 
 const searchArtists = `-- name: SearchArtists :many
 SELECT id, name, sort_name, mbid, created_at, updated_at, artist_thumb_path, artist_fanart_path, artist_art_source, artist_art_sources_version FROM artists
-WHERE name ILIKE '%' || $1 || '%'
+WHERE name ILIKE '%' || like_literal($1) || '%'
 ORDER BY sort_name, id
-LIMIT $2 OFFSET $3
+LIMIT $3 OFFSET $2
 `
 
 type SearchArtistsParams struct {
-	Column1 *string
-	Limit   int32
-	Offset  int32
+	Query     string
+	RowOffset int32
+	RowLimit  int32
 }
 
 func (q *Queries) SearchArtists(ctx context.Context, arg SearchArtistsParams) ([]Artist, error) {
-	rows, err := q.db.Query(ctx, searchArtists, arg.Column1, arg.Limit, arg.Offset)
+	rows, err := q.db.Query(ctx, searchArtists, arg.Query, arg.RowOffset, arg.RowLimit)
 	if err != nil {
 		return nil, err
 	}

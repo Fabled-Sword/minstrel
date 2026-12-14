@@ -27,85 +27,93 @@ import kotlin.test.assertNull
 @OptIn(ExperimentalCoroutinesApi::class)
 class AuthStoreSessionVaultTest {
     /** A DAO whose single row holds [legacyCookie] in its sessionCookie column. */
-    private class RowDao(var legacyCookie: String?) {
-        val dao: AuthSessionDao = mockk {
-            every { observe() } returns flowOf(null)
-            coEvery { get() } answers {
-                AuthSessionEntity(baseUrl = "http://music.local", sessionCookie = legacyCookie)
+    private class RowDao(
+        var legacyCookie: String?,
+    ) {
+        val dao: AuthSessionDao =
+            mockk {
+                every { observe() } returns flowOf(null)
+                coEvery { get() } answers {
+                    AuthSessionEntity(baseUrl = "http://music.local", sessionCookie = legacyCookie)
+                }
+                coEvery { upsert(any()) } answers { legacyCookie = firstArg<AuthSessionEntity>().sessionCookie }
+                coEvery { setSessionCookie(any()) } answers { legacyCookie = firstArg() }
             }
-            coEvery { upsert(any()) } answers { legacyCookie = firstArg<AuthSessionEntity>().sessionCookie }
-            coEvery { setSessionCookie(any()) } answers { legacyCookie = firstArg() }
+    }
+
+    @Test
+    fun `an upgrading install keeps its session, moved out of the row into the vault`() =
+        runTest {
+            val row = RowDao(legacyCookie = "session=abc")
+            val vault = FakeSessionVault()
+
+            val store = AuthStore(row.dao, vault, TestScope(UnconfinedTestDispatcher(testScheduler)))
+            store.awaitSessionHydrated()
+
+            assertEquals("session=abc", store.sessionCookie.value)
+            assertEquals("session=abc", vault.stored)
+            assertNull(row.legacyCookie, "the plain-text copy must be cleared from the row")
         }
-    }
 
     @Test
-    fun `an upgrading install keeps its session, moved out of the row into the vault`() = runTest {
-        val row = RowDao(legacyCookie = "session=abc")
-        val vault = FakeSessionVault()
+    fun `a cookie already in the vault is loaded without touching the row`() =
+        runTest {
+            val row = RowDao(legacyCookie = null)
+            val vault = FakeSessionVault(stored = "session=xyz")
 
-        val store = AuthStore(row.dao, vault, TestScope(UnconfinedTestDispatcher(testScheduler)))
-        store.awaitSessionHydrated()
+            val store = AuthStore(row.dao, vault, TestScope(UnconfinedTestDispatcher(testScheduler)))
+            store.awaitSessionHydrated()
 
-        assertEquals("session=abc", store.sessionCookie.value)
-        assertEquals("session=abc", vault.stored)
-        assertNull(row.legacyCookie, "the plain-text copy must be cleared from the row")
-    }
-
-    @Test
-    fun `a cookie already in the vault is loaded without touching the row`() = runTest {
-        val row = RowDao(legacyCookie = null)
-        val vault = FakeSessionVault(stored = "session=xyz")
-
-        val store = AuthStore(row.dao, vault, TestScope(UnconfinedTestDispatcher(testScheduler)))
-        store.awaitSessionHydrated()
-
-        assertEquals("session=xyz", store.sessionCookie.value)
-        assertEquals(0, vault.writes)
-        coVerify(exactly = 0) { row.dao.setSessionCookie(any()) }
-    }
+            assertEquals("session=xyz", store.sessionCookie.value)
+            assertEquals(0, vault.writes)
+            coVerify(exactly = 0) { row.dao.setSessionCookie(any()) }
+        }
 
     @Test
-    fun `when the Keystore will not work the cookie stays in the row instead of being lost`() = runTest {
-        val row = RowDao(legacyCookie = "session=abc")
-        val vault = FakeSessionVault(available = false)
+    fun `when the Keystore will not work the cookie stays in the row instead of being lost`() =
+        runTest {
+            val row = RowDao(legacyCookie = "session=abc")
+            val vault = FakeSessionVault(available = false)
 
-        val store = AuthStore(row.dao, vault, TestScope(UnconfinedTestDispatcher(testScheduler)))
-        store.awaitSessionHydrated()
-        assertEquals("session=abc", store.sessionCookie.value)
-        assertEquals("session=abc", row.legacyCookie)
+            val store = AuthStore(row.dao, vault, TestScope(UnconfinedTestDispatcher(testScheduler)))
+            store.awaitSessionHydrated()
+            assertEquals("session=abc", store.sessionCookie.value)
+            assertEquals("session=abc", row.legacyCookie)
 
-        store.setSessionCookie("session=new")
-        assertEquals("session=new", row.legacyCookie, "fallback writes go to the row")
-    }
-
-    @Test
-    fun `sign-in and sign-out write the vault, and never the row`() = runTest {
-        val row = RowDao(legacyCookie = null)
-        val vault = FakeSessionVault()
-        val store = AuthStore(row.dao, vault, TestScope(UnconfinedTestDispatcher(testScheduler)))
-        store.awaitSessionHydrated()
-
-        store.setSessionCookie("session=new")
-        assertEquals("session=new", vault.stored)
-        assertNull(row.legacyCookie)
-
-        store.setSessionCookie(null)
-        assertNull(vault.stored)
-        assertNull(store.sessionCookie.value)
-    }
+            store.setSessionCookie("session=new")
+            assertEquals("session=new", row.legacyCookie, "fallback writes go to the row")
+        }
 
     @Test
-    fun `a sign-out that lands before hydration finishes is not undone by it`() = runTest {
-        val row = RowDao(legacyCookie = "session=stale")
-        val vault = FakeSessionVault()
-        val scope = TestScope(StandardTestDispatcher(testScheduler))
+    fun `sign-in and sign-out write the vault, and never the row`() =
+        runTest {
+            val row = RowDao(legacyCookie = null)
+            val vault = FakeSessionVault()
+            val store = AuthStore(row.dao, vault, TestScope(UnconfinedTestDispatcher(testScheduler)))
+            store.awaitSessionHydrated()
 
-        // Hydration is queued but has not run; a 401 clears the session first.
-        val store = AuthStore(row.dao, vault, scope)
-        store.setSessionCookie(null)
-        scope.advanceUntilIdle()
+            store.setSessionCookie("session=new")
+            assertEquals("session=new", vault.stored)
+            assertNull(row.legacyCookie)
 
-        assertNull(store.sessionCookie.value, "hydration must not resurrect the stale cookie")
-        assertNull(vault.stored)
-    }
+            store.setSessionCookie(null)
+            assertNull(vault.stored)
+            assertNull(store.sessionCookie.value)
+        }
+
+    @Test
+    fun `a sign-out that lands before hydration finishes is not undone by it`() =
+        runTest {
+            val row = RowDao(legacyCookie = "session=stale")
+            val vault = FakeSessionVault()
+            val scope = TestScope(StandardTestDispatcher(testScheduler))
+
+            // Hydration is queued but has not run; a 401 clears the session first.
+            val store = AuthStore(row.dao, vault, scope)
+            store.setSessionCookie(null)
+            scope.advanceUntilIdle()
+
+            assertNull(store.sessionCookie.value, "hydration must not resurrect the stale cookie")
+            assertNull(vault.stored)
+        }
 }

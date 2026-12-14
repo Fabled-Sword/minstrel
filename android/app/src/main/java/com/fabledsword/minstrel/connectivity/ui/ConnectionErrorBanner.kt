@@ -43,12 +43,14 @@ private const val BACK_ONLINE_FLASH_MS = 2_000L
  * re-wrapping StateFlow — the controller's is already app-scoped and warm.
  */
 @HiltViewModel
-class ConnectivityBannerViewModel @Inject constructor(
-    networkStatus: NetworkStatusController,
-    @Suppress("UnusedPrivateProperty") savedStateHandle: SavedStateHandle,
-) : ViewModel() {
-    val health: StateFlow<ServerHealth> = networkStatus.state
-}
+class ConnectivityBannerViewModel
+    @Inject
+    constructor(
+        networkStatus: NetworkStatusController,
+        @Suppress("UnusedPrivateProperty") savedStateHandle: SavedStateHandle,
+    ) : ViewModel() {
+        val health: StateFlow<ServerHealth> = networkStatus.state
+    }
 
 /**
  * Shell banner. Tells the user *why* they're degraded — no link vs server-down
@@ -57,9 +59,7 @@ class ConnectivityBannerViewModel @Inject constructor(
  * recovery is unmistakable. Sentence case, understated voice (design system).
  */
 @Composable
-fun ConnectionErrorBanner(
-    viewModel: ConnectivityBannerViewModel = hiltViewModel(),
-) {
+fun ConnectionErrorBanner(viewModel: ConnectivityBannerViewModel = hiltViewModel()) {
     val health by viewModel.health.collectAsStateWithLifecycle()
     var showBackOnline by remember { mutableStateOf(false) }
     var wasDown by remember { mutableStateOf(false) }
@@ -89,7 +89,10 @@ fun ConnectionErrorBanner(
 }
 
 @Composable
-private fun BannerContent(health: ServerHealth, backOnline: Boolean) {
+private fun BannerContent(
+    health: ServerHealth,
+    backOnline: Boolean,
+) {
     val scheme = MaterialTheme.colorScheme
     val background: Color
     val foreground: Color
@@ -108,10 +111,11 @@ private fun BannerContent(health: ServerHealth, backOnline: Boolean) {
         }
     }
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(background)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .background(background)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -124,11 +128,15 @@ private fun BannerContent(health: ServerHealth, backOnline: Boolean) {
     }
 }
 
-private fun bannerText(health: ServerHealth, backOnline: Boolean): String = when {
-    backOnline -> "Back online."
-    health == ServerHealth.Offline -> "No connection — check Wi-Fi or mobile data."
-    health == ServerHealth.ServerDown ->
-        "Server unreachable — your cached content is still available."
-    health == ServerHealth.Unstable -> "Reconnecting…"
-    else -> ""
-}
+private fun bannerText(
+    health: ServerHealth,
+    backOnline: Boolean,
+): String =
+    when {
+        backOnline -> "Back online."
+        health == ServerHealth.Offline -> "No connection — check Wi-Fi or mobile data."
+        health == ServerHealth.ServerDown ->
+            "Server unreachable — your cached content is still available."
+        health == ServerHealth.Unstable -> "Reconnecting…"
+        else -> ""
+    }

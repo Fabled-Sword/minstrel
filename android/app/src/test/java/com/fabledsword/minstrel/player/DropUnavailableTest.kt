@@ -11,18 +11,18 @@ import kotlin.test.assertTrue
  * more annoying bug than the one being fixed.
  */
 class DropUnavailableTest {
+    private fun track(
+        id: String,
+        unavailable: Boolean = false,
+    ) = TrackRef(
+        id = id,
+        title = id,
+        albumId = "al-1",
+        artistId = "ar-1",
+        unavailable = unavailable,
+    )
 
-    private fun track(id: String, unavailable: Boolean = false) =
-        TrackRef(
-            id = id,
-            title = id,
-            albumId = "al-1",
-            artistId = "ar-1",
-            unavailable = unavailable,
-        )
-
-    private fun queue(vararg spec: Pair<String, Boolean>) =
-        spec.map { (id, missing) -> track(id, missing) }
+    private fun queue(vararg spec: Pair<String, Boolean>) = spec.map { (id, missing) -> track(id, missing) }
 
     @Test
     fun `a queue with nothing missing is returned untouched`() {
@@ -44,10 +44,11 @@ class DropUnavailableTest {
      */
     @Test
     fun `the starting index follows its track past earlier removals`() {
-        val out = dropUnavailable(
-            queue("a" to true, "b" to true, "c" to false, "d" to false),
-            initialIndex = 2,
-        )
+        val out =
+            dropUnavailable(
+                queue("a" to true, "b" to true, "c" to false, "d" to false),
+                initialIndex = 2,
+            )
         assertEquals(listOf("c", "d"), out.tracks.map { it.id })
         assertEquals(0, out.initialIndex)
         assertEquals("c", out.tracks[out.initialIndex].id)
@@ -55,29 +56,32 @@ class DropUnavailableTest {
 
     @Test
     fun `removals after the starting index leave it alone`() {
-        val out = dropUnavailable(
-            queue("a" to false, "b" to false, "c" to true),
-            initialIndex = 1,
-        )
+        val out =
+            dropUnavailable(
+                queue("a" to false, "b" to false, "c" to true),
+                initialIndex = 1,
+            )
         assertEquals("b", out.tracks[out.initialIndex].id)
     }
 
     /** Tapping a missing track starts the next playable one — it gets skipped. */
     @Test
     fun `asking to start on a missing track starts on the next playable one`() {
-        val out = dropUnavailable(
-            queue("a" to false, "b" to true, "c" to false),
-            initialIndex = 1,
-        )
+        val out =
+            dropUnavailable(
+                queue("a" to false, "b" to true, "c" to false),
+                initialIndex = 1,
+            )
         assertEquals("c", out.tracks[out.initialIndex].id)
     }
 
     @Test
     fun `a missing track at the end cannot push the index out of bounds`() {
-        val out = dropUnavailable(
-            queue("a" to false, "b" to false, "c" to true),
-            initialIndex = 2,
-        )
+        val out =
+            dropUnavailable(
+                queue("a" to false, "b" to false, "c" to true),
+                initialIndex = 2,
+            )
         assertTrue(out.initialIndex in out.tracks.indices)
         assertEquals("b", out.tracks[out.initialIndex].id)
     }

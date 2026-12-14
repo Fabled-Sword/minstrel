@@ -311,11 +311,6 @@ type LibraryChange struct {
 	ChangedAt  pgtype.Timestamptz
 }
 
-type LibraryChangesTrimmed struct {
-	ID      bool
-	Through int64
-}
-
 type LibrarySetting struct {
 	ID        bool
 	ScanPaths []string

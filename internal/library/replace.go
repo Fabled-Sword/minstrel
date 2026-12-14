@@ -12,7 +12,6 @@ import (
 
 	"github.com/Fabled-Sword/minstrel/internal/coverart"
 	"github.com/Fabled-Sword/minstrel/internal/db/dbq"
-	syncpkg "github.com/Fabled-Sword/minstrel/internal/sync"
 )
 
 // Replacing a track with a better copy.
@@ -75,7 +74,7 @@ func ReplaceTrack(
 	if f.DeletedArtistID != nil && dataDir != "" {
 		if err := coverart.CleanupArtistArt(dataDir, *f.DeletedArtistID); err != nil {
 			logger.Warn("track replace: artist-art cleanup failed",
-				"artist_id", syncpkg.FormatUUID(*f.DeletedArtistID), "err", err)
+				"artist_id", (*f.DeletedArtistID).String(), "err", err)
 		}
 	}
 	return Replaced{PlayEvents: f.PlayEvents, SkipEvents: f.SkipEvents, Likes: len(f.Likers),

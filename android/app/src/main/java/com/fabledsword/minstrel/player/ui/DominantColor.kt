@@ -48,17 +48,20 @@ fun rememberDominantColor(coverUrl: String?): Color {
             extracted = Color.Transparent
             return@LaunchedEffect
         }
-        val request = ImageRequest.Builder(context)
-            .data(coverUrl)
-            .allowHardware(false)
-            .build()
+        val request =
+            ImageRequest
+                .Builder(context)
+                .data(coverUrl)
+                .allowHardware(false)
+                .build()
         val result = SingletonImageLoader.get(context).execute(request)
         // Keep the previous dominant on load failure rather than dropping.
         if (result !is SuccessResult) return@LaunchedEffect
         val bitmap = result.image.toBitmap()
-        val palette = withContext(Dispatchers.Default) {
-            Palette.from(bitmap).generate()
-        }
+        val palette =
+            withContext(Dispatchers.Default) {
+                Palette.from(bitmap).generate()
+            }
         // Always use the dominant (majority-by-pixel-count) swatch.
         // The cover art is the main feature of this view; a vibrant
         // accent on the cover should pop against the background, not
@@ -74,7 +77,9 @@ fun rememberDominantColor(coverUrl: String?): Color {
 
     val animated by animateColorAsState(
         targetValue = extracted,
-        animationSpec = androidx.compose.animation.core.tween(GRADIENT_TWEEN_MS),
+        animationSpec =
+            androidx.compose.animation.core
+                .tween(GRADIENT_TWEEN_MS),
         label = "now-playing-dominant",
     )
     return animated

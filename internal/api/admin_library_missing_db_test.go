@@ -90,19 +90,19 @@ func TestHandleForgetMissingTracks_Integration(t *testing.T) {
 		return n == 1
 	}
 
-	if code := forget(uuidToString(waiting.ID), uuidToString(present.ID)); code != http.StatusConflict {
+	if code := forget(waiting.ID.String(), present.ID.String()); code != http.StatusConflict {
 		t.Fatalf("forgetting a track with its file: status %d, want 409", code)
 	}
-	if !exists(uuidToString(waiting.ID)) || !exists(uuidToString(present.ID)) {
+	if !exists(waiting.ID.String()) || !exists(present.ID.String()) {
 		t.Fatalf("a refused forget removed a track")
 	}
-	if code := forget(uuidToString(waiting.ID)); code != http.StatusOK {
+	if code := forget(waiting.ID.String()); code != http.StatusOK {
 		t.Fatalf("forgetting the waiting track: status %d, want 200", code)
 	}
-	if exists(uuidToString(waiting.ID)) {
+	if exists(waiting.ID.String()) {
 		t.Errorf("the forgotten track is still there")
 	}
-	if !exists(uuidToString(present.ID)) {
+	if !exists(present.ID.String()) {
 		t.Errorf("the album's other track went too")
 	}
 }

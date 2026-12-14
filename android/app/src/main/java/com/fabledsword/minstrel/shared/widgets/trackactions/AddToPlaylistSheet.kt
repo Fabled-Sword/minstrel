@@ -75,22 +75,25 @@ fun AddToPlaylistSheet(
             )
             NewPlaylistRow(onClick = { naming = true })
             when (val s = state) {
-                UiState.Loading -> Box(
-                    modifier = Modifier.fillMaxWidth().padding(24.dp),
-                    contentAlignment = Alignment.Center,
-                ) { CircularProgressIndicator(color = MaterialTheme.colorScheme.primary) }
+                UiState.Loading ->
+                    Box(
+                        modifier = Modifier.fillMaxWidth().padding(24.dp),
+                        contentAlignment = Alignment.Center,
+                    ) { CircularProgressIndicator(color = MaterialTheme.colorScheme.primary) }
                 // The New playlist row above is the way forward.
                 UiState.Empty -> Unit
-                is UiState.Error -> Text(
-                    text = s.message,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
-                )
-                is UiState.Success -> LazyColumn(modifier = Modifier.fillMaxWidth()) {
-                    items(items = s.data, key = { it.id }) { p ->
-                        PlaylistPickRow(playlist = p, onClick = { onPick(p.id) })
+                is UiState.Error ->
+                    Text(
+                        text = s.message,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                    )
+                is UiState.Success ->
+                    LazyColumn(modifier = Modifier.fillMaxWidth()) {
+                        items(items = s.data, key = { it.id }) { p ->
+                            PlaylistPickRow(playlist = p, onClick = { onPick(p.id) })
+                        }
                     }
-                }
             }
         }
     }
@@ -99,10 +102,11 @@ fun AddToPlaylistSheet(
 @Composable
 private fun NewPlaylistRow(onClick: () -> Unit) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
@@ -116,12 +120,16 @@ private fun NewPlaylistRow(onClick: () -> Unit) {
 }
 
 @Composable
-private fun PlaylistPickRow(playlist: PlaylistRef, onClick: () -> Unit) {
+private fun PlaylistPickRow(
+    playlist: PlaylistRef,
+    onClick: () -> Unit,
+) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {

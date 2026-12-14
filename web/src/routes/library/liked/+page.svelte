@@ -16,13 +16,10 @@
   import TabStrip from '#lib/components/TabStrip.svelte';
   import ListContinuation from '#lib/components/ListContinuation.svelte';
 
-  const artistsStore = $derived(createLikedArtistsInfiniteQuery());
-  const albumsStore  = $derived(createLikedAlbumsInfiniteQuery());
-  const tracksStore  = $derived(createLikedTracksInfiniteQuery());
+  const artistsQuery = createLikedArtistsInfiniteQuery();
+  const albumsQuery  = createLikedAlbumsInfiniteQuery();
+  const tracksQuery  = createLikedTracksInfiniteQuery();
 
-  const artistsQuery = $derived($artistsStore);
-  const albumsQuery  = $derived($albumsStore);
-  const tracksQuery  = $derived($tracksStore);
 
   const artists = $derived(artistsQuery?.data?.pages?.flatMap((p) => p.items) ?? []);
   const albums  = $derived(albumsQuery?.data?.pages?.flatMap((p) => p.items) ?? []);

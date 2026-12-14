@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Heart } from 'lucide-svelte';
+  import { Heart } from '@lucide/svelte';
   import { useQueryClient } from '@tanstack/svelte-query';
   import { createLikedIdsQuery, likeEntity, unlikeEntity, type EntityKind } from '#lib/api/likes.js';
 
@@ -22,8 +22,7 @@
   } as const;
 
   const queryClient = useQueryClient();
-  const queryStore = $derived(createLikedIdsQuery());
-  const query = $derived($queryStore);
+  const query = createLikedIdsQuery();
 
   const liked = $derived.by(() => {
     const data = query?.data;

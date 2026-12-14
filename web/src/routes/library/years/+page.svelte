@@ -11,8 +11,7 @@
   import ApiErrorBanner from '#lib/components/ApiErrorBanner.svelte';
   import EmptyState from '#lib/components/EmptyState.svelte';
 
-  const indexStore = createAlbumYearsQuery();
-  const index = $derived($indexStore);
+  const index = createAlbumYearsQuery();
   const years = $derived(index.data ?? []);
 
   const selected = $derived.by(() => {
@@ -42,8 +41,8 @@
       }));
   });
 
-  const albumsStore = $derived(selected !== null ? createAlbumsByYearInfiniteQuery(selected) : null);
-  const albums = $derived(albumsStore ? $albumsStore : null);
+  const albumsQ = createAlbumsByYearInfiniteQuery(() => selected);
+  const albums = $derived(selected !== null ? albumsQ : null);
 </script>
 
 <svelte:head>

@@ -7,5 +7,8 @@ import java.text.NumberFormat
  * for the listener's locale, as the web app's counts are. The app's one way to
  * say a count; PluralTest names any hand-written copy.
  */
-fun plural(n: Int, one: String, many: String): String =
-    "${NumberFormat.getIntegerInstance().format(n)} ${if (n == 1) one else many}"
+fun plural(
+    n: Int,
+    one: String,
+    many: String,
+): String = "${NumberFormat.getIntegerInstance().format(n)} ${if (n == 1) one else many}"

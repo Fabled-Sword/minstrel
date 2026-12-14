@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
 import { tick } from 'svelte';
-import { writable } from 'svelte/store';
+import { liveQuery } from '#test-utils/liveQuery.svelte.js';
 import { mockQuery } from '../../test-utils/query';
 
 const invalidateMock = vi.fn();
@@ -163,9 +163,9 @@ describe('NotificationBell', () => {
       isError: false,
       refetch: () => {}
     });
-    const list = writable(page([item({ id: 'n1' })]));
+    const list = liveQuery(page([item({ id: 'n1' })]));
     (createUnreadCountQuery as ReturnType<typeof vi.fn>).mockReturnValue(mockQuery({ data: 1 }));
-    (createNotificationsQuery as ReturnType<typeof vi.fn>).mockReturnValue(list);
+    (createNotificationsQuery as ReturnType<typeof vi.fn>).mockReturnValue(list.query);
     render(NotificationBell);
     await openPanel();
     await waitFor(() => expect(markAllNotificationsRead).toHaveBeenCalled());

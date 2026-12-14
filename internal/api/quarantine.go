@@ -7,6 +7,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/Fabled-Sword/minstrel/internal/apierror"
+	"github.com/Fabled-Sword/minstrel/internal/db"
 	"github.com/Fabled-Sword/minstrel/internal/db/dbq"
 	"github.com/Fabled-Sword/minstrel/internal/notifications"
 	"github.com/Fabled-Sword/minstrel/internal/quarantine"
@@ -24,8 +25,8 @@ type quarantineView struct {
 
 func quarantineViewFrom(row dbq.Quarantine) quarantineView {
 	return quarantineView{
-		UserID:    uuidToString(row.UserID),
-		TrackID:   uuidToString(row.TrackID),
+		UserID:    row.UserID.String(),
+		TrackID:   row.TrackID.String(),
 		Reason:    string(row.Reason),
 		Notes:     row.Notes,
 		CreatedAt: row.CreatedAt,
@@ -50,7 +51,7 @@ func (h *handlers) handleFlag(w http.ResponseWriter, r *http.Request) {
 	if !decodeBody(w, r, &body) {
 		return
 	}
-	trackID, ok := parseUUID(body.TrackID)
+	trackID, ok := db.ParseUUID(body.TrackID)
 	if !ok {
 		writeErr(w, apierror.BadRequest("bad_request", "invalid track id"))
 		return
@@ -134,16 +135,16 @@ func (h *handlers) handleListMyQuarantine(w http.ResponseWriter, r *http.Request
 	out := make([]quarantineMineView, 0, len(rows))
 	for _, row := range rows {
 		out = append(out, quarantineMineView{
-			TrackID:           uuidToString(row.Quarantine.TrackID),
+			TrackID:           row.Quarantine.TrackID.String(),
 			Reason:            string(row.Quarantine.Reason),
 			Notes:             row.Quarantine.Notes,
 			CreatedAt:         row.Quarantine.CreatedAt,
 			TrackTitle:        row.TrackTitle,
 			TrackDurationMs:   row.TrackDurationMs,
-			AlbumID:           uuidToString(row.AlbumID),
+			AlbumID:           row.AlbumID.String(),
 			AlbumTitle:        row.AlbumTitle,
 			AlbumCoverArtPath: row.AlbumCoverArtPath,
-			ArtistID:          uuidToString(row.ArtistID),
+			ArtistID:          row.ArtistID.String(),
 			ArtistName:        row.ArtistName,
 		})
 	}

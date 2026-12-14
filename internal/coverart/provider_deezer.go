@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
-	"sync/atomic"
 	"time"
 
 	"github.com/Fabled-Sword/minstrel/internal/providers"
@@ -31,8 +30,8 @@ const (
 // required. Safe for concurrent use; the underlying httpClient
 // serialises calls so the rate limit applies uniformly.
 type deezerProvider struct {
-	enabled atomic.Bool
-	client  *providers.HTTPClient
+	providers.Configured
+	client *providers.HTTPClient
 }
 
 func init() {
@@ -51,11 +50,6 @@ func (p *deezerProvider) DisplayName() string  { return "Deezer" }
 func (p *deezerProvider) RequiresAPIKey() bool { return false }
 func (p *deezerProvider) DefaultEnabled() bool { return true }
 
-func (p *deezerProvider) Configure(s ProviderSettings) error {
-	p.enabled.Store(s.Enabled)
-	return nil
-}
-
 // FetchArtistArt searches Deezer's artist catalog by name.
 //
 // Returns ErrNotFound when:
@@ -70,7 +64,7 @@ func (p *deezerProvider) Configure(s ProviderSettings) error {
 // we use it as the thumb and leave fanart nil. The enricher's writer
 // handles thumb-only correctly (writes thumb.jpg, skips fanart.jpg).
 func (p *deezerProvider) FetchArtistArt(ctx context.Context, ref ArtistRef) (thumb, fanart []byte, err error) {
-	if !p.enabled.Load() {
+	if !p.Enabled() {
 		return nil, nil, ErrNotFound
 	}
 	if ref.Name == "" {
@@ -115,7 +109,7 @@ func (p *deezerProvider) FetchArtistArt(ctx context.Context, ref ArtistRef) (thu
 // FetchArtistArt; additionally requires both ArtistName and AlbumTitle
 // to be non-empty (Deezer search is unreliable with one missing).
 func (p *deezerProvider) FetchAlbumCover(ctx context.Context, ref AlbumRef) ([]byte, error) {
-	if !p.enabled.Load() {
+	if !p.Enabled() {
 		return nil, ErrNotFound
 	}
 	if ref.ArtistName == "" || ref.AlbumTitle == "" {

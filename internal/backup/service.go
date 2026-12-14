@@ -21,6 +21,7 @@ import (
 
 	"github.com/Fabled-Sword/minstrel/internal/db/dbq"
 	"github.com/Fabled-Sword/minstrel/internal/periodic"
+	"github.com/Fabled-Sword/minstrel/internal/ptr"
 	"github.com/Fabled-Sword/minstrel/internal/secret"
 )
 
@@ -99,7 +100,8 @@ type Config struct {
 }
 
 // Update is a save from the admin card. An empty SecretKey keeps the stored
-// one, so the key doesn't have to be typed again on every save.
+// one, so the key doesn't have to be typed again on every save;
+// ClearSecretKey removes it.
 type Update struct {
 	Enabled        bool   `json:"enabled"`
 	Destination    string `json:"destination"`
@@ -108,6 +110,7 @@ type Update struct {
 	Bucket         string `json:"bucket"`
 	AccessKey      string `json:"access_key"`
 	SecretKey      string `json:"secret_key"`
+	ClearSecretKey bool   `json:"clear_secret_key"`
 	RunHour        int    `json:"run_hour"`
 	UploadLimitKiB int    `json:"upload_limit_kib"`
 	IncludeMusic   bool   `json:"include_music"`
@@ -246,6 +249,9 @@ func merge(st dbq.BackupSetting, u Update) (dbq.BackupSetting, error) {
 	st.RunHour = int16(u.RunHour)
 	st.UploadLimitKib = int32(u.UploadLimitKiB)
 	st.IncludeMusic = u.IncludeMusic
+	if u.ClearSecretKey {
+		st.SecretKey = ""
+	}
 	if u.SecretKey != "" {
 		sealed, err := secret.Seal(secret.BackupSecretKey.Purpose(), "", u.SecretKey)
 		if err != nil {
@@ -315,13 +321,6 @@ func timeOf(t pgtype.Timestamptz) time.Time {
 	return t.Time
 }
 
-func ptr(t time.Time) *time.Time {
-	if t.IsZero() {
-		return nil
-	}
-	return &t
-}
-
 // runTimes is what the verdict and the schedule turn on. A zero time is a run
 // that never happened.
 type runTimes struct {
@@ -383,11 +382,6 @@ func verdict(st dbq.BackupSetting, probs []string, t runTimes, now time.Time) st
 	return StateOK
 }
 
-func uuidText(u pgtype.UUID) string {
-	b := u.Bytes
-	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:16])
-}
-
 // Status is the verdict, what stands in its way, and the recent runs.
 func (s *Service) Status(ctx context.Context) (Status, error) {
 	st, err := s.settings(ctx)
@@ -408,8 +402,8 @@ func (s *Service) Status(ctx context.Context) (Status, error) {
 		Config:          view(st),
 		State:           verdict(st, probs, t, now),
 		Problems:        probs,
-		LastSuccess:     ptr(t.lastSuccess),
-		FailingSince:    ptr(t.failingSince),
+		LastSuccess:     ptr.NonZero(t.lastSuccess),
+		FailingSince:    ptr.NonZero(t.failingSince),
 		RunLimitSeconds: int(runLimit(st) / time.Second),
 		Runs:            make([]Run, 0, len(rows)),
 	}
@@ -422,7 +416,7 @@ func (s *Service) Status(ctx context.Context) (Status, error) {
 		}
 	}
 	s.mu.Lock()
-	out.RunningSince = ptr(s.runningSince)
+	out.RunningSince = ptr.NonZero(s.runningSince)
 	s.mu.Unlock()
 	if st.Enabled && len(probs) == 0 {
 		next := due(now, int(st.RunHour), t)
@@ -434,11 +428,11 @@ func (s *Service) Status(ctx context.Context) (Status, error) {
 	}
 	for _, r := range rows {
 		out.Runs = append(out.Runs, Run{
-			ID:         uuidText(r.ID),
+			ID:         r.ID.String(),
 			Trigger:    r.Trigger,
 			Status:     r.Status,
 			StartedAt:  r.StartedAt.Time,
-			FinishedAt: ptr(timeOf(r.FinishedAt)),
+			FinishedAt: ptr.NonZero(timeOf(r.FinishedAt)),
 			Location:   r.Location,
 			Bytes:      r.Bytes,
 			Error:      r.Error,

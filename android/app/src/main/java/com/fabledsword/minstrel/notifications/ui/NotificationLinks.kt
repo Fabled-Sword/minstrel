@@ -18,7 +18,12 @@ import com.fabledsword.minstrel.nav.Home
 private val ADMIN_COLLECTION_PAGES = setOf("duplicates", "suspect-sources", "missing")
 
 internal fun routeForLink(link: String): Any? {
-    val parts = link.substringBefore('?').trim('/').split('/').filter { it.isNotEmpty() }
+    val parts =
+        link
+            .substringBefore('?')
+            .trim('/')
+            .split('/')
+            .filter { it.isNotEmpty() }
     return when {
         link.isBlank() -> null
         parts.isEmpty() -> Home

@@ -25,13 +25,20 @@ interface CachedLikeDao {
         "SELECT entityId FROM cached_likes " +
             "WHERE userId = :userId AND entityType = :entityType",
     )
-    fun observeLikedIdsOfType(userId: String, entityType: String): Flow<List<String>>
+    fun observeLikedIdsOfType(
+        userId: String,
+        entityType: String,
+    ): Flow<List<String>>
 
     @Query(
         "SELECT EXISTS(SELECT 1 FROM cached_likes " +
             "WHERE userId = :userId AND entityType = :entityType AND entityId = :entityId)",
     )
-    fun observeIsLiked(userId: String, entityType: String, entityId: String): Flow<Boolean>
+    fun observeIsLiked(
+        userId: String,
+        entityType: String,
+        entityId: String,
+    ): Flow<Boolean>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(rows: List<CachedLikeEntity>)
@@ -40,7 +47,11 @@ interface CachedLikeDao {
         "DELETE FROM cached_likes " +
             "WHERE userId = :userId AND entityType = :entityType AND entityId = :entityId",
     )
-    suspend fun delete(userId: String, entityType: String, entityId: String)
+    suspend fun delete(
+        userId: String,
+        entityType: String,
+        entityId: String,
+    )
 
     @Query("DELETE FROM cached_likes WHERE userId = :userId")
     suspend fun clearForUser(userId: String)
@@ -53,7 +64,10 @@ interface CachedLikeDao {
      * stale Liked tab entry forever.
      */
     @Transaction
-    suspend fun replaceAllForUser(userId: String, rows: List<CachedLikeEntity>) {
+    suspend fun replaceAllForUser(
+        userId: String,
+        rows: List<CachedLikeEntity>,
+    ) {
         clearForUser(userId)
         upsertAll(rows)
     }

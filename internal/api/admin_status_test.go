@@ -57,12 +57,12 @@ func TestAdminStatus_ListeningAndServer(t *testing.T) {
 	var sawFresh, sawStale bool
 	for _, p := range got.Listening.Now {
 		switch p.TrackID {
-		case uuidToString(fresh.ID):
+		case fresh.ID.String():
 			sawFresh = true
 			if p.Username != admin.Username || p.Client != "web" || p.Title != "AdmQ Track statusfresh" {
 				t.Errorf("listening row = %+v", p)
 			}
-		case uuidToString(stale.ID):
+		case stale.ID.String():
 			sawStale = true
 		}
 	}

@@ -50,10 +50,11 @@ fun CoverTile(
         contentAlignment = Alignment.Center,
     ) {
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .clip(shape)
-                .background(background),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .clip(shape)
+                    .background(background),
             contentAlignment = Alignment.Center,
         ) {
             ServerImage(
@@ -75,7 +76,10 @@ fun CoverTile(
  * library's cards; smaller and larger covers pass their own [size].
  */
 @Composable
-fun CoverFallbackIcon(icon: ImageVector, size: Dp = 56.dp) {
+fun CoverFallbackIcon(
+    icon: ImageVector,
+    size: Dp = 56.dp,
+) {
     Icon(
         imageVector = icon,
         contentDescription = null,

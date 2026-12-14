@@ -33,6 +33,9 @@ type updateSMTPConfigReq struct {
 	FromAddress string `json:"from_address"`
 	FromName    string `json:"from_name"`
 	UseTLS      bool   `json:"use_tls"`
+	// ClearPassword removes the stored password. An empty Password alone
+	// keeps it, so the admin doesn't retype it on every save.
+	ClearPassword bool `json:"clear_password"`
 }
 
 func (h *handlers) handleGetSMTPConfig(w http.ResponseWriter, r *http.Request) {
@@ -80,6 +83,9 @@ func (h *handlers) handleUpdateSMTPConfig(w http.ResponseWriter, r *http.Request
 	// Preserve the stored (sealed) password when the request sends "", so
 	// the admin doesn't have to re-enter it on every save.
 	password := current.Password
+	if req.ClearPassword {
+		password = ""
+	}
 	if req.Password != "" {
 		password, err = secret.Seal(secret.SMTPPassword.Purpose(), "", req.Password)
 		if err != nil {

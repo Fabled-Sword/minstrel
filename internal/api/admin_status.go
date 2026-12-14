@@ -9,6 +9,7 @@ import (
 	"github.com/Fabled-Sword/minstrel/internal/buildinfo"
 	"github.com/Fabled-Sword/minstrel/internal/db/dbq"
 	"github.com/Fabled-Sword/minstrel/internal/logging"
+	"github.com/Fabled-Sword/minstrel/internal/ptr"
 )
 
 // The admin Overview's status sections: after the verdict, who is
@@ -103,10 +104,10 @@ func (h *handlers) handleGetAdminStatus(w http.ResponseWriter, r *http.Request) 
 	out.Listening.Now = make([]listeningView, 0, len(now))
 	for _, p := range now {
 		out.Listening.Now = append(out.Listening.Now, listeningView{
-			Username: p.Username, TrackID: uuidToString(p.TrackID), Title: p.TrackTitle,
-			ArtistName: p.ArtistName, AlbumID: uuidToString(p.AlbumID), AlbumTitle: p.AlbumTitle,
+			Username: p.Username, TrackID: p.TrackID.String(), Title: p.TrackTitle,
+			ArtistName: p.ArtistName, AlbumID: p.AlbumID.String(), AlbumTitle: p.AlbumTitle,
 			DurationMs: p.DurationMs, StartedAt: formatTimestamp(p.StartedAt),
-			Client: deref(p.ClientID), DeviceClass: deref(p.DeviceClass),
+			Client: ptr.Deref(p.ClientID), DeviceClass: ptr.Deref(p.DeviceClass),
 		})
 	}
 	day, err := q.PlaysLastDay(ctx)

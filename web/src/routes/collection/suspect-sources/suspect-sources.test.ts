@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/svelte';
-import { readable } from 'svelte/store';
 import type { AdminSuspectResponse, AdminSuspectTrack } from '#lib/api/types.js';
 
 vi.mock('#lib/api/admin.js', () => ({
@@ -40,7 +39,7 @@ function page(offset: number, total: number, groups: AdminSuspectResponse['group
 
 // The page reads only these fields of the infinite query.
 function infinite(pages: AdminSuspectResponse[], opts: { hasNextPage?: boolean; isPending?: boolean } = {}) {
-  return readable({
+  return ({
     data: { pages },
     isPending: opts.isPending ?? false,
     isError: false,

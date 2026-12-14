@@ -57,13 +57,14 @@ fun PlaylistCard(
 ) {
     val seedCache = LocalDetailSeedCache.current
     Surface(
-        modifier = modifier
-            .width(176.dp)
-            .alpha(if (greyed) GREYED_ALPHA else 1f) // dimmed, still clickable
-            .clickable {
-                seedCache.stashPlaylist(playlist)
-                onClick()
-            },
+        modifier =
+            modifier
+                .width(176.dp)
+                .alpha(if (greyed) GREYED_ALPHA else 1f) // dimmed, still clickable
+                .clickable {
+                    seedCache.stashPlaylist(playlist)
+                    onClick()
+                },
         color = Color.Transparent,
     ) {
         Column(modifier = Modifier.padding(horizontal = 8.dp)) {
@@ -111,18 +112,20 @@ private fun PlaylistCardCover(
             if (playlist.isSystem) {
                 VariantPill(
                     label = systemLabelFor(playlist.systemVariant),
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(6.dp),
+                    modifier =
+                        Modifier
+                            .align(Alignment.TopStart)
+                            .padding(6.dp),
                 )
             }
             if (onPlay != null) {
                 PlayCircleButton(
                     onPlay = onPlay,
                     enabled = playEnabled,
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(6.dp),
+                    modifier =
+                        Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(6.dp),
                 )
             }
         },
@@ -131,7 +134,10 @@ private fun PlaylistCardCover(
 
 /** Small label chip overlaid on a system playlist's cover. */
 @Composable
-private fun VariantPill(label: String, modifier: Modifier = Modifier) {
+private fun VariantPill(
+    label: String,
+    modifier: Modifier = Modifier,
+) {
     if (label.isEmpty()) return
     Surface(
         modifier = modifier,
@@ -149,22 +155,24 @@ private fun VariantPill(label: String, modifier: Modifier = Modifier) {
 
 private const val PILL_BG_ALPHA = 0.85f
 
-private fun subtitleFor(playlist: PlaylistRef): String = when {
-    playlist.trackCount > 0 -> plural(playlist.trackCount, "track", "tracks")
-    playlist.isSystem -> systemLabelFor(playlist.systemVariant)
-    else -> " "
-}
+private fun subtitleFor(playlist: PlaylistRef): String =
+    when {
+        playlist.trackCount > 0 -> plural(playlist.trackCount, "track", "tracks")
+        playlist.isSystem -> systemLabelFor(playlist.systemVariant)
+        else -> " "
+    }
 
-private fun systemLabelFor(variant: String?): String = when (variant) {
-    "for_you" -> "For You"
-    "discover" -> "Discover"
-    "songs_like_artist" -> "Songs like…"
-    "deep_cuts" -> "Deep cuts"
-    "rediscover" -> "Rediscover"
-    "new_for_you" -> "New for you"
-    "on_this_day" -> "On this day"
-    "first_listens" -> "First listens"
-    "genre_mix" -> "Genre mix"
-    null -> ""
-    else -> variant.replace('_', ' ').replaceFirstChar { it.uppercase() }
-}
+private fun systemLabelFor(variant: String?): String =
+    when (variant) {
+        "for_you" -> "For You"
+        "discover" -> "Discover"
+        "songs_like_artist" -> "Songs like…"
+        "deep_cuts" -> "Deep cuts"
+        "rediscover" -> "Rediscover"
+        "new_for_you" -> "New for you"
+        "on_this_day" -> "On this day"
+        "first_listens" -> "First listens"
+        "genre_mix" -> "Genre mix"
+        null -> ""
+        else -> variant.replace('_', ' ').replaceFirstChar { it.uppercase() }
+    }

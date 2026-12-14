@@ -2,7 +2,6 @@ package coverart
 
 import (
 	"context"
-	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -18,7 +17,7 @@ import (
 )
 
 func discardLogger() *slog.Logger {
-	return slog.New(slog.NewTextHandler(io.Discard, nil))
+	return slog.New(slog.DiscardHandler)
 }
 
 // newTestEnricher constructs an Enricher backed by a real DB pool for
@@ -31,7 +30,7 @@ func newTestEnricher(t *testing.T, pool *pgxpool.Pool) *Enricher {
 	// before calling this (see doc above) and resetting would wipe them
 	// so reconcile() sees zero providers — every art source then stays
 	// NULL. Registry lifecycle is the caller's (each test does
-	// resetRegistryForTests + t.Cleanup before Register()).
+	// ResetRegistryForTests + t.Cleanup before Register()).
 	s, err := NewSettingsService(context.Background(), pool, discardLogger())
 	if err != nil {
 		t.Fatalf("NewSettingsService: %v", err)
@@ -41,7 +40,7 @@ func newTestEnricher(t *testing.T, pool *pgxpool.Pool) *Enricher {
 
 // cachedCover is where e keeps the cover it writes for an album.
 func cachedCover(e *Enricher, albumID pgtype.UUID) string {
-	return filepath.Join(e.artCacheRoot(), uuidString(albumID), "cover.jpg")
+	return filepath.Join(e.artCacheRoot(), albumID.String(), "cover.jpg")
 }
 
 // assertNoCoverBeside fails when a cover.jpg sits in the album's folder:
@@ -95,8 +94,8 @@ func TestEnrichAlbum_SidecarFound(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	resetRegistryForTests() // deterministic empty registry (sidecar-only path)
-	t.Cleanup(resetRegistryForTests)
+	ResetRegistryForTests() // deterministic empty registry (sidecar-only path)
+	t.Cleanup(ResetRegistryForTests)
 	e := newTestEnricher(t, pool)
 	if err := e.EnrichAlbum(context.Background(), id); err != nil {
 		t.Fatalf("enrich: %v", err)
@@ -116,8 +115,8 @@ func TestEnrichAlbum_SidecarFound(t *testing.T) {
 func TestEnrichAlbum_NoSidecarNoMBID_SettlesNone(t *testing.T) {
 	pool := dbtest.Pool(t)
 	id, _ := seedAlbumWithTrack(t, pool, "NoMbid", "Artist", "")
-	resetRegistryForTests() // deterministic empty registry (no provider can supply)
-	t.Cleanup(resetRegistryForTests)
+	ResetRegistryForTests() // deterministic empty registry (no provider can supply)
+	t.Cleanup(ResetRegistryForTests)
 	e := newTestEnricher(t, pool)
 	if err := e.EnrichAlbum(context.Background(), id); err != nil {
 		t.Fatalf("enrich: %v", err)
@@ -146,8 +145,8 @@ func TestEnrichAlbum_ProviderFetchSuccess(t *testing.T) {
 
 	// Register the MBCAA provider pointing at the test server, then
 	// build the Enricher so SettingsService picks it up.
-	resetRegistryForTests()
-	t.Cleanup(resetRegistryForTests)
+	ResetRegistryForTests()
+	t.Cleanup(ResetRegistryForTests)
 	p := newMBCAAProvider(FetcherConfig{
 		BaseURL:    upstream.URL,
 		UserAgent:  "test",
@@ -195,8 +194,8 @@ func TestEnrichAlbum_All404_RecordsNone(t *testing.T) {
 	}))
 	defer upstream.Close()
 
-	resetRegistryForTests()
-	t.Cleanup(resetRegistryForTests)
+	ResetRegistryForTests()
+	t.Cleanup(ResetRegistryForTests)
 	p := newMBCAAProvider(FetcherConfig{
 		BaseURL:    upstream.URL,
 		UserAgent:  "test",
@@ -230,8 +229,8 @@ func TestEnrichAlbum_AlreadySidecar_NoOp(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	resetRegistryForTests() // deterministic empty registry (sidecar-only path)
-	t.Cleanup(resetRegistryForTests)
+	ResetRegistryForTests() // deterministic empty registry (sidecar-only path)
+	t.Cleanup(ResetRegistryForTests)
 	e := newTestEnricher(t, pool)
 	if err := e.EnrichAlbum(context.Background(), id); err != nil {
 		t.Fatalf("first enrich: %v", err)
@@ -259,8 +258,8 @@ func TestEnrichBatch_DrainsNullSourceOnly(t *testing.T) {
 
 	id2, _ := seedAlbumWithTrack(t, pool, "Drain2", "B", "")
 
-	resetRegistryForTests() // deterministic empty registry
-	t.Cleanup(resetRegistryForTests)
+	ResetRegistryForTests() // deterministic empty registry
+	t.Cleanup(ResetRegistryForTests)
 	e := newTestEnricher(t, pool)
 
 	// Pre-mark id2 as 'none' AT the current sources version so
@@ -308,8 +307,8 @@ func TestRetryAlbum_DeletesWrittenFileAndRefetches(t *testing.T) {
 	}))
 	defer upstream.Close()
 
-	resetRegistryForTests()
-	t.Cleanup(resetRegistryForTests)
+	ResetRegistryForTests()
+	t.Cleanup(ResetRegistryForTests)
 	p := newMBCAAProvider(FetcherConfig{
 		BaseURL:    upstream.URL,
 		UserAgent:  "test",
@@ -452,8 +451,8 @@ func TestEnrichAlbum_MultiProviderChain(t *testing.T) {
 	}))
 	defer srvB.Close()
 
-	resetRegistryForTests()
-	t.Cleanup(resetRegistryForTests)
+	ResetRegistryForTests()
+	t.Cleanup(ResetRegistryForTests)
 	pA := newMBCAAProvider(FetcherConfig{
 		BaseURL:    srvA.URL,
 		UserAgent:  "test",
@@ -506,8 +505,8 @@ func TestEnrichAlbum_TransientLeavesNull(t *testing.T) {
 	}))
 	defer upstream.Close()
 
-	resetRegistryForTests()
-	t.Cleanup(resetRegistryForTests)
+	ResetRegistryForTests()
+	t.Cleanup(ResetRegistryForTests)
 	p := newMBCAAProvider(FetcherConfig{
 		BaseURL:    upstream.URL,
 		UserAgent:  "test",

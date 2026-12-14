@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/Fabled-Sword/minstrel/internal/buildinfo"
+	"github.com/Fabled-Sword/minstrel/internal/periodic"
 )
 
 // DefaultBaseURL is the public MusicBrainz web service.
@@ -105,7 +106,7 @@ func (c *Client) get(ctx context.Context, path string, query url.Values, out any
 	var last error
 	for attempt := 0; attempt <= c.retries(); attempt++ {
 		if attempt > 0 {
-			if err := sleep(ctx, c.backoff(attempt-1)); err != nil {
+			if err := periodic.Sleep(ctx, c.backoff(attempt-1)); err != nil {
 				return err
 			}
 		}
@@ -159,15 +160,4 @@ func (c *Client) once(ctx context.Context, full string, out any) (retry bool, er
 		return false, fmt.Errorf("%w: %v", ErrBadResponse, err)
 	}
 	return false, nil
-}
-
-func sleep(ctx context.Context, d time.Duration) error {
-	t := time.NewTimer(d)
-	defer t.Stop()
-	select {
-	case <-ctx.Done():
-		return ctx.Err()
-	case <-t.C:
-		return nil
-	}
 }

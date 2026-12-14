@@ -29,33 +29,36 @@ import javax.inject.Singleton
  * in [com.fabledsword.minstrel.MinstrelApplication].
  */
 @Singleton
-class CoverPrefetcher @Inject constructor(
-    @ApplicationContext private val context: Context,
-    private val playerController: PlayerController,
-    @ApplicationScope private val scope: CoroutineScope,
-) {
-    init {
-        scope.launch {
-            playerController.uiState
-                .mapNotNull { it.peekNextCoverUrl() }
-                .filter { it.isNotEmpty() }
-                .distinctUntilChanged()
-                .collect(::prefetch)
+class CoverPrefetcher
+    @Inject
+    constructor(
+        @ApplicationContext private val context: Context,
+        private val playerController: PlayerController,
+        @ApplicationScope private val scope: CoroutineScope,
+    ) {
+        init {
+            scope.launch {
+                playerController.uiState
+                    .mapNotNull { it.peekNextCoverUrl() }
+                    .filter { it.isNotEmpty() }
+                    .distinctUntilChanged()
+                    .collect(::prefetch)
+            }
+        }
+
+        private fun prefetch(url: String) {
+            val request =
+                ImageRequest
+                    .Builder(context)
+                    .data(url)
+                    .build()
+            SingletonImageLoader.get(context).enqueue(request)
         }
     }
-
-    private fun prefetch(url: String) {
-        val request = ImageRequest.Builder(context)
-            .data(url)
-            .build()
-        SingletonImageLoader.get(context).enqueue(request)
-    }
-}
 
 /**
  * Cover URL for `queueIndex + 1`, or null when the player is at the
  * end of the queue / has no queue. Empty string is preserved so the
  * caller can filter it; we don't want to prefetch a placeholder URL.
  */
-private fun PlayerUiState.peekNextCoverUrl(): String? =
-    queue.getOrNull(queueIndex + 1)?.coverUrl
+private fun PlayerUiState.peekNextCoverUrl(): String? = queue.getOrNull(queueIndex + 1)?.coverUrl

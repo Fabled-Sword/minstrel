@@ -67,7 +67,7 @@ func buildYouMightLike(
 	signal, err := q.CountListeningSignalForUser(ctx, userID)
 	if err != nil {
 		logger.Warn("you-might-like: listening-signal query failed; skipping",
-			"user_id", uuidStringPL(userID), "err", err)
+			"user_id", userID.String(), "err", err)
 		return youMightLikeResult{built: false}
 	}
 	if signal.DistinctTracks < youMightLikeMinDistinctTracks ||
@@ -80,7 +80,7 @@ func buildYouMightLike(
 	seeds, err := q.PickTopPlayedTracksForUser(ctx, userID)
 	if err != nil {
 		logger.Warn("you-might-like: seed query failed; skipping",
-			"user_id", uuidStringPL(userID), "err", err)
+			"user_id", userID.String(), "err", err)
 		return youMightLikeResult{built: false}
 	}
 	// One rotating seed is right here (unlike For-You's multi-seed
@@ -106,7 +106,7 @@ func buildYouMightLike(
 	)
 	if err != nil {
 		logger.Warn("you-might-like: candidate load failed; skipping",
-			"user_id", uuidStringPL(userID), "err", err)
+			"user_id", userID.String(), "err", err)
 		return youMightLikeResult{built: false}
 	}
 

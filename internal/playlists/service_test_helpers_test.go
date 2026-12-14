@@ -12,7 +12,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/Fabled-Sword/minstrel/internal/db/dbq"
-	"github.com/Fabled-Sword/minstrel/internal/dbtest"
 )
 
 // seedTrackCounter ensures every seedTrack call gets a unique file_path
@@ -20,23 +19,6 @@ import (
 // must vary it; using t.TempDir() alone isn't enough because some
 // tests seed multiple tracks within one test function.
 var seedTrackCounter uint64
-
-// seedUser inserts a `test-`-prefixed user (so dbtest.ResetDB can
-// clean it without touching the developer's admin row) and returns
-// the persisted user record.
-func seedUser(t *testing.T, pool *pgxpool.Pool, name string) dbq.User {
-	t.Helper()
-	u, err := dbq.New(pool).CreateUser(context.Background(), dbq.CreateUserParams{
-		Username:     dbtest.TestUserPrefix + name,
-		PasswordHash: "x",
-		ApiTokenHash: name + "-token",
-		IsAdmin:      false,
-	})
-	if err != nil {
-		t.Fatalf("seed user %s: %v", name, err)
-	}
-	return u
-}
 
 // seedTrack creates an artist + album + track triple suitable for
 // playlist track-list mutation tests. Each call produces a fresh
@@ -81,26 +63,4 @@ func randomUUID() pgtype.UUID {
 	}
 	u.Valid = true
 	return u
-}
-
-// uuidString renders a pgtype.UUID as the canonical 8-4-4-4-12 form
-// without depending on a third-party UUID package — used in tests
-// that build a filename from a playlist id.
-func uuidString(u pgtype.UUID) string {
-	if !u.Valid {
-		return ""
-	}
-	const hex = "0123456789abcdef"
-	out := make([]byte, 36)
-	j := 0
-	for i, x := range u.Bytes {
-		if i == 4 || i == 6 || i == 8 || i == 10 {
-			out[j] = '-'
-			j++
-		}
-		out[j] = hex[x>>4]
-		out[j+1] = hex[x&0x0f]
-		j += 2
-	}
-	return string(out)
 }

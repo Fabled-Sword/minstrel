@@ -7,6 +7,8 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/Fabled-Sword/minstrel/internal/db"
+
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
@@ -76,7 +78,7 @@ func (e *Enricher) EnrichArtist(ctx context.Context, artistID pgtype.UUID, dataD
 			// Atomic write — at least one of (thumb, fanart) is non-nil
 			// per the ArtistArtProvider contract; persist whichever
 			// landed.
-			artistDir := filepath.Join(dataDir, "artist-art", uuidString(artistID))
+			artistDir := filepath.Join(dataDir, "artist-art", artistID.String())
 			if mkErr := os.MkdirAll(artistDir, 0o755); mkErr != nil {
 				return fmt.Errorf("mkdir artist-art: %w", mkErr)
 			}
@@ -85,7 +87,7 @@ func (e *Enricher) EnrichArtist(ctx context.Context, artistID pgtype.UUID, dataD
 				thumbPath = filepath.Join(artistDir, "thumb.jpg")
 				if werr := os.WriteFile(thumbPath, thumb, 0o644); werr != nil {
 					e.logger.Error("coverart: write artist thumb failed",
-						"artist_id", uuidString(artistID), "err", werr)
+						"artist_id", artistID.String(), "err", werr)
 					thumbPath = ""
 				}
 			}
@@ -93,7 +95,7 @@ func (e *Enricher) EnrichArtist(ctx context.Context, artistID pgtype.UUID, dataD
 				fanartPath = filepath.Join(artistDir, "fanart.jpg")
 				if werr := os.WriteFile(fanartPath, fanart, 0o644); werr != nil {
 					e.logger.Error("coverart: write artist fanart failed",
-						"artist_id", uuidString(artistID), "err", werr)
+						"artist_id", artistID.String(), "err", werr)
 					fanartPath = ""
 				}
 			}
@@ -102,7 +104,7 @@ func (e *Enricher) EnrichArtist(ctx context.Context, artistID pgtype.UUID, dataD
 		if !errors.Is(perr, ErrNotFound) {
 			allWere404 = false
 			e.logger.Warn("coverart: artist provider fetch failed; trying next",
-				"artist_id", uuidString(artistID),
+				"artist_id", artistID.String(),
 				"provider", provider.ID(), "err", perr)
 		}
 		// ErrNotFound: continue to next provider; allWere404 stays true.
@@ -143,7 +145,7 @@ func (e *Enricher) recordArtistArt(ctx context.Context, artistID pgtype.UUID, th
 		if thumbArg == nil && fanartArg == nil {
 			return nil
 		}
-		return syncpkg.LogChange(ctx, tx, syncpkg.EntityArtist, syncpkg.FormatUUID(artistID), syncpkg.OpUpsert)
+		return syncpkg.LogChange(ctx, tx, syncpkg.EntityArtist, artistID.String(), syncpkg.OpUpsert)
 	})
 }
 
@@ -163,10 +165,7 @@ func (e *Enricher) EnrichArtistBatch(ctx context.Context, limit int, dataDir str
 	if limit == 0 {
 		return 0, 0, 0, nil
 	}
-	queryLimit := int32(limit)
-	if limit < 0 {
-		queryLimit = 1<<31 - 1 // unbounded
-	}
+	queryLimit := db.BatchLimit(limit)
 	q := dbq.New(e.pool)
 	rows, qerr := q.ListArtistsMissingArt(ctx, dbq.ListArtistsMissingArtParams{
 		ArtistArtSourcesVersion: e.settings.CurrentVersion(),
@@ -184,7 +183,7 @@ func (e *Enricher) EnrichArtistBatch(ctx context.Context, limit int, dataDir str
 		processed++
 		if eerr := e.EnrichArtist(ctx, id, dataDir); eerr != nil {
 			e.logger.Warn("coverart: artist batch entry failed",
-				"artist_id", uuidString(id), "err", eerr)
+				"artist_id", id.String(), "err", eerr)
 			failed++
 			errored++
 			if progressCb != nil {
@@ -243,8 +242,14 @@ func (e *Enricher) logArtistBatchSummary(eligible, processed, succeeded, settled
 // artist. Idempotent — no-op if the directory doesn't exist. Called
 // from the artist-delete cascade in tracks/service.go after the
 // transaction commits.
+//
+// An unset id is refused: its text is "", which would name the whole
+// artist-art directory and remove every artist's pictures.
 func CleanupArtistArt(dataDir string, artistID pgtype.UUID) error {
-	dir := filepath.Join(dataDir, "artist-art", uuidString(artistID))
+	if !artistID.Valid {
+		return errors.New("remove artist-art dir: no artist id")
+	}
+	dir := filepath.Join(dataDir, "artist-art", artistID.String())
 	if err := os.RemoveAll(dir); err != nil {
 		return fmt.Errorf("remove artist-art dir: %w", err)
 	}

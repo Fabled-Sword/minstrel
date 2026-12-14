@@ -1,6 +1,5 @@
 import { describe, expect, test, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
-import { readable } from 'svelte/store';
 import { makeTrack } from '#test-utils/fixtures/track.js';
 
 const playlistsData = vi.hoisted(() => ({
@@ -49,7 +48,7 @@ vi.mock('#lib/auth/store.svelte.js', () => ({
 
 vi.mock('#lib/api/playlists.js', () => ({
   createPlaylistsQuery: () =>
-    readable({ data: playlistsData, isPending: false, isError: false }),
+    ({ data: playlistsData, isPending: false, isError: false }),
   appendTracks: vi.fn().mockResolvedValue({ id: 'p1', tracks: [] }),
   createPlaylist: vi.fn().mockResolvedValue({
     id: 'p3',

@@ -1,8 +1,8 @@
 package com.fabledsword.minstrel.playlists.data
 
+import com.fabledsword.minstrel.api.ErrorCopy
 import com.fabledsword.minstrel.models.PlaylistRef
 import com.fabledsword.minstrel.player.PlayerController
-import com.fabledsword.minstrel.api.ErrorCopy
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withTimeout
 
@@ -50,22 +50,23 @@ private suspend fun fetchPlaylistDetail(
     playlist: PlaylistRef,
     repository: PlaylistsRepository,
     onMessage: (String) -> Unit,
-): PlaylistDetailRef? = try {
-    withTimeout(PLAYLIST_FETCH_TIMEOUT_MS) {
-        if (playlist.refreshable && playlist.systemVariant != null) {
-            repository.systemShuffle(playlist.systemVariant)
-        } else {
-            repository.refreshDetail(playlist.id)
+): PlaylistDetailRef? =
+    try {
+        withTimeout(PLAYLIST_FETCH_TIMEOUT_MS) {
+            if (playlist.refreshable && playlist.systemVariant != null) {
+                repository.systemShuffle(playlist.systemVariant)
+            } else {
+                repository.refreshDetail(playlist.id)
+            }
         }
+    } catch (
+        @Suppress("SwallowedException") _: TimeoutCancellationException,
+    ) {
+        onMessage("Couldn't load playlist - check your connection")
+        null
+    } catch (
+        @Suppress("TooGenericExceptionCaught") e: Throwable,
+    ) {
+        onMessage("Couldn't load playlist: ${ErrorCopy.fromThrowable(e)}")
+        null
     }
-} catch (
-    @Suppress("SwallowedException") _: TimeoutCancellationException,
-) {
-    onMessage("Couldn't load playlist - check your connection")
-    null
-} catch (
-    @Suppress("TooGenericExceptionCaught") e: Throwable,
-) {
-    onMessage("Couldn't load playlist: ${ErrorCopy.fromThrowable(e)}")
-    null
-}

@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/Fabled-Sword/minstrel/internal/db"
 	"github.com/Fabled-Sword/minstrel/internal/db/dbq"
 	"github.com/Fabled-Sword/minstrel/internal/playlists"
 )
@@ -201,7 +202,7 @@ func (h *pickHandlers) deletePlaylist(w http.ResponseWriter, r *http.Request) {
 // ownPlaylist loads the playlist raw names for a change by user, or answers
 // with why it can't be changed and returns false.
 func (h *pickHandlers) ownPlaylist(w http.ResponseWriter, r *http.Request, user dbq.User, raw string) (*playlists.PlaylistDetail, bool) {
-	id, ok := parseUUID(raw)
+	id, ok := db.ParseUUID(raw)
 	if !ok {
 		WriteFail(w, r, ErrDataNotFound, "Playlist not found")
 		return nil, false
@@ -250,7 +251,7 @@ func (h *pickHandlers) failPlaylistChange(w http.ResponseWriter, r *http.Request
 func songIDs(w http.ResponseWriter, r *http.Request, raw []string) ([]pgtype.UUID, bool) {
 	ids := make([]pgtype.UUID, 0, len(raw))
 	for _, s := range raw {
-		id, ok := parseUUID(s)
+		id, ok := db.ParseUUID(s)
 		if !ok {
 			WriteFail(w, r, ErrDataNotFound, "Song not found: "+s)
 			return nil, false

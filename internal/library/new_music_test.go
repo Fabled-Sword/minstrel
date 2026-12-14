@@ -3,7 +3,6 @@ package library
 import (
 	"context"
 	"encoding/json"
-	"io"
 	"log/slog"
 	"path/filepath"
 	"testing"
@@ -48,7 +47,7 @@ func TestAnnounceNewAlbums_TellsEveryoneOfEachNewAlbumOnce(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := New(pool, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, nil)
+	s := New(pool, slog.New(slog.DiscardHandler), nil, nil)
 	dir := t.TempDir()
 
 	// First import: claimed, not announced.

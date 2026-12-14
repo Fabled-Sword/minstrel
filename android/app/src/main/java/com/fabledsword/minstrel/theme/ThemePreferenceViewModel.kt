@@ -23,23 +23,24 @@ private const val SHARE_STOP_TIMEOUT_MS = 5_000L
  * tightly coupled to the theme tokens; SettingsScreen just consumes it.
  */
 @HiltViewModel
-class ThemePreferenceViewModel @Inject constructor(
-    private val authStore: AuthStore,
-) : ViewModel() {
+class ThemePreferenceViewModel
+    @Inject
+    constructor(
+        private val authStore: AuthStore,
+    ) : ViewModel() {
+        val themeMode: StateFlow<ThemeMode> =
+            authStore.themeMode
+                .map { ThemeMode.fromWire(it) }
+                .stateIn(
+                    scope = viewModelScope,
+                    started = SharingStarted.WhileSubscribed(SHARE_STOP_TIMEOUT_MS),
+                    initialValue = ThemeMode.fromWire(authStore.themeMode.value),
+                )
 
-    val themeMode: StateFlow<ThemeMode> =
-        authStore.themeMode
-            .map { ThemeMode.fromWire(it) }
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(SHARE_STOP_TIMEOUT_MS),
-                initialValue = ThemeMode.fromWire(authStore.themeMode.value),
-            )
-
-    fun setThemeMode(mode: ThemeMode) {
-        // Persist null for SYSTEM so a "never set" row reads identically
-        // to an explicit "follow system" pick — keeps the wire/storage
-        // round-trip clean.
-        authStore.setThemeMode(if (mode == ThemeMode.SYSTEM) null else mode.wire)
+        fun setThemeMode(mode: ThemeMode) {
+            // Persist null for SYSTEM so a "never set" row reads identically
+            // to an explicit "follow system" pick — keeps the wire/storage
+            // round-trip clean.
+            authStore.setThemeMode(if (mode == ThemeMode.SYSTEM) null else mode.wire)
+        }
     }
-}

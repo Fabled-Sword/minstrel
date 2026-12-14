@@ -3,7 +3,6 @@ package notifications_test
 import (
 	"context"
 	"encoding/json"
-	"io"
 	"log/slog"
 	"testing"
 	"time"
@@ -278,7 +277,7 @@ func TestRetention_TrimsOldReadRowsAndAncientUnreadOnes(t *testing.T) {
 	insert(now.Add(-400*day), nil)        // unread but over a year old: goes
 	insert(now.Add(-200*day), nil)        // unread, 200 days: stays
 
-	r := notifications.NewRetention(pool, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	r := notifications.NewRetention(pool, slog.New(slog.DiscardHandler))
 	require.Equal(t, int64(2), r.TrimOnce(ctx, now))
 	require.Len(t, rowsFor(t, q, user), 2)
 }

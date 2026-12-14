@@ -43,11 +43,15 @@ data class DeviceDescription(
          * Returns null when AVTransport is missing — we have no way
          * to control the device without it.
          */
-        fun parse(xml: String, base: HttpUrl): DeviceDescription? {
-            val parser = XmlPullParserFactory.newInstance().newPullParser().apply {
-                setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, true)
-                setInput(xml.reader())
-            }
+        fun parse(
+            xml: String,
+            base: HttpUrl,
+        ): DeviceDescription? {
+            val parser =
+                XmlPullParserFactory.newInstance().newPullParser().apply {
+                    setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, true)
+                    setInput(xml.reader())
+                }
             val acc = ParseState()
             while (parser.eventType != XmlPullParser.END_DOCUMENT) {
                 handleEvent(parser, acc, base)
@@ -65,7 +69,11 @@ data class DeviceDescription(
             )
         }
 
-        private fun handleEvent(parser: XmlPullParser, acc: ParseState, base: HttpUrl) {
+        private fun handleEvent(
+            parser: XmlPullParser,
+            acc: ParseState,
+            base: HttpUrl,
+        ) {
             when (parser.eventType) {
                 XmlPullParser.START_TAG -> handleStartTag(parser, acc)
                 XmlPullParser.END_TAG -> handleEndTag(parser, acc, base)
@@ -73,7 +81,10 @@ data class DeviceDescription(
             }
         }
 
-        private fun handleStartTag(parser: XmlPullParser, acc: ParseState) {
+        private fun handleStartTag(
+            parser: XmlPullParser,
+            acc: ParseState,
+        ) {
             when (parser.name) {
                 TAG_SERVICE -> {
                     acc.inService = true
@@ -89,7 +100,11 @@ data class DeviceDescription(
             }
         }
 
-        private fun handleEndTag(parser: XmlPullParser, acc: ParseState, base: HttpUrl) {
+        private fun handleEndTag(
+            parser: XmlPullParser,
+            acc: ParseState,
+            base: HttpUrl,
+        ) {
             if (parser.name != TAG_SERVICE) return
             val resolved = resolveControlUrl(base, acc.serviceControlUrl)
             when (acc.serviceType) {
@@ -100,13 +115,15 @@ data class DeviceDescription(
             acc.inService = false
         }
 
-        private fun resolveControlUrl(base: HttpUrl, path: String): HttpUrl? {
+        private fun resolveControlUrl(
+            base: HttpUrl,
+            path: String,
+        ): HttpUrl? {
             if (path.isBlank()) return null
             return path.toHttpUrlOrNull() ?: base.resolve(path)
         }
 
-        private fun XmlPullParser.nextTextSafe(): String =
-            runCatching { nextText() }.getOrDefault("")
+        private fun XmlPullParser.nextTextSafe(): String = runCatching { nextText() }.getOrDefault("")
     }
 
     /**

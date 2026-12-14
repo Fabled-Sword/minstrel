@@ -1,42 +1,14 @@
 package subsonic
 
 import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
 )
-
-func TestUUIDRoundTrip(t *testing.T) {
-	cases := []string{
-		"6ba7b810-9dad-11d1-80b4-00c04fd430c8",
-		"00000000-0000-0000-0000-000000000001",
-	}
-	for _, in := range cases {
-		u, ok := parseUUID(in)
-		if !ok {
-			t.Fatalf("parseUUID(%q) failed", in)
-		}
-		if got := uuidToID(u); got != in {
-			t.Errorf("uuidToID(parseUUID(%q)) = %q", in, got)
-		}
-	}
-}
-
-func TestUUIDToIDZero(t *testing.T) {
-	var u pgtype.UUID
-	if got := uuidToID(u); got != "" {
-		t.Errorf("zero uuid → %q, want empty", got)
-	}
-}
-
-func TestParseUUIDInvalid(t *testing.T) {
-	for _, in := range []string{"", "not-a-uuid", "xxx"} {
-		if _, ok := parseUUID(in); ok {
-			t.Errorf("parseUUID(%q) unexpectedly ok", in)
-		}
-	}
-}
 
 func TestIndexLetter(t *testing.T) {
 	cases := map[string]string{
@@ -72,16 +44,6 @@ func TestContentTypeForFormat(t *testing.T) {
 		if got := contentTypeForFormat(in); got != want {
 			t.Errorf("contentTypeForFormat(%q) = %q, want %q", in, got, want)
 		}
-	}
-}
-
-func TestYearFromDate(t *testing.T) {
-	d := pgtype.Date{Valid: true, Time: time.Date(1997, 6, 16, 0, 0, 0, 0, time.UTC)}
-	if got := yearFromDate(d); got != 1997 {
-		t.Errorf("yearFromDate = %d", got)
-	}
-	if got := yearFromDate(pgtype.Date{}); got != 0 {
-		t.Errorf("yearFromDate(zero) = %d, want 0", got)
 	}
 }
 
@@ -125,5 +87,35 @@ func TestClampInt(t *testing.T) {
 	}
 	if got := clampInt(99, 1, 10); got != 10 {
 		t.Errorf("above = %d", got)
+	}
+}
+
+func TestRequireID(t *testing.T) {
+	ask := func(query string) (pgtype.UUID, bool, *Error) {
+		rec := httptest.NewRecorder()
+		id, ok := requireID(rec, httptest.NewRequest(http.MethodGet, "/rest/getAlbum?f=json"+query, nil), "Album not found")
+		if ok {
+			return id, ok, nil
+		}
+		var payload struct {
+			Resp struct {
+				Error *Error `json:"error"`
+			} `json:"subsonic-response"`
+		}
+		if err := json.Unmarshal(rec.Body.Bytes(), &payload); err != nil {
+			t.Fatalf("unmarshal: %v — body=%s", err, rec.Body)
+		}
+		return id, ok, payload.Resp.Error
+	}
+
+	if _, ok, e := ask(""); ok || e == nil || e.Code != ErrMissingParameter {
+		t.Errorf("no id: ok=%v error=%+v, want error %d", ok, e, ErrMissingParameter)
+	}
+	if _, ok, e := ask("&id=not-a-uuid"); ok || e == nil || e.Code != ErrDataNotFound || e.Message != "Album not found" {
+		t.Errorf("malformed id: ok=%v error=%+v, want error %d \"Album not found\"", ok, e, ErrDataNotFound)
+	}
+	const good = "6ba7b810-9dad-11d1-80b4-00c04fd430c8"
+	if id, ok, _ := ask("&id=" + good); !ok || id.String() != good {
+		t.Errorf("good id: ok=%v id=%s", ok, id.String())
 	}
 }

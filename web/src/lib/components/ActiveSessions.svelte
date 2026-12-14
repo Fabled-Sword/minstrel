@@ -1,7 +1,8 @@
 <script lang="ts">
   import { plural } from '#lib/utils/plural.js';
+  import { relativeTime } from '#lib/utils/relativeTime.js';
   import { onMount } from 'svelte';
-  import { MonitorSmartphone, TriangleAlert } from 'lucide-svelte';
+  import { MonitorSmartphone, TriangleAlert } from '@lucide/svelte';
   import {
     listSessions,
     revokeSession,
@@ -95,19 +96,6 @@
     return ua.length > 40 ? `${ua.slice(0, 40)}…` : ua;
   }
 
-  function when(iso: string): string {
-    const then = new Date(iso).getTime();
-    if (Number.isNaN(then)) return 'unknown';
-    const mins = Math.round((Date.now() - then) / 60000);
-    if (mins < 1) return 'just now';
-    if (mins < 60) return `${mins} min ago`;
-    const hours = Math.round(mins / 60);
-    if (hours < 24) return `${plural(hours, 'hour', 'hours')} ago`;
-    const days = Math.round(hours / 24);
-    if (days < 30) return days === 1 ? 'yesterday' : `${days} days ago`;
-    return new Date(iso).toLocaleDateString();
-  }
-
   // The reason IP is stored at all. Rather than making someone eyeball two
   // addresses per row, say plainly when a session is being used from
   // somewhere other than where it was created.
@@ -167,10 +155,10 @@
               {/if}
             </div>
             <div class="text-xs text-text-secondary">
-              Last seen {when(s.last_seen_at)} from <span class="font-mono">{addr(s.last_ip)}</span>
+              Last seen {relativeTime(s.last_seen_at)} from <span class="font-mono">{addr(s.last_ip)}</span>
             </div>
             <div class="text-xs text-text-secondary">
-              Signed in {when(s.created_at)} from <span class="font-mono">{addr(s.created_ip)}</span>
+              Signed in {relativeTime(s.created_at)} from <span class="font-mono">{addr(s.created_ip)}</span>
             </div>
           </div>
           {#if !s.current}

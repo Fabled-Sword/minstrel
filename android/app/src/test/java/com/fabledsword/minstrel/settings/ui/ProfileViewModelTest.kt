@@ -20,19 +20,21 @@ import kotlin.test.assertNull
  */
 @ExtendWith(MainDispatcherExtension::class)
 class ProfileViewModelTest {
-    private val profile = MyProfile(
-        id = "u1",
-        username = "listener",
-        displayName = "A Listener",
-        email = "listener@example.com",
-        isAdmin = false,
-    )
+    private val profile =
+        MyProfile(
+            id = "u1",
+            username = "listener",
+            displayName = "A Listener",
+            email = "listener@example.com",
+            isAdmin = false,
+        )
 
     @Test
     fun `a failed load is a load error, not a form message`() {
-        val repository: MeRepository = mockk {
-            coEvery { getProfile() } throws IOException("unreachable")
-        }
+        val repository: MeRepository =
+            mockk {
+                coEvery { getProfile() } throws IOException("unreachable")
+            }
 
         val state = ProfileViewModel(repository).state.value
 

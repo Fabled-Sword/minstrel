@@ -6,4 +6,6 @@ package com.fabledsword.minstrel.api
  * the graph.
  */
 @JvmInline
-value class ServerBaseUrl(val value: String)
+value class ServerBaseUrl(
+    val value: String,
+)

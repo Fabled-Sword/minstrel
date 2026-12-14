@@ -33,23 +33,25 @@ object UpdateModule {
         @ApplicationContext context: Context,
         retrofit: Retrofit,
         okHttpClient: OkHttpClient,
-    ): UpdateRepository = UpdateRepository(
-        api = retrofit.create(ClientVersionApi::class.java),
-        apk = ApkSource { apkUrl ->
-            withContext(Dispatchers.IO) {
-                val request = Request.Builder().url("http://placeholder.invalid$apkUrl").build()
-                val response = okHttpClient.newCall(request).execute()
-                if (!response.isSuccessful) {
-                    response.close()
-                    throw IOException("Download failed: HTTP ${response.code}")
-                }
-                response.body ?: throw IOException("Empty download body")
-            }
-        },
-        dir = File(context.cacheDir, "update"),
-        installedCode = BuildConfig.VERSION_CODE.toLong(),
-        installedName = BuildConfig.VERSION_NAME,
-        offers = !BuildConfig.DEBUG,
-        legacyApk = File(context.cacheDir, "minstrel-update.apk"),
-    )
+    ): UpdateRepository =
+        UpdateRepository(
+            api = retrofit.create(ClientVersionApi::class.java),
+            apk =
+                ApkSource { apkUrl ->
+                    withContext(Dispatchers.IO) {
+                        val request = Request.Builder().url("http://placeholder.invalid$apkUrl").build()
+                        val response = okHttpClient.newCall(request).execute()
+                        if (!response.isSuccessful) {
+                            response.close()
+                            throw IOException("Download failed: HTTP ${response.code}")
+                        }
+                        response.body ?: throw IOException("Empty download body")
+                    }
+                },
+            dir = File(context.cacheDir, "update"),
+            installedCode = BuildConfig.VERSION_CODE.toLong(),
+            installedName = BuildConfig.VERSION_NAME,
+            offers = !BuildConfig.DEBUG,
+            legacyApk = File(context.cacheDir, "minstrel-update.apk"),
+        )
 }

@@ -17,19 +17,21 @@ import javax.inject.Singleton
  * Each action takes the row off the queue once the server accepts it.
  */
 @Singleton
-class AdminQuarantineRepository @Inject constructor(
-    retrofit: Retrofit,
-) {
-    private val api: AdminQuarantineApi = retrofit.create()
+class AdminQuarantineRepository
+    @Inject
+    constructor(
+        retrofit: Retrofit,
+    ) {
+        private val api: AdminQuarantineApi = retrofit.create()
 
-    suspend fun list(): List<AdminQuarantineItemRef> = api.list().map { it.toDomain() }
+        suspend fun list(): List<AdminQuarantineItemRef> = api.list().map { it.toDomain() }
 
-    suspend fun resolve(trackId: String) = api.resolve(trackId)
+        suspend fun resolve(trackId: String) = api.resolve(trackId)
 
-    suspend fun removeFile(trackId: String) = api.removeFile(trackId)
+        suspend fun removeFile(trackId: String) = api.removeFile(trackId)
 
-    suspend fun deleteFile(trackId: String) = api.deleteFile(trackId)
-}
+        suspend fun deleteFile(trackId: String) = api.deleteFile(trackId)
+    }
 
 // ── Mappers ──
 

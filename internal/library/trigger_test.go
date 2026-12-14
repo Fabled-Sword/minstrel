@@ -2,7 +2,6 @@ package library
 
 import (
 	"context"
-	"io"
 	"log/slog"
 	"testing"
 	"time"
@@ -26,7 +25,7 @@ func triggerTestPool(t *testing.T) *pgxpool.Pool {
 
 // quietLogger returns a logger that drops all output.
 func quietLogger() *slog.Logger {
-	return slog.New(slog.NewTextHandler(io.Discard, nil))
+	return slog.New(slog.DiscardHandler)
 }
 
 // A scan starts unless another is running. A run that has been "running" for

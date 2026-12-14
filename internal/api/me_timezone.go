@@ -59,7 +59,7 @@ func (h *handlers) handlePutTimezone(w http.ResponseWriter, r *http.Request) {
 	if h.playlistScheduler != nil {
 		if err := h.playlistScheduler.Refresh(r.Context(), user.ID); err != nil {
 			h.logger.Warn("api: scheduler refresh after timezone update",
-				"user_id", uuidToString(user.ID), "err", err)
+				"user_id", user.ID.String(), "err", err)
 		}
 	}
 

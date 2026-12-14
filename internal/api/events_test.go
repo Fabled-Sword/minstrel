@@ -34,7 +34,7 @@ func TestHandleEvents_PlayStartedReturnsIDs(t *testing.T) {
 
 	body, _ := json.Marshal(map[string]any{
 		"type":     "play_started",
-		"track_id": uuidToString(track.ID),
+		"track_id": track.ID.String(),
 	})
 	w := callEvents(h, user, body)
 	if w.Code != http.StatusOK {
@@ -122,7 +122,7 @@ func postPlayStartedHelper(t *testing.T, h *handlers, user dbq.User, trackID pgt
 	t.Helper()
 	body, _ := json.Marshal(map[string]any{
 		"type":     "play_started",
-		"track_id": uuidToString(trackID),
+		"track_id": trackID.String(),
 	})
 	w := callEvents(h, user, body)
 	if w.Code != http.StatusOK {

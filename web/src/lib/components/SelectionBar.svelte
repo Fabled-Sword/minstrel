@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { X, ListPlus, Plus, ListMusic, Heart } from 'lucide-svelte';
+  import { X, ListPlus, Plus, ListMusic, Heart } from '@lucide/svelte';
   import { useQueryClient } from '@tanstack/svelte-query';
   import { selection, clearSelection } from '#lib/selection/store.svelte.js';
   import { playNextMany, enqueueTracks } from '#lib/player/store.svelte.js';
@@ -7,8 +7,8 @@
   import AddToPlaylistMenu from './AddToPlaylistMenu.svelte';
 
   const queryClient = useQueryClient();
-  const likedQ = $derived(createLikedIdsQuery());
-  const likedIds = $derived($likedQ?.data?.track_ids ?? []);
+  const likedQ = createLikedIdsQuery();
+  const likedIds = $derived(likedQ.data?.track_ids ?? []);
 
   let addOpen = $state(false);
   let busy = $state(false);

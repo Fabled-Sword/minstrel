@@ -1,7 +1,6 @@
 package api
 
 import (
-	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -11,7 +10,7 @@ import (
 
 func TestUpdateNotificationEmail_Rejects(t *testing.T) {
 	// No pool: every case is refused before the database is reached.
-	h := &handlers{logger: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	h := &handlers{logger: slog.New(slog.DiscardHandler)}
 	for name, tc := range map[string]struct {
 		body     string
 		code     string

@@ -46,16 +46,16 @@ import com.fabledsword.minstrel.nav.Playlists
 import com.fabledsword.minstrel.player.PlayerController
 import com.fabledsword.minstrel.playlists.data.PlaylistsRepository
 import com.fabledsword.minstrel.playlists.data.playPlaylistShuffled
+import com.fabledsword.minstrel.playlists.widgets.PlaylistCard
 import com.fabledsword.minstrel.shared.UiState
 import com.fabledsword.minstrel.shared.asCacheFirstStateFlow
-import com.fabledsword.minstrel.playlists.widgets.PlaylistCard
-import com.fabledsword.minstrel.shared.widgets.ShellContentWindowInsets
 import com.fabledsword.minstrel.shared.widgets.EmptyState
 import com.fabledsword.minstrel.shared.widgets.ErrorRetry
 import com.fabledsword.minstrel.shared.widgets.LoadingCentered
 import com.fabledsword.minstrel.shared.widgets.MinstrelTopAppBar
 import com.fabledsword.minstrel.shared.widgets.NameDialog
 import com.fabledsword.minstrel.shared.widgets.PullToRefreshScaffold
+import com.fabledsword.minstrel.shared.widgets.ShellContentWindowInsets
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -78,91 +78,94 @@ private const val SHARE_STOP_TIMEOUT_MS = 5_000L
 // ─── ViewModel ───────────────────────────────────────────────────────
 
 @HiltViewModel
-class PlaylistsListViewModel @Inject constructor(
-    private val repository: PlaylistsRepository,
-    private val player: PlayerController,
-    private val eventsStream: EventsStream,
-    networkStatus: NetworkStatusController,
-) : ViewModel() {
+class PlaylistsListViewModel
+    @Inject
+    constructor(
+        private val repository: PlaylistsRepository,
+        private val player: PlayerController,
+        private val eventsStream: EventsStream,
+        networkStatus: NetworkStatusController,
+    ) : ViewModel() {
+        private val poolMessages = Channel<String>(Channel.BUFFERED)
 
-    private val poolMessages = Channel<String>(Channel.BUFFERED)
+        /** Transient snackbar messages from playlist tile play taps. */
+        val transientMessages: Flow<String> = poolMessages.receiveAsFlow()
 
-    /** Transient snackbar messages from playlist tile play taps. */
-    val transientMessages: Flow<String> = poolMessages.receiveAsFlow()
+        /** The id of a playlist just made here, for the screen to open. */
+        private val createdChannel = Channel<String>(Channel.BUFFERED)
+        val created: Flow<String> = createdChannel.receiveAsFlow()
 
-    /** The id of a playlist just made here, for the screen to open. */
-    private val createdChannel = Channel<String>(Channel.BUFFERED)
-    val created: Flow<String> = createdChannel.receiveAsFlow()
+        /** Cache-only: no link OR server unreachable (Unstable stays calm). Greys tiles. */
+        val offline: StateFlow<Boolean> =
+            networkStatus.state
+                .map { it == ServerHealth.Offline || it == ServerHealth.ServerDown }
+                .stateIn(
+                    scope = viewModelScope,
+                    started = SharingStarted.WhileSubscribed(SHARE_STOP_TIMEOUT_MS),
+                    initialValue = false,
+                )
 
-    /** Cache-only: no link OR server unreachable (Unstable stays calm). Greys tiles. */
-    val offline: StateFlow<Boolean> = networkStatus.state
-        .map { it == ServerHealth.Offline || it == ServerHealth.ServerDown }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(SHARE_STOP_TIMEOUT_MS),
-            initialValue = false,
-        )
+        /** Copy for the most recent list-refresh failure; null once one succeeds. */
+        private val refreshError = MutableStateFlow<String?>(null)
 
-    /** Copy for the most recent list-refresh failure; null once one succeeds. */
-    private val refreshError = MutableStateFlow<String?>(null)
-
-    init {
-        refresh()
-        // Live updates: a playlist created/updated/deleted from another
-        // client should reflect here without a manual refresh.
-        viewModelScope.launch {
-            eventsStream.events
-                .filter { it.kind.startsWith("playlist.") }
-                .collect { refresh() }
-        }
-        // Screen-level auto-recovery: re-pull when server
-        // health returns, so a load that failed offline heals unprompted.
-        viewModelScope.launch {
-            networkStatus.recoveries().collect { refresh() }
-        }
-    }
-
-    /** Re-pull the playlists list. Returns the Job for pull-to-refresh awaits. */
-    fun refresh(): Job = viewModelScope.launch {
-        refreshError.value = null
-        runCatching { repository.refreshList() }
-            .onFailure { refreshError.value = ErrorCopy.fromThrowable(it) }
-    }
-
-    /**
-     * Makes an empty playlist called [name] and opens it. Made offline, it
-     * waits in the list instead: its page can't load until the server has
-     * it.
-     */
-    fun createPlaylist(name: String) {
-        viewModelScope.launch {
-            runCatching { repository.createPlaylist(name) }
-                .onSuccess { (id, outcome) -> if (outcome == WriteOutcome.Synced) createdChannel.trySend(id) }
-                .onFailure { poolMessages.trySend("Couldn't make the playlist: ${ErrorCopy.fromThrowable(it)}") }
-        }
-    }
-
-    /** Tile play button: shuffle the playlist's tracks and start at index 0. */
-    suspend fun playPlaylist(playlist: PlaylistRef) {
-        viewModelScope.launch {
-            playPlaylistShuffled(playlist, repository, player) {
-                poolMessages.trySend(it)
+        init {
+            refresh()
+            // Live updates: a playlist created/updated/deleted from another
+            // client should reflect here without a manual refresh.
+            viewModelScope.launch {
+                eventsStream.events
+                    .filter { it.kind.startsWith("playlist.") }
+                    .collect { refresh() }
             }
-        }.join()
-    }
-
-    val uiState: StateFlow<UiState<List<PlaylistRef>>> =
-        combine(repository.observeAll(), refreshError) { list, err ->
-            when {
-                list.isNotEmpty() -> UiState.Success(list)
-                // Empty cache + failed refresh is a load failure, not "no
-                // playlists yet" — surface Error so the user gets a Retry.
-                err != null -> UiState.Error(err)
-                else -> UiState.Empty
+            // Screen-level auto-recovery: re-pull when server
+            // health returns, so a load that failed offline heals unprompted.
+            viewModelScope.launch {
+                networkStatus.recoveries().collect { refresh() }
             }
         }
-            .asCacheFirstStateFlow(viewModelScope)
-}
+
+        /** Re-pull the playlists list. Returns the Job for pull-to-refresh awaits. */
+        fun refresh(): Job =
+            viewModelScope.launch {
+                refreshError.value = null
+                runCatching { repository.refreshList() }
+                    .onFailure { refreshError.value = ErrorCopy.fromThrowable(it) }
+            }
+
+        /**
+         * Makes an empty playlist called [name] and opens it. Made offline, it
+         * waits in the list instead: its page can't load until the server has
+         * it.
+         */
+        fun createPlaylist(name: String) {
+            viewModelScope.launch {
+                runCatching { repository.createPlaylist(name) }
+                    .onSuccess { (id, outcome) -> if (outcome == WriteOutcome.Synced) createdChannel.trySend(id) }
+                    .onFailure { poolMessages.trySend("Couldn't make the playlist: ${ErrorCopy.fromThrowable(it)}") }
+            }
+        }
+
+        /** Tile play button: shuffle the playlist's tracks and start at index 0. */
+        suspend fun playPlaylist(playlist: PlaylistRef) {
+            viewModelScope
+                .launch {
+                    playPlaylistShuffled(playlist, repository, player) {
+                        poolMessages.trySend(it)
+                    }
+                }.join()
+        }
+
+        val uiState: StateFlow<UiState<List<PlaylistRef>>> =
+            combine(repository.observeAll(), refreshError) { list, err ->
+                when {
+                    list.isNotEmpty() -> UiState.Success(list)
+                    // Empty cache + failed refresh is a load failure, not "no
+                    // playlists yet" — surface Error so the user gets a Retry.
+                    err != null -> UiState.Error(err)
+                    else -> UiState.Empty
+                }
+            }.asCacheFirstStateFlow(viewModelScope)
+    }
 
 // ─── Screen ──────────────────────────────────────────────────────────
 
@@ -183,7 +186,10 @@ fun PlaylistsListScreen(
         NameDialog(
             title = "New playlist",
             confirmLabel = "Create",
-            onConfirm = { name -> naming = false; viewModel.createPlaylist(name) },
+            onConfirm = { name ->
+                naming = false
+                viewModel.createPlaylist(name)
+            },
             onDismiss = { naming = false },
         )
     }
@@ -215,28 +221,35 @@ fun PlaylistsListScreen(
 
 /** Loading, empty, error, or the grid of playlists. */
 @Composable
-private fun PlaylistsListBody(viewModel: PlaylistsListViewModel, onOpen: (String) -> Unit) {
+private fun PlaylistsListBody(
+    viewModel: PlaylistsListViewModel,
+    onOpen: (String) -> Unit,
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val offline by viewModel.offline.collectAsStateWithLifecycle()
     when (val s = state) {
         UiState.Loading -> LoadingCentered()
-        UiState.Empty -> EmptyState(
-            title = "No playlists yet",
-            body = "System playlists (For You / Discover / Songs like…) " +
-                "appear once your library has enough plays. Make your own " +
-                "with + above, or from any track's Add to playlist.",
-        )
-        is UiState.Error -> ErrorRetry(
-            title = "Couldn't load playlists",
-            message = s.message,
-            onRetry = { viewModel.refresh() },
-        )
-        is UiState.Success -> PlaylistsGrid(
-            playlists = s.data,
-            offline = offline,
-            onPlaylistClick = onOpen,
-            onPlay = viewModel::playPlaylist,
-        )
+        UiState.Empty ->
+            EmptyState(
+                title = "No playlists yet",
+                body =
+                    "System playlists (For You / Discover / Songs like…) " +
+                        "appear once your library has enough plays. Make your own " +
+                        "with + above, or from any track's Add to playlist.",
+            )
+        is UiState.Error ->
+            ErrorRetry(
+                title = "Couldn't load playlists",
+                message = s.message,
+                onRetry = { viewModel.refresh() },
+            )
+        is UiState.Success ->
+            PlaylistsGrid(
+                playlists = s.data,
+                offline = offline,
+                onPlaylistClick = onOpen,
+                onPlay = viewModel::playPlaylist,
+            )
     }
 }
 
@@ -296,8 +309,9 @@ private fun SectionHeader(text: String) {
         text = text,
         style = MaterialTheme.typography.titleLarge,
         color = MaterialTheme.colorScheme.onBackground,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 12.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 12.dp),
     )
 }

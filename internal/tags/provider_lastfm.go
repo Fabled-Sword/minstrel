@@ -5,7 +5,6 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
-	"sync/atomic"
 	"time"
 
 	"github.com/Fabled-Sword/minstrel/internal/providers"
@@ -24,9 +23,8 @@ const (
 // (ErrNotFound on every call) when disabled or unkeyed. Name-based, so it
 // covers the many local tracks that lack a recording MBID.
 type lastfmProvider struct {
-	enabled atomic.Bool
-	apiKey  atomic.Pointer[string]
-	client  *providers.HTTPClient
+	providers.Configured
+	client *providers.HTTPClient
 }
 
 func init() {
@@ -44,20 +42,6 @@ func (p *lastfmProvider) ID() string           { return "lastfm" }
 func (p *lastfmProvider) DisplayName() string  { return "Last.fm" }
 func (p *lastfmProvider) RequiresAPIKey() bool { return true }
 func (p *lastfmProvider) DefaultEnabled() bool { return false }
-
-func (p *lastfmProvider) Configure(s ProviderSettings) error {
-	p.enabled.Store(s.Enabled)
-	key := s.APIKey
-	p.apiKey.Store(&key)
-	return nil
-}
-
-func (p *lastfmProvider) currentKey() string {
-	if k := p.apiKey.Load(); k != nil {
-		return *k
-	}
-	return ""
-}
 
 // lastfmTopTags models the subset of track.getTopTags we read. Last.fm
 // returns `error` on failure responses instead of the toptags block.
@@ -77,7 +61,7 @@ type lastfmTag struct {
 // recording MBID as an extra hint when present). Returns ErrNotFound when
 // disabled, unkeyed, missing artist/title, or when Last.fm has no tags.
 func (p *lastfmProvider) FetchTrackTags(ctx context.Context, ref TrackRef) ([]Tag, error) {
-	if !p.enabled.Load() || p.currentKey() == "" {
+	if !p.Enabled() || p.APIKey() == "" {
 		return nil, ErrNotFound
 	}
 	if ref.ArtistName == "" || ref.Title == "" {
@@ -86,7 +70,7 @@ func (p *lastfmProvider) FetchTrackTags(ctx context.Context, ref TrackRef) ([]Ta
 
 	q := url.Values{
 		"method":      {"track.gettoptags"},
-		"api_key":     {p.currentKey()},
+		"api_key":     {p.APIKey()},
 		"format":      {"json"},
 		"artist":      {ref.ArtistName},
 		"track":       {ref.Title},
@@ -112,12 +96,12 @@ func (p *lastfmProvider) FetchTrackTags(ctx context.Context, ref TrackRef) ([]Ta
 
 // TestConnection verifies the key against a well-known track.
 func (p *lastfmProvider) TestConnection(ctx context.Context) error {
-	if p.currentKey() == "" {
+	if p.APIKey() == "" {
 		return errors.New("tags: lastfm api key not set")
 	}
 	q := url.Values{
 		"method":  {"track.gettoptags"},
-		"api_key": {p.currentKey()},
+		"api_key": {p.APIKey()},
 		"format":  {"json"},
 		"artist":  {"Radiohead"},
 		"track":   {"Creep"},

@@ -20,12 +20,11 @@ private const val SHARE_STOP_TIMEOUT_MS = 5_000L
  * Replaces the catch + stateIn(viewModelScope, WhileSubscribed,
  * Loading) tail that every cache-first ViewModel writes today.
  */
-fun <T> Flow<UiState<T>>.asCacheFirstStateFlow(
-    scope: CoroutineScope,
-): StateFlow<UiState<T>> = this
-    .catch { e -> emit(UiState.Error(ErrorCopy.fromThrowable(e))) }
-    .stateIn(
-        scope = scope,
-        started = SharingStarted.WhileSubscribed(SHARE_STOP_TIMEOUT_MS),
-        initialValue = UiState.Loading,
-    )
+fun <T> Flow<UiState<T>>.asCacheFirstStateFlow(scope: CoroutineScope): StateFlow<UiState<T>> =
+    this
+        .catch { e -> emit(UiState.Error(ErrorCopy.fromThrowable(e))) }
+        .stateIn(
+            scope = scope,
+            started = SharingStarted.WhileSubscribed(SHARE_STOP_TIMEOUT_MS),
+            initialValue = UiState.Loading,
+        )

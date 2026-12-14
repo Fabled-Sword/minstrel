@@ -71,7 +71,7 @@ func TestFlag_HappyPath(t *testing.T) {
 	alice := seedUser(t, pool, "alice", "pw", false)
 	track := seedQuarantineTrack(t, h, "happy")
 
-	body := fmt.Sprintf(`{"track_id":%q,"reason":"bad_rip","notes":"crackly"}`, uuidToString(track.ID))
+	body := fmt.Sprintf(`{"track_id":%q,"reason":"bad_rip","notes":"crackly"}`, track.ID.String())
 	w := doFlag(h, alice, body)
 
 	if w.Code != http.StatusCreated {
@@ -87,8 +87,8 @@ func TestFlag_HappyPath(t *testing.T) {
 	if got.Notes == nil || *got.Notes != "crackly" {
 		t.Errorf("notes = %v, want 'crackly'", got.Notes)
 	}
-	if got.TrackID != uuidToString(track.ID) {
-		t.Errorf("track_id = %q, want %q", got.TrackID, uuidToString(track.ID))
+	if got.TrackID != track.ID.String() {
+		t.Errorf("track_id = %q, want %q", got.TrackID, track.ID.String())
 	}
 
 	// Verify it shows up in ListMine.
@@ -103,8 +103,8 @@ func TestFlag_HappyPath(t *testing.T) {
 	if len(rows) != 1 {
 		t.Fatalf("mine len = %d, want 1", len(rows))
 	}
-	if rows[0].TrackID != uuidToString(track.ID) {
-		t.Errorf("mine track_id = %q, want %q", rows[0].TrackID, uuidToString(track.ID))
+	if rows[0].TrackID != track.ID.String() {
+		t.Errorf("mine track_id = %q, want %q", rows[0].TrackID, track.ID.String())
 	}
 	if rows[0].TrackTitle != track.Title {
 		t.Errorf("mine track_title = %q, want %q", rows[0].TrackTitle, track.Title)
@@ -119,7 +119,7 @@ func TestFlag_BadReason(t *testing.T) {
 	alice := seedUser(t, pool, "alice", "pw", false)
 	track := seedQuarantineTrack(t, h, "badreason")
 
-	body := fmt.Sprintf(`{"track_id":%q,"reason":"garbage"}`, uuidToString(track.ID))
+	body := fmt.Sprintf(`{"track_id":%q,"reason":"garbage"}`, track.ID.String())
 	w := doFlag(h, alice, body)
 
 	if w.Code != http.StatusBadRequest {
@@ -173,12 +173,12 @@ func TestUnflag_HappyPath(t *testing.T) {
 	alice := seedUser(t, pool, "alice", "pw", false)
 	track := seedQuarantineTrack(t, h, "unflag")
 
-	body := fmt.Sprintf(`{"track_id":%q,"reason":"bad_rip"}`, uuidToString(track.ID))
+	body := fmt.Sprintf(`{"track_id":%q,"reason":"bad_rip"}`, track.ID.String())
 	if w := doFlag(h, alice, body); w.Code != http.StatusCreated {
 		t.Fatalf("flag failed: %d, body = %s", w.Code, w.Body.String())
 	}
 
-	w := doUnflag(h, alice, uuidToString(track.ID))
+	w := doUnflag(h, alice, track.ID.String())
 	if w.Code != http.StatusNoContent {
 		t.Fatalf("unflag status = %d, want 204; body = %s", w.Code, w.Body.String())
 	}
@@ -201,7 +201,7 @@ func TestUnflag_NotFound(t *testing.T) {
 	alice := seedUser(t, pool, "alice", "pw", false)
 	track := seedQuarantineTrack(t, h, "unflagnf")
 
-	w := doUnflag(h, alice, uuidToString(track.ID))
+	w := doUnflag(h, alice, track.ID.String())
 	if w.Code != http.StatusNotFound {
 		t.Fatalf("status = %d, want 404; body = %s", w.Code, w.Body.String())
 	}
@@ -232,14 +232,14 @@ func TestListMine_OK(t *testing.T) {
 	t3 := seedQuarantineTrack(t, h, "lm-3")
 
 	for _, body := range []string{
-		fmt.Sprintf(`{"track_id":%q,"reason":"bad_rip"}`, uuidToString(t1.ID)),
-		fmt.Sprintf(`{"track_id":%q,"reason":"wrong_tags"}`, uuidToString(t2.ID)),
+		fmt.Sprintf(`{"track_id":%q,"reason":"bad_rip"}`, t1.ID.String()),
+		fmt.Sprintf(`{"track_id":%q,"reason":"wrong_tags"}`, t2.ID.String()),
 	} {
 		if w := doFlag(h, alice, body); w.Code != http.StatusCreated {
 			t.Fatalf("alice flag: %d, body = %s", w.Code, w.Body.String())
 		}
 	}
-	bobBody := fmt.Sprintf(`{"track_id":%q,"reason":"duplicate"}`, uuidToString(t3.ID))
+	bobBody := fmt.Sprintf(`{"track_id":%q,"reason":"duplicate"}`, t3.ID.String())
 	if w := doFlag(h, bob, bobBody); w.Code != http.StatusCreated {
 		t.Fatalf("bob flag: %d, body = %s", w.Code, w.Body.String())
 	}
@@ -256,7 +256,7 @@ func TestListMine_OK(t *testing.T) {
 		t.Fatalf("len = %d, want 2 (alice's only)", len(rows))
 	}
 	for _, r := range rows {
-		if r.TrackID == uuidToString(t3.ID) {
+		if r.TrackID == t3.ID.String() {
 			t.Errorf("alice can see bob's flag")
 		}
 	}

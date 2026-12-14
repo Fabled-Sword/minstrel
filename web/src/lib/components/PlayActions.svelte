@@ -4,7 +4,7 @@
   // the accent, a deliberate exception to the house rule against accent on
   // action buttons.
   import type { Snippet } from 'svelte';
-  import { Play, Shuffle } from 'lucide-svelte';
+  import { Play, Shuffle } from '@lucide/svelte';
 
   let {
     name,

@@ -26,14 +26,18 @@ val LocalCachedTrackIds = staticCompositionLocalOf { emptySet<String>() }
  * queries.
  */
 @Composable
-fun CachedDot(trackId: String, modifier: Modifier = Modifier) {
+fun CachedDot(
+    trackId: String,
+    modifier: Modifier = Modifier,
+) {
     if (trackId !in LocalCachedTrackIds.current) return
     Icon(
         imageVector = Lucide.CircleCheckBig,
         contentDescription = "Downloaded",
         tint = LocalFabledSwordTheme.current.accent,
-        modifier = modifier
-            .padding(start = 4.dp)
-            .size(14.dp),
+        modifier =
+            modifier
+                .padding(start = 4.dp)
+                .size(14.dp),
     )
 }

@@ -4,6 +4,7 @@ import com.fabledsword.minstrel.api.endpoints.SearchApi
 import com.fabledsword.minstrel.cache.db.dao.CachedAlbumDao
 import com.fabledsword.minstrel.cache.db.dao.CachedArtistDao
 import com.fabledsword.minstrel.cache.db.dao.CachedTrackDao
+import com.fabledsword.minstrel.cache.db.likeLiteral
 import com.fabledsword.minstrel.connectivity.NetworkStatusController
 import com.fabledsword.minstrel.connectivity.ServerHealth
 import com.fabledsword.minstrel.library.data.toDomain
@@ -25,37 +26,43 @@ private const val LOCAL_SEARCH_LIMIT = 20
  * results" hint instead of pretending the server answered.
  */
 @Singleton
-class SearchRepository @Inject constructor(
-    retrofit: Retrofit,
-    private val serverHealth: NetworkStatusController,
-    private val trackDao: CachedTrackDao,
-    private val albumDao: CachedAlbumDao,
-    private val artistDao: CachedArtistDao,
-) {
-    private val api: SearchApi = retrofit.create()
+class SearchRepository
+    @Inject
+    constructor(
+        retrofit: Retrofit,
+        private val serverHealth: NetworkStatusController,
+        private val trackDao: CachedTrackDao,
+        private val albumDao: CachedAlbumDao,
+        private val artistDao: CachedArtistDao,
+    ) {
+        private val api: SearchApi = retrofit.create()
 
-    suspend fun search(query: String): SearchOutcome = when (serverHealth.state.value) {
-        ServerHealth.Healthy, ServerHealth.Unstable ->
-            SearchOutcome(remoteSearch(query), localOnly = false)
-        ServerHealth.Offline, ServerHealth.ServerDown ->
-            SearchOutcome(localSearch(query), localOnly = true)
+        suspend fun search(query: String): SearchOutcome =
+            when (serverHealth.state.value) {
+                ServerHealth.Healthy, ServerHealth.Unstable ->
+                    SearchOutcome(remoteSearch(query), localOnly = false)
+                ServerHealth.Offline, ServerHealth.ServerDown ->
+                    SearchOutcome(localSearch(query), localOnly = true)
+            }
+
+        private suspend fun remoteSearch(query: String): SearchResponseRef {
+            val wire = api.search(query)
+            return SearchResponseRef(
+                artists = wire.artists.items.map { it.toDomain() },
+                albums = wire.albums.items.map { it.toDomain() },
+                tracks = wire.tracks.items.map { it.toDomain() },
+            )
+        }
+
+        private suspend fun localSearch(query: String): SearchResponseRef {
+            val pattern = likeLiteral(query)
+            return SearchResponseRef(
+                artists = artistDao.searchByName(pattern, LOCAL_SEARCH_LIMIT).map { it.toDomain() },
+                albums = albumDao.searchByTitle(pattern, LOCAL_SEARCH_LIMIT).map { it.toDomain() },
+                tracks = trackDao.searchByTitle(pattern, LOCAL_SEARCH_LIMIT).map { it.toDomain() },
+            )
+        }
     }
-
-    private suspend fun remoteSearch(query: String): SearchResponseRef {
-        val wire = api.search(query)
-        return SearchResponseRef(
-            artists = wire.artists.items.map { it.toDomain() },
-            albums = wire.albums.items.map { it.toDomain() },
-            tracks = wire.tracks.items.map { it.toDomain() },
-        )
-    }
-
-    private suspend fun localSearch(query: String): SearchResponseRef = SearchResponseRef(
-        artists = artistDao.searchByName(query, LOCAL_SEARCH_LIMIT).map { it.toDomain() },
-        albums = albumDao.searchByTitle(query, LOCAL_SEARCH_LIMIT).map { it.toDomain() },
-        tracks = trackDao.searchByTitle(query, LOCAL_SEARCH_LIMIT).map { it.toDomain() },
-    )
-}
 
 /**
  * Wraps the search response with the signal of whether the result came

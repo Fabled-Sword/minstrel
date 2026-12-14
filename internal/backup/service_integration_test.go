@@ -25,7 +25,7 @@ import (
 func newService(t *testing.T) (*backup.Service, *pgxpool.Pool) {
 	t.Helper()
 	pool := dbtest.Pool(t)
-	svc := backup.NewService(pool, slog.New(slog.NewTextHandler(io.Discard, nil)), "test-build")
+	svc := backup.NewService(pool, slog.New(slog.DiscardHandler), "test-build")
 	t.Cleanup(svc.Close)
 	return svc, pool
 }

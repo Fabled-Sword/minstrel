@@ -54,7 +54,10 @@ internal object SealedBox {
     // under the same key will not open as a session cookie.
     private val AAD = "minstrel-session-cookie-v1".toByteArray(Charsets.UTF_8)
 
-    fun seal(key: SecretKey, plaintext: String): String {
+    fun seal(
+        key: SecretKey,
+        plaintext: String,
+    ): String {
         val cipher = Cipher.getInstance(TRANSFORMATION)
         // No IV passed: the provider generates a fresh random one. Keystore
         // keys refuse a caller-chosen IV for encryption by default.
@@ -64,7 +67,10 @@ internal object SealedBox {
         return Base64.getEncoder().encodeToString(sealed)
     }
 
-    fun open(key: SecretKey, sealed: String): String {
+    fun open(
+        key: SecretKey,
+        sealed: String,
+    ): String {
         val bytes = Base64.getDecoder().decode(sealed)
         require(bytes.size > IV_BYTES) { "sealed value too short" }
         val cipher = Cipher.getInstance(TRANSFORMATION)
@@ -85,58 +91,60 @@ internal object SealedBox {
  * credential that no longer verifies.
  */
 @Singleton
-class KeystoreSessionVault @Inject constructor(
-    @ApplicationContext context: Context,
-) : SessionVault {
-    private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+class KeystoreSessionVault
+    @Inject
+    constructor(
+        @ApplicationContext context: Context,
+    ) : SessionVault {
+        private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    override fun read(): String? {
-        val sealed = prefs.getString(KEY_COOKIE, null) ?: return null
-        return runCatching { SealedBox.open(key(), sealed) }
-            .onFailure {
-                Timber.w(it, "session vault: stored cookie would not decrypt; discarding it")
-                prefs.edit().remove(KEY_COOKIE).commit()
-            }
-            .getOrNull()
-    }
-
-    override fun write(value: String?): Boolean = runCatching {
-        val editor = prefs.edit()
-        if (value == null) {
-            editor.remove(KEY_COOKIE)
-        } else {
-            editor.putString(KEY_COOKIE, SealedBox.seal(key(), value))
+        override fun read(): String? {
+            val sealed = prefs.getString(KEY_COOKIE, null) ?: return null
+            return runCatching { SealedBox.open(key(), sealed) }
+                .onFailure {
+                    Timber.w(it, "session vault: stored cookie would not decrypt; discarding it")
+                    prefs.edit().remove(KEY_COOKIE).commit()
+                }.getOrNull()
         }
-        editor.commit()
-    }.onFailure {
-        Timber.w(it, "session vault: Keystore unavailable; cookie not stored in the vault")
-    }.getOrDefault(false)
 
-    private fun key(): SecretKey {
-        val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
-        (keyStore.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
-        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
-        generator.init(
-            KeyGenParameterSpec.Builder(
-                KEY_ALIAS,
-                KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
+        override fun write(value: String?): Boolean =
+            runCatching {
+                val editor = prefs.edit()
+                if (value == null) {
+                    editor.remove(KEY_COOKIE)
+                } else {
+                    editor.putString(KEY_COOKIE, SealedBox.seal(key(), value))
+                }
+                editor.commit()
+            }.onFailure {
+                Timber.w(it, "session vault: Keystore unavailable; cookie not stored in the vault")
+            }.getOrDefault(false)
+
+        private fun key(): SecretKey {
+            val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+            (keyStore.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
+            val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
+            generator.init(
+                KeyGenParameterSpec
+                    .Builder(
+                        KEY_ALIAS,
+                        KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
+                    ).setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                    .setKeySize(KEY_BITS)
+                    .build(),
             )
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                .setKeySize(KEY_BITS)
-                .build(),
-        )
-        return generator.generateKey()
-    }
+            return generator.generateKey()
+        }
 
-    private companion object {
-        const val ANDROID_KEYSTORE = "AndroidKeyStore"
-        const val KEY_ALIAS = "minstrel_session_cookie"
-        const val KEY_BITS = 256
-        const val PREFS_NAME = "session_vault"
-        const val KEY_COOKIE = "sealed_cookie"
+        private companion object {
+            const val ANDROID_KEYSTORE = "AndroidKeyStore"
+            const val KEY_ALIAS = "minstrel_session_cookie"
+            const val KEY_BITS = 256
+            const val PREFS_NAME = "session_vault"
+            const val KEY_COOKIE = "sealed_cookie"
+        }
     }
-}
 
 @Module
 @InstallIn(SingletonComponent::class)

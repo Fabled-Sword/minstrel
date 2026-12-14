@@ -18,23 +18,23 @@ import javax.inject.Inject
  * other people's public lists are left out: neither can take a song.
  */
 @HiltViewModel
-class AddToPlaylistViewModel @Inject constructor(
-    repository: PlaylistsRepository,
-) : ViewModel() {
-
-    val uiState: StateFlow<UiState<List<PlaylistRef>>> = repository
-        .observeOwnPlaylists()
-        .map { list ->
-            if (list.isEmpty()) UiState.Empty else UiState.Success(list)
-        }
-        .onStart {
-            // Best-effort refresh so the sheet reflects newly-created
-            // playlists from another device. Cached list shows first;
-            // refresh emission updates the state once Room reflects it.
-            viewModelScope.launch {
-                runCatching { repository.refreshList() }
-            }
-            emit(UiState.Loading)
-        }
-        .asCacheFirstStateFlow(viewModelScope)
-}
+class AddToPlaylistViewModel
+    @Inject
+    constructor(
+        repository: PlaylistsRepository,
+    ) : ViewModel() {
+        val uiState: StateFlow<UiState<List<PlaylistRef>>> =
+            repository
+                .observeOwnPlaylists()
+                .map { list ->
+                    if (list.isEmpty()) UiState.Empty else UiState.Success(list)
+                }.onStart {
+                    // Best-effort refresh so the sheet reflects newly-created
+                    // playlists from another device. Cached list shows first;
+                    // refresh emission updates the state once Room reflects it.
+                    viewModelScope.launch {
+                        runCatching { repository.refreshList() }
+                    }
+                    emit(UiState.Loading)
+                }.asCacheFirstStateFlow(viewModelScope)
+    }

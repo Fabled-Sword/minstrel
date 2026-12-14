@@ -11,6 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
@@ -23,7 +24,6 @@ import com.fabledsword.minstrel.nav.LocalDetailSeedCache
 import com.fabledsword.minstrel.shared.widgets.CoverFallbackIcon
 import com.fabledsword.minstrel.shared.widgets.CoverTile
 import com.fabledsword.minstrel.shared.widgets.PlayCircleButton
-import androidx.compose.ui.Alignment
 
 /**
  * One album tile (~176dp wide, 144dp square cover). Tap fires
@@ -49,12 +49,13 @@ fun AlbumCard(
 ) {
     val seedCache = LocalDetailSeedCache.current
     Surface(
-        modifier = modifier
-            .width(artSize + 32.dp)
-            .clickable {
-                seedCache.stashAlbum(album)
-                onClick()
-            },
+        modifier =
+            modifier
+                .width(artSize + 32.dp)
+                .clickable {
+                    seedCache.stashAlbum(album)
+                    onClick()
+                },
         color = Color.Transparent,
     ) {
         Column(modifier = Modifier.padding(horizontal = 8.dp)) {
@@ -68,9 +69,10 @@ fun AlbumCard(
                     if (onPlay != null) {
                         PlayCircleButton(
                             onPlay = onPlay,
-                            modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .padding(6.dp),
+                            modifier =
+                                Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .padding(6.dp),
                         )
                     }
                 },

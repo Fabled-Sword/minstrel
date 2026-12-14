@@ -17,8 +17,7 @@
   // uptime and recent errors. A library folder unreadable or nearly full also
   // counts in the verdict.
 
-  const summaryStore = createAdminSummaryQuery();
-  const summaryQ = $derived($summaryStore);
+  const summaryQ = createAdminSummaryQuery();
   const summary = $derived(summaryQ.data);
 
   const waiting = $derived(QUEUES.filter((d) => countOf(summary, d.key) > 0));
@@ -26,11 +25,10 @@
 
   // A failed library scan needs you as much as a queue does. The scan
   // itself, and the jobs after it, are on Admin › Library.
-  const scanStore = createScanStatusQuery();
-  const scan = $derived($scanStore.data);
+  const scanQ = createScanStatusQuery();
+  const scan = $derived(scanQ.data);
 
-  const statusStore = createAdminStatusQuery();
-  const statusQ = $derived($statusStore);
+  const statusQ = createAdminStatusQuery();
   const status = $derived(statusQ.data);
 
   // A folder under this share of free space counts as nearly full.

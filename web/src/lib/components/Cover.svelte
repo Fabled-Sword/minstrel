@@ -1,6 +1,6 @@
 <script lang="ts">
   import { FALLBACK_COVER } from '#lib/media/covers.js';
-  import { Disc3, Music2 } from 'lucide-svelte';
+  import { Disc3, Music2 } from '@lucide/svelte';
 
   // Shared cover-artwork renderer. The web counterpart of Android's
   // CoverTile/ServerImage: one place that owns the loading placeholder and

@@ -37,18 +37,9 @@ func Open(ctx context.Context, dsn string) (*pgxpool.Pool, error) {
 // to call concurrently with application traffic only if the database is idle;
 // in practice this runs once at startup before the HTTP server binds.
 func Migrate(dsn string, logger *slog.Logger) error {
-	if dsn == "" {
-		return errors.New("db: database URL is empty")
-	}
-
-	src, err := iofs.New(migrationsFS, "migrations")
+	m, err := newMigrator(dsn)
 	if err != nil {
-		return fmt.Errorf("db: iofs source: %w", err)
-	}
-
-	m, err := migrate.NewWithSourceInstance("iofs", src, "pgx5://"+trimScheme(dsn))
-	if err != nil {
-		return fmt.Errorf("db: migrate init: %w", err)
+		return err
 	}
 	defer func() {
 		if srcErr, dbErr := m.Close(); srcErr != nil || dbErr != nil {
@@ -65,6 +56,22 @@ func Migrate(dsn string, logger *slog.Logger) error {
 	}
 	logger.Info("migrations applied", "version", version, "dirty", dirty)
 	return nil
+}
+
+// newMigrator opens the embedded migrations against dsn. The caller closes it.
+func newMigrator(dsn string) (*migrate.Migrate, error) {
+	if dsn == "" {
+		return nil, errors.New("db: database URL is empty")
+	}
+	src, err := iofs.New(migrationsFS, "migrations")
+	if err != nil {
+		return nil, fmt.Errorf("db: iofs source: %w", err)
+	}
+	m, err := migrate.NewWithSourceInstance("iofs", src, "pgx5://"+trimScheme(dsn))
+	if err != nil {
+		return nil, fmt.Errorf("db: migrate init: %w", err)
+	}
+	return m, nil
 }
 
 // trimScheme rewrites a postgres://... or postgresql://... DSN to the bare

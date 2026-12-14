@@ -5,8 +5,7 @@
   import AlphaLibrary from '#lib/components/AlphaLibrary.svelte';
   import type { ArtistRef } from '#lib/api/types.js';
 
-  const queryStore = createArtistsQuery('alpha');
-  const query = $derived($queryStore);
+  const query = createArtistsQuery(() => 'alpha');
 </script>
 
 <svelte:head><title>{pageTitle('Library · Artists')}</title></svelte:head>

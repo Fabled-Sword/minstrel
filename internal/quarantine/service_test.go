@@ -14,18 +14,6 @@ import (
 	"github.com/Fabled-Sword/minstrel/internal/dbtest"
 )
 
-func seedUser(t *testing.T, pool *pgxpool.Pool, name string) dbq.User {
-	t.Helper()
-	u, err := dbq.New(pool).CreateUser(context.Background(), dbq.CreateUserParams{
-		Username: dbtest.TestUserPrefix + name, PasswordHash: "x",
-		ApiTokenHash: name + "-token", IsAdmin: false,
-	})
-	if err != nil {
-		t.Fatalf("seed user %s: %v", name, err)
-	}
-	return u
-}
-
 func seedTrack(t *testing.T, pool *pgxpool.Pool, title, mbid string) (dbq.Track, dbq.Album, dbq.Artist) {
 	t.Helper()
 	q := dbq.New(pool)
@@ -56,7 +44,7 @@ func seedTrack(t *testing.T, pool *pgxpool.Pool, title, mbid string) (dbq.Track,
 
 func TestFlag_HappyPath(t *testing.T) {
 	pool := dbtest.Pool(t)
-	user := seedUser(t, pool, "alice")
+	user := dbtest.SeedUser(t, pool, "alice")
 	track, _, _ := seedTrack(t, pool, "Bad Track", "abc")
 
 	svc := NewService(pool, "")
@@ -74,7 +62,7 @@ func TestFlag_HappyPath(t *testing.T) {
 
 func TestFlag_UpsertOnSecondFlag(t *testing.T) {
 	pool := dbtest.Pool(t)
-	user := seedUser(t, pool, "alice")
+	user := dbtest.SeedUser(t, pool, "alice")
 	track, _, _ := seedTrack(t, pool, "T", "x")
 
 	svc := NewService(pool, "")
@@ -95,7 +83,7 @@ func TestFlag_UpsertOnSecondFlag(t *testing.T) {
 
 func TestUnflag_DeletesRow(t *testing.T) {
 	pool := dbtest.Pool(t)
-	user := seedUser(t, pool, "alice")
+	user := dbtest.SeedUser(t, pool, "alice")
 	track, _, _ := seedTrack(t, pool, "T", "x")
 
 	svc := NewService(pool, "")
@@ -112,7 +100,7 @@ func TestUnflag_DeletesRow(t *testing.T) {
 
 func TestListMine_OrderedNewestFirst(t *testing.T) {
 	pool := dbtest.Pool(t)
-	user := seedUser(t, pool, "alice")
+	user := dbtest.SeedUser(t, pool, "alice")
 	t1, _, _ := seedTrack(t, pool, "T1", "x")
 	t2, _, _ := seedTrack(t, pool, "T2", "y")
 
@@ -139,9 +127,9 @@ func TestListMine_OrderedNewestFirst(t *testing.T) {
 
 func TestListAdminQueue_AggregatesByTrackWithReasonCounts(t *testing.T) {
 	pool := dbtest.Pool(t)
-	alice := seedUser(t, pool, "alice")
-	bob := seedUser(t, pool, "bob")
-	carol := seedUser(t, pool, "carol")
+	alice := dbtest.SeedUser(t, pool, "alice")
+	bob := dbtest.SeedUser(t, pool, "bob")
+	carol := dbtest.SeedUser(t, pool, "carol")
 	track, _, _ := seedTrack(t, pool, "Hot Mess", "abc")
 
 	svc := NewService(pool, "")
@@ -176,8 +164,8 @@ func TestListAdminQueue_AggregatesByTrackWithReasonCounts(t *testing.T) {
 
 func TestResolve_ClearsRowsAndWritesAudit(t *testing.T) {
 	pool := dbtest.Pool(t)
-	alice := seedUser(t, pool, "alice")
-	bob := seedUser(t, pool, "bob")
+	alice := dbtest.SeedUser(t, pool, "alice")
+	bob := dbtest.SeedUser(t, pool, "bob")
 	track, _, _ := seedTrack(t, pool, "T", "x")
 
 	svc := NewService(pool, "")
@@ -206,7 +194,7 @@ func TestResolve_ClearsRowsAndWritesAudit(t *testing.T) {
 
 func TestResolve_NoExistingRowsStillWritesAudit(t *testing.T) {
 	pool := dbtest.Pool(t)
-	user := seedUser(t, pool, "alice")
+	user := dbtest.SeedUser(t, pool, "alice")
 	track, _, _ := seedTrack(t, pool, "T", "x")
 
 	svc := NewService(pool, "")
@@ -225,7 +213,7 @@ func TestResolve_NoExistingRowsStillWritesAudit(t *testing.T) {
 
 func TestDeleteFile_RemovesFileAndAuditsAffected(t *testing.T) {
 	pool := dbtest.Pool(t)
-	user := seedUser(t, pool, "alice")
+	user := dbtest.SeedUser(t, pool, "alice")
 	q := dbq.New(pool)
 
 	dir := t.TempDir()
@@ -270,8 +258,8 @@ func TestDeleteFile_RemovesFileAndAuditsAffected(t *testing.T) {
 func TestRemoveFile_KeepsTheTrackAndSettlesItsReports(t *testing.T) {
 	pool := dbtest.Pool(t)
 	ctx := context.Background()
-	alice := seedUser(t, pool, "alice")
-	admin := seedUser(t, pool, "admin")
+	alice := dbtest.SeedUser(t, pool, "alice")
+	admin := dbtest.SeedUser(t, pool, "admin")
 	q := dbq.New(pool)
 
 	path := filepath.Join(t.TempDir(), "track.mp3")
@@ -341,7 +329,7 @@ func TestRemoveFile_KeepsTheTrackAndSettlesItsReports(t *testing.T) {
 func TestService_Refusals(t *testing.T) {
 	pool := dbtest.Pool(t)
 	ctx := context.Background()
-	user := seedUser(t, pool, "alice")
+	user := dbtest.SeedUser(t, pool, "alice")
 	track, _, _ := seedTrack(t, pool, "T", "x")
 	svc := NewService(pool, "")
 	missing := pgtype.UUID{Bytes: [16]byte{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16}, Valid: true}

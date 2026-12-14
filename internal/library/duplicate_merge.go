@@ -159,7 +159,7 @@ func MergeDuplicateGroup(
 		for _, artistID := range res.DeletedArtistIDs {
 			if err := coverart.CleanupArtistArt(dataDir, artistID); err != nil {
 				logger.Warn("duplicate merge: artist-art cleanup failed",
-					"artist_id", syncpkg.FormatUUID(artistID), "err", err)
+					"artist_id", artistID.String(), "err", err)
 			}
 		}
 	}
@@ -187,7 +187,7 @@ func foldTrackInto(
 	ctx context.Context, tq *dbq.Queries, survivorID, loserID pgtype.UUID, changes *mergeChanges,
 ) (foldResult, error) {
 	var f foldResult
-	loserKey := syncpkg.FormatUUID(loserID)
+	loserKey := loserID.String()
 
 	n, err := tq.MergeRepointPlayEvents(ctx, dbq.MergeRepointPlayEventsParams{SurvivorID: survivorID, LoserID: loserID})
 	if err != nil {
@@ -217,7 +217,7 @@ func foldTrackInto(
 		return f, fmt.Errorf("move likes: %w", err)
 	}
 	for _, u := range users {
-		f.Likers = append(f.Likers, syncpkg.FormatUUID(u))
+		f.Likers = append(f.Likers, u.String())
 	}
 
 	if _, err := tq.MergeCopyTrackTags(ctx, dbq.MergeCopyTrackTagsParams{SurvivorID: survivorID, LoserID: loserID}); err != nil {
@@ -256,12 +256,12 @@ func splitSurvivor(
 ) (dbq.ListDuplicateGroupMergeMembersRow, []dbq.ListDuplicateGroupMergeMembersRow, error) {
 	want := ""
 	if survivorID.Valid {
-		want = syncpkg.FormatUUID(survivorID)
+		want = survivorID.String()
 	} else {
 		cands := make([]SurvivorCandidate, len(members))
 		for i, m := range members {
 			cands[i] = SurvivorCandidate{
-				TrackID: syncpkg.FormatUUID(m.ID), FileFormat: m.FileFormat, FileSize: m.FileSize, AddedAt: m.AddedAt.Time,
+				TrackID: m.ID.String(), FileFormat: m.FileFormat, FileSize: m.FileSize, AddedAt: m.AddedAt.Time,
 			}
 		}
 		want, _ = ProposeSurvivor(cands)
@@ -271,7 +271,7 @@ func splitSurvivor(
 	found := false
 	var losers []dbq.ListDuplicateGroupMergeMembersRow
 	for _, m := range members {
-		if syncpkg.FormatUUID(m.ID) == want {
+		if m.ID.String() == want {
 			survivor, found = m, true
 			continue
 		}

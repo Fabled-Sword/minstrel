@@ -120,9 +120,9 @@ func TestHistory_FilteringAndPagination(t *testing.T) {
 		// Newest first: t4, t3, t2, t1.
 		want := []pgtype.UUID{t4.ID, t3.ID, t2.ID, t1.ID}
 		for i, e := range resp.Events {
-			if e.Track.ID != uuidToString(want[i]) {
+			if e.Track.ID != want[i].String() {
 				t.Errorf("event[%d].track.id: got %s, want %s",
-					i, e.Track.ID, uuidToString(want[i]))
+					i, e.Track.ID, want[i].String())
 			}
 		}
 		if resp.HasMore {
@@ -140,10 +140,10 @@ func TestHistory_FilteringAndPagination(t *testing.T) {
 		if len(resp.Events) != 2 {
 			t.Fatalf("len: got %d, want 2", len(resp.Events))
 		}
-		if resp.Events[0].Track.ID != uuidToString(t2.ID) || resp.Events[1].Track.ID != uuidToString(t1.ID) {
+		if resp.Events[0].Track.ID != t2.ID.String() || resp.Events[1].Track.ID != t1.ID.String() {
 			t.Errorf("page-2 ids: got %s,%s; want %s,%s",
 				resp.Events[0].Track.ID, resp.Events[1].Track.ID,
-				uuidToString(t2.ID), uuidToString(t1.ID))
+				t2.ID.String(), t1.ID.String())
 		}
 	})
 
@@ -163,9 +163,9 @@ func TestHistory_FilteringAndPagination(t *testing.T) {
 		if len(resp.Events) != 1 {
 			t.Fatalf("len: got %d, want 1", len(resp.Events))
 		}
-		if resp.Events[0].Track.ID != uuidToString(tB.ID) {
+		if resp.Events[0].Track.ID != tB.ID.String() {
 			t.Errorf("user B's event: got track %s, want %s",
-				resp.Events[0].Track.ID, uuidToString(tB.ID))
+				resp.Events[0].Track.ID, tB.ID.String())
 		}
 	})
 

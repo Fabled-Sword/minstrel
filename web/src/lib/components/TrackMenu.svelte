@@ -10,7 +10,7 @@
     User,
     EyeOff,
     Eye
-  } from 'lucide-svelte';
+  } from '@lucide/svelte';
   import { goto } from '$app/navigation';
   import { useQueryClient } from '@tanstack/svelte-query';
   import FlagPopover from './FlagPopover.svelte';
@@ -45,16 +45,16 @@
 
   const queryClient = useQueryClient();
 
-  const likedQ = $derived(createLikedIdsQuery());
+  const likedQ = createLikedIdsQuery();
   const liked = $derived.by(() => {
-    const data = $likedQ?.data;
+    const data = likedQ.data;
     if (!data) return false;
     return data.track_ids.includes(track.id);
   });
 
-  const hiddenQ = $derived(createMyQuarantineQuery());
+  const hiddenQ = createMyQuarantineQuery();
   const hidden = $derived.by(() => {
-    const rows = $hiddenQ?.data;
+    const rows = hiddenQ.data;
     if (!rows) return false;
     return rows.some((r) => r.track_id === track.id);
   });

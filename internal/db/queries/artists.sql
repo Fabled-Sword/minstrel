@@ -26,9 +26,9 @@ SELECT * FROM artists ORDER BY sort_name;
 
 -- name: SearchArtists :many
 SELECT * FROM artists
-WHERE name ILIKE '%' || $1 || '%'
+WHERE name ILIKE '%' || like_literal(sqlc.arg(query)) || '%'
 ORDER BY sort_name, id
-LIMIT $2 OFFSET $3;
+LIMIT sqlc.arg(row_limit) OFFSET sqlc.arg(row_offset);
 
 -- name: ListArtistsNewest :many
 -- Secondary id tiebreaker keeps pagination stable when created_at ties.
@@ -38,7 +38,7 @@ SELECT * FROM artists ORDER BY created_at DESC, id DESC LIMIT $1 OFFSET $2;
 SELECT COUNT(*) FROM artists;
 
 -- name: CountArtistsMatching :one
-SELECT COUNT(*) FROM artists WHERE name ILIKE '%' || $1::text || '%';
+SELECT COUNT(*) FROM artists WHERE name ILIKE '%' || like_literal($1::text) || '%';
 
 -- name: ListTrackArtistsForAlbum :many
 -- The artists credited on an album's tracks. They differ from the album's own

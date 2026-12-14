@@ -9,7 +9,10 @@ private const val SECONDS_PER_MINUTE = 60
  * "--:--" for unknown track durations, "0:00" (default) for playback
  * position/duration. The single mm:ss formatter for the client.
  */
-fun formatDuration(seconds: Int, zero: String = "0:00"): String =
+fun formatDuration(
+    seconds: Int,
+    zero: String = "0:00",
+): String =
     if (seconds <= 0) {
         zero
     } else {

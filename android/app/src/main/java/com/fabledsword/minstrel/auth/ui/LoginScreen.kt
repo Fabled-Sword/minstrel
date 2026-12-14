@@ -71,9 +71,10 @@ private fun LoginForm(
     onChangeServerUrl: () -> Unit,
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -89,10 +90,11 @@ private fun LoginForm(
             label = { Text("Username") },
             singleLine = true,
             enabled = !state.isSubmitting,
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Email,
-                imeAction = ImeAction.Next,
-            ),
+            keyboardOptions =
+                KeyboardOptions(
+                    keyboardType = KeyboardType.Email,
+                    imeAction = ImeAction.Next,
+                ),
         )
         OutlinedTextField(
             value = state.password,
@@ -102,10 +104,11 @@ private fun LoginForm(
             singleLine = true,
             enabled = !state.isSubmitting,
             visualTransformation = PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Password,
-                imeAction = ImeAction.Done,
-            ),
+            keyboardOptions =
+                KeyboardOptions(
+                    keyboardType = KeyboardType.Password,
+                    imeAction = ImeAction.Done,
+                ),
             keyboardActions = KeyboardActions(onDone = { onSubmit() }),
         )
         if (state.errorMessage != null) {
@@ -126,12 +129,16 @@ private fun LoginForm(
 }
 
 @Composable
-private fun SubmitButton(state: LoginFormState, onSubmit: () -> Unit) {
+private fun SubmitButton(
+    state: LoginFormState,
+    onSubmit: () -> Unit,
+) {
     Button(
         onClick = onSubmit,
-        enabled = !state.isSubmitting &&
-            state.username.isNotBlank() &&
-            state.password.isNotBlank(),
+        enabled =
+            !state.isSubmitting &&
+                state.username.isNotBlank() &&
+                state.password.isNotBlank(),
         modifier = Modifier.fillMaxWidth(),
     ) {
         if (state.isSubmitting) {

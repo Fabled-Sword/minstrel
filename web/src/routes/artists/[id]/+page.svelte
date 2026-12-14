@@ -25,16 +25,13 @@
   import type { ArtistRef, TrackRef } from '#lib/api/types.js';
 
   const id = $derived(page.params.id ?? '');
-  const queryStore = $derived(createArtistQuery(id));
-  const query = $derived($queryStore);
+  const query = createArtistQuery(() => id);
   const showSkeleton = useDelayed(() => query.isPending);
 
   // Secondary sections, lazy-loaded alongside the detail. Each hides itself
   // when empty (no similarity matches yet / user hasn't played this artist).
-  const similarStore = $derived(createSimilarArtistsQuery(id));
-  const similarQuery = $derived($similarStore);
-  const topTracksStore = $derived(createArtistTopTracksQuery(id));
-  const topTracksQuery = $derived($topTracksStore);
+  const similarQuery = createSimilarArtistsQuery(() => id);
+  const topTracksQuery = createArtistTopTracksQuery(() => id);
 
   const notFound = $derived(
     query.isError && (query.error as unknown as ApiError | undefined)?.code === 'not_found'

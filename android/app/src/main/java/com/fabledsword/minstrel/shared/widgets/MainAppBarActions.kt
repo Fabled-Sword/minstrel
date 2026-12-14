@@ -18,16 +18,16 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import com.composables.icons.lucide.Bell
+import com.composables.icons.lucide.EllipsisVertical
 import com.composables.icons.lucide.House
 import com.composables.icons.lucide.LibraryBig
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.EllipsisVertical
-import com.composables.icons.lucide.Search as SearchIcon
 import com.fabledsword.minstrel.nav.Admin
 import com.fabledsword.minstrel.nav.Home
 import com.fabledsword.minstrel.nav.Library
 import com.fabledsword.minstrel.nav.Notifications
 import com.fabledsword.minstrel.nav.Playlists
+import com.composables.icons.lucide.Search as SearchIcon
 import com.fabledsword.minstrel.nav.Search as SearchRoute
 import com.fabledsword.minstrel.nav.Settings as SettingsRoute
 
@@ -80,7 +80,10 @@ fun MainAppBarActions(
 
 /** The inbox bell with its unread badge: the count to 9, then "9+". */
 @Composable
-private fun NotificationsBell(unread: Int, onClick: () -> Unit) {
+private fun NotificationsBell(
+    unread: Int,
+    onClick: () -> Unit,
+) {
     val label = badgeLabel(unread)
     IconButton(onClick = onClick) {
         // Inverse of the bar, not error red: an unread count is news, not a
@@ -104,16 +107,20 @@ private fun NotificationsBell(unread: Int, onClick: () -> Unit) {
 }
 
 /** Badge text: nothing at zero, the count up to nine, then "9+". */
-internal fun badgeLabel(count: Int): String = when {
-    count <= 0 -> ""
-    count > MAX_BADGE -> "$MAX_BADGE+"
-    else -> count.toString()
-}
+internal fun badgeLabel(count: Int): String =
+    when {
+        count <= 0 -> ""
+        count > MAX_BADGE -> "$MAX_BADGE+"
+        else -> count.toString()
+    }
 
 private const val MAX_BADGE = 9
 
 @Composable
-private fun OverflowMenu(navController: NavHostController, isAdmin: Boolean) {
+private fun OverflowMenu(
+    navController: NavHostController,
+    isAdmin: Boolean,
+) {
     var expanded by remember { mutableStateOf(false) }
     IconButton(onClick = { expanded = true }) {
         Icon(Lucide.EllipsisVertical, contentDescription = "More")
@@ -121,16 +128,25 @@ private fun OverflowMenu(navController: NavHostController, isAdmin: Boolean) {
     DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
         DropdownMenuItem(
             text = { Text("Playlists") },
-            onClick = { expanded = false; navController.navigate(Playlists) },
+            onClick = {
+                expanded = false
+                navController.navigate(Playlists)
+            },
         )
         DropdownMenuItem(
             text = { Text("Settings") },
-            onClick = { expanded = false; navController.navigate(SettingsRoute) },
+            onClick = {
+                expanded = false
+                navController.navigate(SettingsRoute)
+            },
         )
         if (isAdmin) {
             DropdownMenuItem(
                 text = { Text("Admin") },
-                onClick = { expanded = false; navController.navigate(Admin) },
+                onClick = {
+                    expanded = false
+                    navController.navigate(Admin)
+                },
             )
         }
     }

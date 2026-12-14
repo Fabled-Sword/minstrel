@@ -2,6 +2,7 @@
   import type { Snippet } from 'svelte';
   import SettingsGroup from '#lib/components/settings/SettingsGroup.svelte';
   import SettingRow from '#lib/components/settings/SettingRow.svelte';
+  import SecretField from '#lib/components/settings/SecretField.svelte';
   import { errMessage } from '#lib/api/errors.js';
   import { pushToast } from '#lib/stores/toast.svelte.js';
 
@@ -98,6 +99,17 @@
     }
   }
 
+  // An empty key removes the saved one on the server.
+  async function onRemoveKey(p: P) {
+    try {
+      await save(p.id, { api_key: '' });
+      // A test result for the old key no longer says anything.
+      delete results[p.id];
+    } catch (e) {
+      pushToast(`Couldn't remove the key for ${p.display_name}: ${errMessage(e)}`, 'error');
+    }
+  }
+
   async function onTest(p: P) {
     testing[p.id] = true;
     try {
@@ -135,12 +147,14 @@
         {#if l}
           <div class="flex flex-wrap items-center gap-2 px-4 pb-3">
             {#if p.requires_api_key}
-              <input
-                type="password"
-                aria-label="{p.display_name} API key"
-                placeholder={p.api_key_set ? 'Key saved · leave empty to keep it' : keyPlaceholder}
+              <SecretField
+                label="{p.display_name} API key"
+                has={p.api_key_set}
+                placeholder={p.api_key_set ? undefined : keyPlaceholder}
                 bind:value={l.apiKey}
-                class="w-64 max-w-full rounded-md border border-border bg-background px-3 py-1.5 text-sm"
+                remove={() => onRemoveKey(p)}
+                disabled={saving[p.id]}
+                class="w-64"
               />
             {/if}
             <button

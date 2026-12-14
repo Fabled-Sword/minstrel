@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"io"
 	"log/slog"
 	"testing"
 
@@ -15,7 +14,7 @@ import (
 
 func newService(t *testing.T, pool *pgxpool.Pool) *Service {
 	t.Helper()
-	s, err := New(context.Background(), pool, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	s, err := New(context.Background(), pool, slog.New(slog.DiscardHandler))
 	if err != nil {
 		t.Fatalf("recsettings.New: %v", err)
 	}

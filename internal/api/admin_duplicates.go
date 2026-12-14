@@ -7,12 +7,12 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/Fabled-Sword/minstrel/internal/apierror"
 	"github.com/Fabled-Sword/minstrel/internal/audit"
+	"github.com/Fabled-Sword/minstrel/internal/db"
 	"github.com/Fabled-Sword/minstrel/internal/db/dbq"
 	"github.com/Fabled-Sword/minstrel/internal/library"
 )
@@ -235,7 +235,7 @@ func (h *handlers) handleListResolvedDuplicates(w http.ResponseWriter, r *http.R
 			details = json.RawMessage("{}")
 		}
 		items = append(items, resolvedActivityView{
-			ID: uuidToString(row.ID), Action: row.Action, CreatedAt: formatTimestamp(row.CreatedAt), Details: details,
+			ID: row.ID.String(), Action: row.Action, CreatedAt: formatTimestamp(row.CreatedAt), Details: details,
 		})
 	}
 	writeJSON(w, http.StatusOK, resolvedActivityResponse{Total: total, Limit: limit, Offset: offset, Items: items})
@@ -266,7 +266,7 @@ func foldDuplicateGroups(rows []dbq.ListPendingDuplicateGroupMembersRow) []dupli
 	groups := make([]duplicateGroupView, 0, 8)
 	var candidates [][]library.SurvivorCandidate
 	for _, row := range rows {
-		id := uuidToString(row.GroupID)
+		id := row.GroupID.String()
 		if n := len(groups); n == 0 || groups[n-1].ID != id {
 			groups = append(groups, duplicateGroupView{
 				ID:                id,
@@ -279,13 +279,13 @@ func foldDuplicateGroups(rows []dbq.ListPendingDuplicateGroupMembersRow) []dupli
 			candidates = append(candidates, nil)
 		}
 		n := len(groups) - 1
-		trackID := uuidToString(row.TrackID)
+		trackID := row.TrackID.String()
 		groups[n].Members = append(groups[n].Members, duplicateMemberView{
 			TrackID:     trackID,
 			Title:       row.Title,
-			ArtistID:    uuidToString(row.ArtistID),
+			ArtistID:    row.ArtistID.String(),
 			ArtistName:  row.ArtistName,
-			AlbumID:     uuidToString(row.AlbumID),
+			AlbumID:     row.AlbumID.String(),
 			AlbumTitle:  row.AlbumTitle,
 			FilePath:    row.FilePath,
 			FileFormat:  row.FileFormat,
@@ -338,9 +338,8 @@ func (h *handlers) handleRunDuplicateSweep(w http.ResponseWriter, _ *http.Reques
 // stop sharing likes from here on. 404 duplicate_group_not_pending when the
 // group was already resolved or is gone.
 func (h *handlers) handleDismissDuplicateGroup(w http.ResponseWriter, r *http.Request) {
-	id, ok := parseUUID(chi.URLParam(r, "id"))
+	id, ok := requireURLUUID(w, r, "id")
 	if !ok {
-		writeErr(w, apierror.BadRequest("invalid_id", "invalid id"))
 		return
 	}
 	n, err := h.dismissDuplicateGroup(r.Context(), id)
@@ -406,9 +405,8 @@ func (h *handlers) handleMergeDuplicateGroup(w http.ResponseWriter, r *http.Requ
 	if !ok {
 		return
 	}
-	groupID, ok := parseUUID(chi.URLParam(r, "id"))
+	groupID, ok := requireURLUUID(w, r, "id")
 	if !ok {
-		writeErr(w, apierror.BadRequest("invalid_id", "invalid id"))
 		return
 	}
 	var body mergeDuplicateRequest
@@ -418,7 +416,7 @@ func (h *handlers) handleMergeDuplicateGroup(w http.ResponseWriter, r *http.Requ
 	}
 	var survivorID pgtype.UUID // invalid: keep the proposal
 	if body.SurvivorTrackID != "" {
-		if survivorID, ok = parseUUID(body.SurvivorTrackID); !ok {
+		if survivorID, ok = db.ParseUUID(body.SurvivorTrackID); !ok {
 			writeErr(w, apierror.BadRequest("invalid_id", "invalid id"))
 			return
 		}
@@ -426,9 +424,7 @@ func (h *handlers) handleMergeDuplicateGroup(w http.ResponseWriter, r *http.Requ
 
 	res, err := h.tracks.MergeDuplicates(r.Context(), groupID, survivorID, admin.ID)
 	if err != nil {
-		if apiErr, ok := fileRemoveAPIError(err); ok {
-			logFileRemoveFailure(h.logger, apiErr, "group_id", uuidToString(groupID))
-			writeErr(w, apiErr)
+		if h.answerFileRemoveFailure(w, err, "group_id", groupID.String()) {
 			return
 		}
 		switch {
@@ -437,14 +433,14 @@ func (h *handlers) handleMergeDuplicateGroup(w http.ResponseWriter, r *http.Requ
 		case errors.Is(err, library.ErrSurvivorNotInGroup):
 			writeErr(w, apierror.BadRequest("survivor_not_in_group", "the copy to keep is not in this group"))
 		default:
-			h.logger.Error("admin: merge duplicate group", "group_id", uuidToString(groupID), "err", err)
+			h.logger.Error("admin: merge duplicate group", "group_id", groupID.String(), "err", err)
 			writeErr(w, apierror.Internal(err))
 		}
 		return
 	}
 
 	resp := mergeDuplicateResponse{
-		SurvivorTrackID: uuidToString(res.Survivor.TrackID),
+		SurvivorTrackID: res.Survivor.TrackID.String(),
 		RemovedPaths:    make([]string, 0, len(res.Removed)),
 	}
 	for _, c := range res.Removed {
@@ -485,9 +481,8 @@ func (h *handlers) handleRemoveWrongSlotFiles(w http.ResponseWriter, r *http.Req
 	if !ok {
 		return
 	}
-	groupID, ok := parseUUID(chi.URLParam(r, "id"))
+	groupID, ok := requireURLUUID(w, r, "id")
 	if !ok {
-		writeErr(w, apierror.BadRequest("invalid_id", "invalid id"))
 		return
 	}
 	var body wrongSlotRequest
@@ -497,7 +492,7 @@ func (h *handlers) handleRemoveWrongSlotFiles(w http.ResponseWriter, r *http.Req
 	}
 	var keepID pgtype.UUID // invalid: every copy goes
 	if body.KeepTrackID != "" {
-		if keepID, ok = parseUUID(body.KeepTrackID); !ok {
+		if keepID, ok = db.ParseUUID(body.KeepTrackID); !ok {
 			writeErr(w, apierror.BadRequest("invalid_id", "invalid id"))
 			return
 		}
@@ -505,9 +500,7 @@ func (h *handlers) handleRemoveWrongSlotFiles(w http.ResponseWriter, r *http.Req
 
 	res, err := library.SettleWrongSlot(r.Context(), h.pool, h.logger, groupID, keepID, admin.ID)
 	if err != nil {
-		if apiErr, ok := fileRemoveAPIError(err); ok {
-			logFileRemoveFailure(h.logger, apiErr, "group_id", uuidToString(groupID))
-			writeErr(w, apiErr)
+		if h.answerFileRemoveFailure(w, err, "group_id", groupID.String()) {
 			return
 		}
 		switch {
@@ -518,7 +511,7 @@ func (h *handlers) handleRemoveWrongSlotFiles(w http.ResponseWriter, r *http.Req
 		case errors.Is(err, library.ErrSurvivorNotInGroup):
 			writeErr(w, apierror.BadRequest("survivor_not_in_group", "the copy to keep is not in this group"))
 		default:
-			h.logger.Error("admin: remove wrong-slot files", "group_id", uuidToString(groupID), "err", err)
+			h.logger.Error("admin: remove wrong-slot files", "group_id", groupID.String(), "err", err)
 			writeErr(w, apierror.Internal(err))
 		}
 		return
@@ -526,7 +519,7 @@ func (h *handlers) handleRemoveWrongSlotFiles(w http.ResponseWriter, r *http.Req
 
 	resp := wrongSlotResponse{RemovedPaths: make([]string, 0, len(res.Removed))}
 	if res.Kept != nil {
-		id := uuidToString(res.Kept.TrackID)
+		id := res.Kept.TrackID.String()
 		resp.KeptTrackID = &id
 	}
 	for _, c := range res.Removed {

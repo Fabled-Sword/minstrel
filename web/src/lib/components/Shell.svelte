@@ -1,7 +1,7 @@
 <script lang="ts">
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
-  import { ChevronDown, Disc3, House, LibraryBig } from 'lucide-svelte';
+  import { ChevronDown, Disc3, House, LibraryBig } from '@lucide/svelte';
   import { user, logout } from '#lib/auth/store.svelte.js';
   import { player } from '#lib/player/store.svelte.js';
   import { appName } from '#lib/branding.js';
@@ -10,7 +10,7 @@
   import PlayerBar from './PlayerBar.svelte';
   import SearchInput from './SearchInput.svelte';
 
-  let { children } = $props<{ children: import('svelte').Snippet }>();
+  let { children }: { children: import('svelte').Snippet } = $props();
 
   let menuOpen = $state(false);
   let menuRef: HTMLElement | undefined = $state();

@@ -20,46 +20,59 @@ import javax.inject.Singleton
  * path because changing your own password offline doesn't make sense.
  */
 @Singleton
-class MeRepository @Inject constructor(retrofit: Retrofit) {
-    private val api: MeApi = retrofit.create(MeApi::class.java)
+class MeRepository
+    @Inject
+    constructor(
+        retrofit: Retrofit,
+    ) {
+        private val api: MeApi = retrofit.create(MeApi::class.java)
 
-    suspend fun getProfile(): MyProfile = api.getProfile().toDomain()
+        suspend fun getProfile(): MyProfile = api.getProfile().toDomain()
 
-    suspend fun updateProfile(displayName: String?, email: String?): MyProfile =
-        api.updateProfile(
-            UpdateProfileRequest(displayName = displayName, email = email),
-        ).toDomain()
+        suspend fun updateProfile(
+            displayName: String?,
+            email: String?,
+        ): MyProfile =
+            api
+                .updateProfile(
+                    UpdateProfileRequest(displayName = displayName, email = email),
+                ).toDomain()
 
-    suspend fun changePassword(current: String, next: String, signOutSubsonic: Boolean = false) {
-        api.changePassword(
-            ChangePasswordRequest(
-                currentPassword = current,
-                newPassword = next,
-                signOutSubsonic = signOutSubsonic,
-            ),
-        )
+        suspend fun changePassword(
+            current: String,
+            next: String,
+            signOutSubsonic: Boolean = false,
+        ) {
+            api.changePassword(
+                ChangePasswordRequest(
+                    currentPassword = current,
+                    newPassword = next,
+                    signOutSubsonic = signOutSubsonic,
+                ),
+            )
+        }
+
+        suspend fun getListenBrainz(): ListenBrainzStatus = api.getListenBrainz().toDomain()
+
+        suspend fun setListenBrainzToken(token: String): ListenBrainzStatus =
+            api.setListenBrainz(ListenBrainzPutBody(token = token)).toDomain()
+
+        suspend fun setListenBrainzEnabled(enabled: Boolean): ListenBrainzStatus =
+            api.setListenBrainz(ListenBrainzPutBody(enabled = enabled)).toDomain()
     }
 
-    suspend fun getListenBrainz(): ListenBrainzStatus =
-        api.getListenBrainz().toDomain()
+private fun MyProfileWire.toDomain(): MyProfile =
+    MyProfile(
+        id = id,
+        username = username,
+        displayName = displayName,
+        email = email,
+        isAdmin = isAdmin,
+    )
 
-    suspend fun setListenBrainzToken(token: String): ListenBrainzStatus =
-        api.setListenBrainz(ListenBrainzPutBody(token = token)).toDomain()
-
-    suspend fun setListenBrainzEnabled(enabled: Boolean): ListenBrainzStatus =
-        api.setListenBrainz(ListenBrainzPutBody(enabled = enabled)).toDomain()
-}
-
-private fun MyProfileWire.toDomain(): MyProfile = MyProfile(
-    id = id,
-    username = username,
-    displayName = displayName,
-    email = email,
-    isAdmin = isAdmin,
-)
-
-private fun ListenBrainzStatusWire.toDomain(): ListenBrainzStatus = ListenBrainzStatus(
-    enabled = enabled,
-    tokenSet = tokenSet,
-    lastScrobbledAt = lastScrobbledAt,
-)
+private fun ListenBrainzStatusWire.toDomain(): ListenBrainzStatus =
+    ListenBrainzStatus(
+        enabled = enabled,
+        tokenSet = tokenSet,
+        lastScrobbledAt = lastScrobbledAt,
+    )

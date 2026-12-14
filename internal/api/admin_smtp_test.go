@@ -11,6 +11,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/Fabled-Sword/minstrel/internal/auth"
+	"github.com/Fabled-Sword/minstrel/internal/dbtest"
 )
 
 func newAdminSMTPRouter(h *handlers) chi.Router {
@@ -89,6 +90,26 @@ func TestSMTPConfig_UpdatePreservesPasswordWhenEmpty(t *testing.T) {
 	}
 	if pass != "original" {
 		t.Errorf("password = %q, want \"original\" (preserved when empty in request)", pass)
+	}
+}
+
+// The password is removed only when the save asks for it.
+func TestSMTPConfig_UpdateClearsPasswordWhenAsked(t *testing.T) {
+	h, pool := testHandlers(t)
+	admin := seedUser(t, pool, "smtpclear", "pw", true)
+	fx := dbtest.On(t, pool)
+	fx.Exec("UPDATE smtp_config SET password = 'original' WHERE id = true")
+
+	body := `{"enabled": false, "host": "", "port": 587, "username": "", "password": "",
+		"from_address": "", "from_name": "T", "use_tls": true, "clear_password": true}`
+	req := withUser(httptest.NewRequest(http.MethodPut, "/api/admin/smtp-config", bytes.NewReader([]byte(body))), admin)
+	rec := httptest.NewRecorder()
+	newAdminSMTPRouter(h).ServeHTTP(rec, req)
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("status = %d, want 204; body=%s", rec.Code, rec.Body.String())
+	}
+	if n := fx.Count("SELECT count(*) FROM smtp_config WHERE password <> ''"); n != 0 {
+		t.Error("the stored password survived a save with clear_password")
 	}
 }
 

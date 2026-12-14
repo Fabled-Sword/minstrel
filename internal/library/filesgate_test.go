@@ -3,7 +3,6 @@ package library
 import (
 	"context"
 	"errors"
-	"io"
 	"log/slog"
 	"path/filepath"
 	"testing"
@@ -62,7 +61,7 @@ func TestScanner_WaitsForAPassHoldingTheFiles_Integration(t *testing.T) {
 	writeTestMP3(t, filepath.Join(root, "Tin Orchard/Dusk/01.mp3"), map[string]string{
 		"TIT2": "Dusk", "TPE1": "Tin Orchard", "TALB": "Dusk", "TRCK": "1",
 	})
-	scanner := New(pool, slog.New(slog.NewTextHandler(io.Discard, nil)), []string{root}, nil)
+	scanner := New(pool, slog.New(slog.DiscardHandler), []string{root}, nil)
 
 	if !filesGate.tryAcquire() {
 		t.Fatal("the files gate was already held")

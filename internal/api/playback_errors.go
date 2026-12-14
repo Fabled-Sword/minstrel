@@ -6,11 +6,11 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/Fabled-Sword/minstrel/internal/apierror"
 	"github.com/Fabled-Sword/minstrel/internal/auth"
+	"github.com/Fabled-Sword/minstrel/internal/db"
 	"github.com/Fabled-Sword/minstrel/internal/db/dbq"
 )
 
@@ -95,7 +95,7 @@ func (h *handlers) handleReportPlaybackError(w http.ResponseWriter, r *http.Requ
 		writeErr(w, apierror.BadRequest("bad_request", "invalid JSON body"))
 		return
 	}
-	trackID, ok := parseUUID(req.TrackID)
+	trackID, ok := db.ParseUUID(req.TrackID)
 	if !ok {
 		writeErr(w, apierror.BadRequest("bad_request", "invalid track_id"))
 		return
@@ -108,13 +108,7 @@ func (h *handlers) handleReportPlaybackError(w http.ResponseWriter, r *http.Requ
 		writeErr(w, apierror.BadRequest("bad_request", "client_id required"))
 		return
 	}
-	if _, err := dbq.New(h.pool).GetTrackByID(r.Context(), trackID); err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			writeErr(w, &apierror.Error{Status: 404, Code: "not_found", Message: "track not found"})
-			return
-		}
-		h.logger.Error("api: playback_error: lookup track", "err", err)
-		writeErr(w, apierror.Internal(err))
+	if !h.trackExists(w, r, trackID) {
 		return
 	}
 	row, err := dbq.New(h.pool).InsertPlaybackError(r.Context(), dbq.InsertPlaybackErrorParams{
@@ -130,7 +124,7 @@ func (h *handlers) handleReportPlaybackError(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	h.notifyPlaybackErrors(r.Context(), trackID, user)
-	writeJSON(w, http.StatusCreated, map[string]string{"id": uuidToString(row.ID)})
+	writeJSON(w, http.StatusCreated, map[string]string{"id": row.ID.String()})
 }
 
 // handleListAdminPlaybackErrors implements GET
@@ -152,9 +146,9 @@ func (h *handlers) handleListAdminPlaybackErrors(w http.ResponseWriter, r *http.
 	out := make([]adminPlaybackErrorView, 0, len(rows))
 	for _, row := range rows {
 		view := adminPlaybackErrorView{
-			ID:            uuidToString(row.ID),
-			TrackID:       uuidToString(row.TrackID),
-			UserID:        uuidToString(row.UserID),
+			ID:            row.ID.String(),
+			TrackID:       row.TrackID.String(),
+			UserID:        row.UserID.String(),
 			Username:      row.Username,
 			ClientID:      row.ClientID,
 			Kind:          row.Kind,
@@ -165,7 +159,7 @@ func (h *handlers) handleListAdminPlaybackErrors(w http.ResponseWriter, r *http.
 			TrackFilePath: row.TrackFilePath,
 			ArtistName:    row.ArtistName,
 			AlbumTitle:    row.AlbumTitle,
-			AlbumID:       uuidToString(row.AlbumID),
+			AlbumID:       row.AlbumID.String(),
 		}
 		if row.ResolvedAt.Valid {
 			ts := formatTimestamp(row.ResolvedAt)
@@ -184,9 +178,8 @@ func (h *handlers) handleResolvePlaybackError(w http.ResponseWriter, r *http.Req
 		writeErr(w, apierror.ErrUnauthorized)
 		return
 	}
-	id, ok := parseUUID(chi.URLParam(r, "id"))
+	id, ok := requireURLUUID(w, r, "id")
 	if !ok {
-		writeErr(w, apierror.BadRequest("invalid_id", "invalid id"))
 		return
 	}
 	var req resolvePlaybackErrorRequest
@@ -213,7 +206,7 @@ func (h *handlers) handleResolvePlaybackError(w http.ResponseWriter, r *http.Req
 		writeErr(w, apierror.Internal(err))
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]string{"id": uuidToString(row.ID)})
+	writeJSON(w, http.StatusOK, map[string]string{"id": row.ID.String()})
 }
 
 func parsePlaybackErrorLimit(raw string) int {

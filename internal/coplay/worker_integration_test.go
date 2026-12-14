@@ -2,7 +2,6 @@ package coplay
 
 import (
 	"context"
-	"io"
 	"log/slog"
 	"testing"
 	"time"
@@ -14,18 +13,7 @@ import (
 	"github.com/Fabled-Sword/minstrel/internal/dbtest"
 )
 
-func discardLogger() *slog.Logger { return slog.New(slog.NewTextHandler(io.Discard, nil)) }
-
-func seedUser(t *testing.T, q *dbq.Queries, name string) pgtype.UUID {
-	t.Helper()
-	u, err := q.CreateUser(context.Background(), dbq.CreateUserParams{
-		Username: dbtest.TestUserPrefix + name, PasswordHash: "x", ApiTokenHash: name + "-tok", IsAdmin: false,
-	})
-	if err != nil {
-		t.Fatalf("seed user %s: %v", name, err)
-	}
-	return u.ID
-}
+func discardLogger() *slog.Logger { return slog.New(slog.DiscardHandler) }
 
 // seedArtistTrack creates an artist + album + one track, returning both ids.
 func seedArtistTrack(t *testing.T, q *dbq.Queries, name string) (pgtype.UUID, pgtype.UUID) {
@@ -86,8 +74,8 @@ func TestCoplayWorker_BuildsEdges(t *testing.T) {
 	ctx := context.Background()
 	q := dbq.New(pool)
 
-	u1 := seedUser(t, q, "cop1")
-	u2 := seedUser(t, q, "cop2")
+	u1 := dbtest.SeedUser(t, pool, "cop1").ID
+	u2 := dbtest.SeedUser(t, pool, "cop2").ID
 	aA, tA := seedArtistTrack(t, q, "ArtA")
 	aB, tB := seedArtistTrack(t, q, "ArtB")
 
@@ -124,7 +112,7 @@ func TestCoplayWorker_SingleUserNoEdges(t *testing.T) {
 	ctx := context.Background()
 	q := dbq.New(pool)
 
-	u := seedUser(t, q, "solo")
+	u := dbtest.SeedUser(t, pool, "solo").ID
 	_, tA := seedArtistTrack(t, q, "SoloA")
 	_, tB := seedArtistTrack(t, q, "SoloB")
 	play(t, pool, u, tA)

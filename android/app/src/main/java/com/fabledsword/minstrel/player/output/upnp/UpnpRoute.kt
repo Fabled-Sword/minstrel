@@ -32,6 +32,7 @@ data class UpnpRoute(
      * are vendor extensions a generic renderer faults on.
      */
     val isSonos: Boolean
-        get() = zoneGroupTopologyControlUrl != null ||
-            manufacturer.contains("Sonos", ignoreCase = true)
+        get() =
+            zoneGroupTopologyControlUrl != null ||
+                manufacturer.contains("Sonos", ignoreCase = true)
 }

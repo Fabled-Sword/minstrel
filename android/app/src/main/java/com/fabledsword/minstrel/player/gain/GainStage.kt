@@ -20,7 +20,11 @@ internal class GainStage {
     private var frame = FloatArray(2)
 
     /** Sets the sample rate and channel count, and starts the gain at [startGain]. */
-    fun reset(sampleRate: Int, channels: Int, startGain: Float) {
+    fun reset(
+        sampleRate: Int,
+        channels: Int,
+        startGain: Float,
+    ) {
         val rate = sampleRate.coerceAtLeast(1).toFloat()
         rampCoeff = 1f - exp(-1f / (RAMP_SECONDS * rate))
         releaseCoeff = exp(-1f / (RELEASE_SECONDS * rate))
@@ -30,7 +34,10 @@ internal class GainStage {
     }
 
     /** True when processing would copy the input unchanged. */
-    fun isUnity(target: Float, limiting: Boolean): Boolean = gain == 1f && target == 1f && !limiting
+    fun isUnity(
+        target: Float,
+        limiting: Boolean,
+    ): Boolean = gain == 1f && target == 1f && !limiting
 
     /**
      * Processes every whole frame of [input] into [out]. A trailing partial

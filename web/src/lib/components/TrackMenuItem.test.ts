@@ -1,6 +1,6 @@
 import { describe, test, expect, vi } from 'vitest';
 import { render, fireEvent, screen } from '@testing-library/svelte';
-import { Music2 } from 'lucide-svelte';
+import { Music2 } from '@lucide/svelte';
 import TrackMenuItem from './TrackMenuItem.svelte';
 
 describe('TrackMenuItem', () => {

@@ -10,8 +10,8 @@
   import { useDelayed } from '#lib/utils/useDelayed.svelte.js';
 
   const q = $derived((page.url.searchParams.get('q') ?? '').trim());
-  const queryStore = $derived(q ? createSearchAlbumsInfiniteQuery(q) : null);
-  const query = $derived(queryStore ? $queryStore : null);
+  const albumsQ = createSearchAlbumsInfiniteQuery(() => q);
+  const query = $derived(q ? albumsQ : null);
 
   const albums = $derived(query?.data?.pages?.flatMap((p) => p.items) ?? []);
   const total = $derived(query?.data?.pages?.[0]?.total ?? 0);

@@ -3,6 +3,7 @@ package subsonic
 import (
 	"context"
 	"encoding/xml"
+	"net/http"
 	"path"
 	"strings"
 
@@ -17,36 +18,22 @@ import (
 // context (stream.view → track, getArtist → artist) which table to resolve
 // against, so we don't need type-prefixed IDs.
 
-// uuidToID renders a pgtype.UUID as the canonical 8-4-4-4-12 string used by
-// clients. Returns "" for a zero/invalid UUID so callers can omit the attr.
-func uuidToID(u pgtype.UUID) string {
-	if !u.Valid {
-		return ""
-	}
-	b := u.Bytes
-	const hex = "0123456789abcdef"
-	out := make([]byte, 36)
-	j := 0
-	for i, x := range b {
-		if i == 4 || i == 6 || i == 8 || i == 10 {
-			out[j] = '-'
-			j++
-		}
-		out[j] = hex[x>>4]
-		out[j+1] = hex[x&0x0f]
-		j += 2
-	}
-	return string(out[:j])
-}
-
-// parseUUID is the inverse of uuidToID — tolerant of the canonical hyphenated
-// form and also raw hex. Callers that fail to parse should emit ErrDataNotFound.
-func parseUUID(s string) (pgtype.UUID, bool) {
-	var u pgtype.UUID
-	if err := u.Scan(s); err != nil {
+// requireID reads the request's required id parameter. Without one it
+// answers error 10 (missing parameter); with one that is not a UUID it
+// answers error 70 with notFound ("Album not found"), as for an id that names
+// nothing. It reports whether the handler can go on.
+func requireID(w http.ResponseWriter, r *http.Request, notFound string) (pgtype.UUID, bool) {
+	raw := r.URL.Query().Get("id")
+	if raw == "" {
+		WriteFail(w, r, ErrMissingParameter, "Missing required parameter: id")
 		return pgtype.UUID{}, false
 	}
-	return u, u.Valid
+	id, ok := db.ParseUUID(raw)
+	if !ok {
+		WriteFail(w, r, ErrDataNotFound, notFound)
+		return pgtype.UUID{}, false
+	}
+	return id, true
 }
 
 // MusicFolder matches Subsonic's /rest/getMusicFolders. Minstrel always
@@ -271,9 +258,9 @@ type GetStarredResponse struct {
 
 func artistRef(a dbq.Artist, albumCount int) ArtistRef {
 	return ArtistRef{
-		ID:         uuidToID(a.ID),
+		ID:         a.ID.String(),
 		Name:       a.Name,
-		CoverArt:   uuidToID(a.ID),
+		CoverArt:   a.ID.String(),
 		AlbumCount: albumCount,
 	}
 }
@@ -282,15 +269,15 @@ func artistRef(a dbq.Artist, albumCount int) ArtistRef {
 // only carries artist_id. songCount/duration are optional; pass 0 to omit.
 func albumRef(a dbq.Album, artistName string, songCount, durationSec int) AlbumRef {
 	return AlbumRef{
-		ID:        uuidToID(a.ID),
+		ID:        a.ID.String(),
 		Name:      a.Title,
 		Artist:    artistName,
-		ArtistID:  uuidToID(a.ArtistID),
+		ArtistID:  a.ArtistID.String(),
 		CoverArt:  coverArtID(a),
 		SongCount: songCount,
 		Duration:  durationSec,
 		Created:   timestamptzToRFC3339(a.CreatedAt),
-		Year:      yearFromDate(a.ReleaseDate),
+		Year:      db.Year(a.ReleaseDate),
 	}
 }
 
@@ -300,15 +287,15 @@ func albumDetail(a dbq.Album, artistName string, songs []SongRef) AlbumDetail {
 		dur += s.Duration
 	}
 	return AlbumDetail{
-		ID:        uuidToID(a.ID),
+		ID:        a.ID.String(),
 		Name:      a.Title,
 		Artist:    artistName,
-		ArtistID:  uuidToID(a.ArtistID),
+		ArtistID:  a.ArtistID.String(),
 		CoverArt:  coverArtID(a),
 		SongCount: len(songs),
 		Duration:  dur,
 		Created:   timestamptzToRFC3339(a.CreatedAt),
-		Year:      yearFromDate(a.ReleaseDate),
+		Year:      db.Year(a.ReleaseDate),
 		Songs:     songs,
 	}
 }
@@ -318,14 +305,14 @@ func albumDetail(a dbq.Album, artistName string, songs []SongRef) AlbumDetail {
 // each caller fetches them once for its whole list (replayGains).
 func songRef(t dbq.Track, albumTitle, artistName string, g library.ReplayGain) SongRef {
 	s := SongRef{
-		ID:          uuidToID(t.ID),
-		Parent:      uuidToID(t.AlbumID),
+		ID:          t.ID.String(),
+		Parent:      t.AlbumID.String(),
 		Title:       t.Title,
 		Album:       albumTitle,
 		Artist:      db.TrackCredit(t, artistName),
-		AlbumID:     uuidToID(t.AlbumID),
-		ArtistID:    uuidToID(t.ArtistID),
-		CoverArt:    uuidToID(t.AlbumID),
+		AlbumID:     t.AlbumID.String(),
+		ArtistID:    t.ArtistID.String(),
+		CoverArt:    t.AlbumID.String(),
 		Size:        t.FileSize,
 		ContentType: contentTypeForFormat(t.FileFormat),
 		Suffix:      strings.TrimPrefix(strings.ToLower(path.Ext(t.FilePath)), "."),
@@ -374,14 +361,7 @@ func replayGains(ctx context.Context, q *dbq.Queries, tracks []dbq.Track) map[pg
 // it) or via sidecar lookup in the album directory, so emitting the id
 // unconditionally is safe — worst case getCoverArt returns a Subsonic 70.
 func coverArtID(a dbq.Album) string {
-	return uuidToID(a.ID)
-}
-
-func yearFromDate(d pgtype.Date) int {
-	if !d.Valid {
-		return 0
-	}
-	return d.Time.Year()
+	return a.ID.String()
 }
 
 func timestamptzToRFC3339(ts pgtype.Timestamptz) string {
@@ -428,25 +408,4 @@ func indexLetter(sortName string) string {
 		return string(r)
 	}
 	return "?"
-}
-
-// resolveArtistNames fetches distinct artist rows for the given ids and
-// returns a uuid-string → name map. Uses the bulk-per-call lookup pattern
-// rather than N+1 per album to keep listing endpoints responsive.
-func resolveArtistNames(ctx context.Context, q *dbq.Queries, ids []pgtype.UUID) (map[string]string, error) {
-	seen := make(map[string]struct{}, len(ids))
-	out := make(map[string]string, len(ids))
-	for _, id := range ids {
-		key := uuidToID(id)
-		if _, ok := seen[key]; ok {
-			continue
-		}
-		seen[key] = struct{}{}
-		a, err := q.GetArtistByID(ctx, id)
-		if err != nil {
-			return nil, err
-		}
-		out[key] = a.Name
-	}
-	return out, nil
 }

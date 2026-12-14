@@ -276,7 +276,7 @@ func SetTasteConfig(c taste.Config) {
 // TestBuildSystemPlaylists_DailyNonceDeterminism asserts. It changes on the
 // day boundary, so the mixes still move daily.
 func dailyOrderSeed(userID pgtype.UUID, dateStr string) string {
-	return uuidStringPL(userID) + ":" + dateStr
+	return userID.String() + ":" + dateStr
 }
 
 func currentSongsLikeWeights() recommendation.ScoringWeights {
@@ -640,7 +640,7 @@ func produceForYou(
 		)
 		if cerr != nil {
 			logger.Warn("system playlist: for-you candidates load failed for seed; continuing",
-				"user_id", uuidStringPL(userID), "seed", uuidStringPL(seed), "err", cerr)
+				"user_id", userID.String(), "seed", seed.String(), "err", cerr)
 			continue
 		}
 		for _, c := range cands {
@@ -700,7 +700,7 @@ func produceSeedMixes(
 		artistRow, aerr := q.GetArtistByID(ctx, artistID)
 		if aerr != nil {
 			logger.Warn("system playlist: seed artist load failed; skipping",
-				"artist_id", uuidStringPL(artistID), "err", aerr)
+				"artist_id", artistID.String(), "err", aerr)
 			continue
 		}
 		seedTrack, terr := q.PickTopPlayedTrackForArtistByUser(ctx, dbq.PickTopPlayedTrackForArtistByUserParams{
@@ -728,7 +728,7 @@ func produceSeedMixes(
 		)
 		if cerr != nil {
 			logger.Warn("system playlist: seed candidates load failed; skipping",
-				"artist_id", uuidStringPL(artistID), "err", cerr)
+				"artist_id", artistID.String(), "err", cerr)
 			continue
 		}
 		// The seed artist's own songs are ELIGIBLE here, deliberately.
@@ -773,7 +773,7 @@ func produceDiscover(
 	tracks, derr := buildDiscoverCandidates(ctx, q, logger, userID, dateStr)
 	if derr != nil {
 		logger.Warn("system playlist: discover candidates load failed; skipping",
-			"user_id", uuidStringPL(userID), "err", derr)
+			"user_id", userID.String(), "err", derr)
 		return nil, nil
 	}
 	if len(tracks) == 0 {
@@ -799,7 +799,7 @@ func BuildSystemPlaylists(ctx context.Context, pool *pgxpool.Pool, logger *slog.
 	if _, err := q.TryClaimSystemPlaylistRun(ctx, userID); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			logger.Debug("system playlist build: another run is in flight",
-				"user_id", uuidStringPL(userID))
+				"user_id", userID.String())
 			return nil
 		}
 		return fmt.Errorf("claim run: %w", err)
@@ -816,7 +816,7 @@ func BuildSystemPlaylists(ctx context.Context, pool *pgxpool.Pool, logger *slog.
 				LastRunDate: dateOnly,
 			}); err != nil {
 				logger.Warn("system playlist: failed to mark run finished; in_flight may be stuck",
-					"user_id", uuidStringPL(userID), "err", err)
+					"user_id", userID.String(), "err", err)
 			}
 		} else {
 			errStr := buildErr.Error()
@@ -825,7 +825,7 @@ func BuildSystemPlaylists(ctx context.Context, pool *pgxpool.Pool, logger *slog.
 				LastError: &errStr,
 			}); err != nil {
 				logger.Warn("system playlist: failed to record build failure",
-					"user_id", uuidStringPL(userID), "err", err)
+					"user_id", userID.String(), "err", err)
 			}
 		}
 	}()
@@ -941,7 +941,7 @@ func BuildSystemPlaylists(ctx context.Context, pool *pgxpool.Pool, logger *slog.
 		for _, plID := range createdIDs {
 			if _, cerr := GenerateCollage(ctx, pool, plID, dataDir); cerr != nil {
 				logger.Warn("system playlist: collage generation failed",
-					"playlist_id", uuidStringPL(plID), "err", cerr)
+					"playlist_id", plID.String(), "err", cerr)
 			}
 		}
 		for _, plID := range stale {
@@ -958,7 +958,7 @@ func BuildSystemPlaylists(ctx context.Context, pool *pgxpool.Pool, logger *slog.
 func systemMixKey(variant string, seedArtistID pgtype.UUID, name string) string {
 	switch {
 	case seedArtistID.Valid:
-		return variant + "/" + uuidStringPL(seedArtistID)
+		return variant + "/" + seedArtistID.String()
 	case variant == "genre_mix":
 		return variant + "/" + name
 	}
@@ -1174,7 +1174,7 @@ func materializeSystemPlaylist(ctx context.Context, qtx *dbq.Queries, userID pgt
 			if errors.Is(err, pgx.ErrNoRows) {
 				continue
 			}
-			return pgtype.UUID{}, fmt.Errorf("append track %s: %w", uuidStringPL(t.TrackID), err)
+			return pgtype.UUID{}, fmt.Errorf("append track %s: %w", t.TrackID.String(), err)
 		}
 	}
 
@@ -1226,12 +1226,4 @@ func oneCopyPerSong(ctx context.Context, qtx *dbq.Queries, tracks []rankedCandid
 // to pin candidate order deterministically before jitter assignment.
 func uuidLessPL(a, b pgtype.UUID) bool {
 	return bytes.Compare(a.Bytes[:], b.Bytes[:]) < 0
-}
-
-func uuidStringPL(u pgtype.UUID) string {
-	if !u.Valid {
-		return "<nil>"
-	}
-	return fmt.Sprintf("%x-%x-%x-%x-%x",
-		u.Bytes[0:4], u.Bytes[4:6], u.Bytes[6:8], u.Bytes[8:10], u.Bytes[10:16])
 }

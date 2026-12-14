@@ -24,7 +24,10 @@ internal object ReconnectBackoff {
     fun next(currentMs: Long): Long = (currentMs * 2).coerceAtMost(MAX_MS)
 
     /** [ms] moved by up to a quarter either way. */
-    fun jittered(ms: Long, random: Random = Random.Default): Long {
+    fun jittered(
+        ms: Long,
+        random: Random = Random.Default,
+    ): Long {
         val spread = ms * JITTER
         return (ms + random.nextDouble(-spread, spread)).toLong()
     }

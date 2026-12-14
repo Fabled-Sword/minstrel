@@ -1,8 +1,9 @@
 <script lang="ts">
+  import { copyText } from '#lib/utils/clipboard.js';
   import Cover from '#lib/components/Cover.svelte';
   import { plural } from '#lib/utils/plural.js';
   import { pageTitle } from '#lib/branding.js';
-  import { CheckCircle2, Trash2, Play, Copy, ChevronRight, FileX } from 'lucide-svelte';
+  import { CheckCircle2, Trash2, Play, Copy, ChevronRight, FileX } from '@lucide/svelte';
   import { useQueryClient } from '@tanstack/svelte-query';
   import RowActionsMenu, { type RowAction } from '#lib/components/RowActionsMenu.svelte';
   import TabStrip from '#lib/components/TabStrip.svelte';
@@ -41,19 +42,17 @@
 
   let view = $state<'open' | 'handled'>('open');
 
-  const flaggedStore = createAdminQuarantineQuery();
-  const flagged = $derived($flaggedStore);
-  const errorsStore = createAdminPlaybackErrorsQuery(false);
-  const errors = $derived($errorsStore);
+  const flagged = createAdminQuarantineQuery();
+  const errors = createAdminPlaybackErrorsQuery(() => false);
   const rows = $derived(mergeReports(flagged.data ?? [], errors.data ?? []));
   const loading = $derived(flagged.isPending || errors.isPending);
   const failed = $derived(flagged.isError || errors.isError);
 
   // The Handled view loads only when it is opened.
-  const actionsStore = $derived(view === 'handled' ? createQuarantineActionsQuery(50) : null);
-  const resolvedStore = $derived(view === 'handled' ? createAdminPlaybackErrorsQuery(true) : null);
-  const actions = $derived(actionsStore ? $actionsStore : null);
-  const resolved = $derived(resolvedStore ? $resolvedStore : null);
+  const actionsQ = createQuarantineActionsQuery(() => 50, () => view === 'handled');
+  const resolvedQ = createAdminPlaybackErrorsQuery(() => true, () => view === 'handled');
+  const actions = $derived(view === 'handled' ? actionsQ : null);
+  const resolved = $derived(view === 'handled' ? resolvedQ : null);
   const handled = $derived(mergeHandled(actions?.data ?? [], resolved?.data ?? []));
 
   let expanded = $state<Record<string, boolean>>({});
@@ -97,12 +96,8 @@
         at: x.occurred_at
       }))
     };
-    try {
-      await navigator.clipboard.writeText(JSON.stringify(payload, null, 2));
-      pushToast('Copied the details');
-    } catch (e) {
-      pushToast(`Copy failed: ${errMessage(e)}`, 'error');
-    }
+    if (await copyText(JSON.stringify(payload, null, 2))) pushToast('Copied the details');
+    else pushToast('Copy failed: this browser refused to copy', 'error');
   }
 
   async function onPlay(r: ReportRow) {

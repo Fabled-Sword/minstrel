@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/Fabled-Sword/minstrel/internal/db"
 	"github.com/Fabled-Sword/minstrel/internal/db/dbq"
 	"github.com/Fabled-Sword/minstrel/internal/genretag"
 	"github.com/Fabled-Sword/minstrel/internal/playlists"
@@ -71,7 +72,7 @@ type PlaylistResponse struct {
 // it: getCoverArt answers for an album id, and a Subsonic app shows that.
 func playlistRef(p *playlists.PlaylistRow) PlaylistRef {
 	ref := PlaylistRef{
-		ID:        uuidToID(p.ID),
+		ID:        p.ID.String(),
 		Name:      p.Name,
 		Comment:   p.Description,
 		Owner:     p.OwnerUsername,
@@ -82,7 +83,7 @@ func playlistRef(p *playlists.PlaylistRow) PlaylistRef {
 		Changed:   timestamptzToRFC3339(p.UpdatedAt),
 	}
 	if len(p.CoverAlbumIDs) > 0 {
-		ref.CoverArt = uuidToID(p.CoverAlbumIDs[0])
+		ref.CoverArt = p.CoverAlbumIDs[0].String()
 	}
 	return ref
 }
@@ -130,14 +131,8 @@ func (h *pickHandlers) getPlaylist(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	raw := r.URL.Query().Get("id")
-	if raw == "" {
-		WriteFail(w, r, ErrMissingParameter, "Missing required parameter: id")
-		return
-	}
-	id, ok := parseUUID(raw)
+	id, ok := requireID(w, r, "Playlist not found")
 	if !ok {
-		WriteFail(w, r, ErrDataNotFound, "Playlist not found")
 		return
 	}
 	detail, err := h.playlists.Get(r.Context(), user.ID, id)
@@ -200,7 +195,7 @@ func shownEntries(ctx context.Context, q *dbq.Queries, detail *playlists.Playlis
 	// rest in order, so walking both lists pairs each song with its entry.
 	positions := make([]int32, 0, len(songs))
 	for i, j := 0, 0; i < len(ids) && j < len(songs); i++ {
-		if uuidToID(ids[i]) == songs[j].ID {
+		if ids[i].String() == songs[j].ID {
 			positions = append(positions, candidates[i])
 			j++
 		}
@@ -409,7 +404,7 @@ func (h *pickHandlers) similar(w http.ResponseWriter, r *http.Request, anyKind b
 		WriteFail(w, r, ErrMissingParameter, "Missing required parameter: id")
 		return nil, false
 	}
-	id, ok := parseUUID(raw)
+	id, ok := db.ParseUUID(raw)
 	if !ok {
 		WriteFail(w, r, ErrDataNotFound, "Not found")
 		return nil, false

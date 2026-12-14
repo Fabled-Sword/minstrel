@@ -145,7 +145,7 @@ func TestResolveQuarantine_HappyPath(t *testing.T) {
 	flagDirect(t, h, bob.ID, track.ID, "wrong_tags")
 
 	w := doAdminQuarantineReq(t, h, http.MethodPost,
-		"/api/admin/quarantine/"+uuidToString(track.ID)+"/resolve", nil, admin)
+		"/api/admin/quarantine/"+track.ID.String()+"/resolve", nil, admin)
 	if w.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200; body = %s", w.Code, w.Body.String())
 	}
@@ -186,7 +186,7 @@ func TestDeleteQuarantineFile_HappyPath(t *testing.T) {
 	flagDirect(t, h, alice.ID, track.ID, "bad_rip")
 
 	w := doAdminQuarantineReq(t, h, http.MethodPost,
-		"/api/admin/quarantine/"+uuidToString(track.ID)+"/delete-file", nil, admin)
+		"/api/admin/quarantine/"+track.ID.String()+"/delete-file", nil, admin)
 	if w.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200; body = %s", w.Code, w.Body.String())
 	}

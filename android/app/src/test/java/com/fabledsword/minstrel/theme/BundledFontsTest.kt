@@ -98,11 +98,15 @@ class BundledFontsTest {
         error("no OS/2 table in the font")
     }
 
-    private fun readU16(bytes: ByteArray, at: Int): Int =
-        ((bytes[at].toInt() and BYTE_MASK) shl Byte.SIZE_BITS) or (bytes[at + 1].toInt() and BYTE_MASK)
+    private fun readU16(
+        bytes: ByteArray,
+        at: Int,
+    ): Int = ((bytes[at].toInt() and BYTE_MASK) shl Byte.SIZE_BITS) or (bytes[at + 1].toInt() and BYTE_MASK)
 
-    private fun readU32(bytes: ByteArray, at: Int): Int =
-        (readU16(bytes, at) shl Short.SIZE_BITS) or readU16(bytes, at + 2)
+    private fun readU32(
+        bytes: ByteArray,
+        at: Int,
+    ): Int = (readU16(bytes, at) shl Short.SIZE_BITS) or readU16(bytes, at + 2)
 
     private companion object {
         const val TYPOGRAPHY = "src/main/java/com/fabledsword/minstrel/theme/Typography.kt"

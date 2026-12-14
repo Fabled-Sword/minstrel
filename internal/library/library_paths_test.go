@@ -3,7 +3,6 @@ package library
 import (
 	"context"
 	"errors"
-	"io"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -97,7 +96,7 @@ func TestSetRoots_TracksMoveWithTheirFolder_Integration(t *testing.T) {
 	newRoot := filepath.Dir(moved)
 	track, _, _ := seedTrack(t, pool, filepath.Join(old, "Artist", "a.mp3"))
 
-	s := New(pool, slog.New(slog.NewTextHandler(io.Discard, nil)), []string{old}, nil)
+	s := New(pool, slog.New(slog.DiscardHandler), []string{old}, nil)
 	res, err := s.SetRoots(ctx, []RootChange{{Path: newRoot, Was: old}})
 	if err != nil {
 		t.Fatal(err)
@@ -135,7 +134,7 @@ func TestSetRoots_RefusesAMoveToAFolderWithoutTheFiles_Integration(t *testing.T)
 	wrong := mkdir(t, base, "elsewhere")
 	seedTrack(t, pool, filepath.Join(old, "a.mp3"))
 
-	s := New(pool, slog.New(slog.NewTextHandler(io.Discard, nil)), []string{old}, nil)
+	s := New(pool, slog.New(slog.DiscardHandler), []string{old}, nil)
 	var re *RootsError
 	if _, err := s.SetRoots(ctx, []RootChange{{Path: wrong, Was: old}}); !errors.As(err, &re) {
 		t.Fatalf("err %v; want a RootsError", err)

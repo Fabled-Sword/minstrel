@@ -31,15 +31,15 @@ func TestResolveByID_InvalidUUID(t *testing.T) {
 		return fakeRow{}, nil
 	}
 	r := reqWithParam(t, "id", "not-a-uuid")
-	row, apiErr := resolveByID(r, "id", fetch, "track")
+	row, apiErr := resolveByID(r, nil, "id", fetch, "track")
 	if apiErr == nil {
 		t.Fatalf("expected apiErr, got nil (row=%+v)", row)
 	}
-	if apiErr.Status != 400 {
-		t.Errorf("Status: got %d, want 400", apiErr.Status)
+	if apiErr.Status != 404 {
+		t.Errorf("Status: got %d, want 404", apiErr.Status)
 	}
-	if apiErr.Code != "bad_request" {
-		t.Errorf("Code: got %q, want %q", apiErr.Code, "bad_request")
+	if apiErr.Code != "track_not_found" {
+		t.Errorf("Code: got %q, want %q", apiErr.Code, "track_not_found")
 	}
 	if called != 0 {
 		t.Errorf("fetch was called %d times; expected 0", called)
@@ -51,7 +51,7 @@ func TestResolveByID_NotFound(t *testing.T) {
 		return fakeRow{}, pgx.ErrNoRows
 	}
 	r := reqWithParam(t, "id", "11111111-1111-1111-1111-111111111111")
-	_, apiErr := resolveByID(r, "id", fetch, "track")
+	_, apiErr := resolveByID(r, nil, "id", fetch, "track")
 	if apiErr == nil {
 		t.Fatal("expected apiErr, got nil")
 	}
@@ -69,7 +69,7 @@ func TestResolveByID_Internal(t *testing.T) {
 		return fakeRow{}, cause
 	}
 	r := reqWithParam(t, "id", "11111111-1111-1111-1111-111111111111")
-	_, apiErr := resolveByID(r, "id", fetch, "track")
+	_, apiErr := resolveByID(r, nil, "id", fetch, "track")
 	if apiErr == nil {
 		t.Fatal("expected apiErr, got nil")
 	}
@@ -88,7 +88,7 @@ func TestResolveByID_Success(t *testing.T) {
 		return want, nil
 	}
 	r := reqWithParam(t, "id", "11111111-1111-1111-1111-111111111111")
-	got, apiErr := resolveByID(r, "id", fetch, "track")
+	got, apiErr := resolveByID(r, nil, "id", fetch, "track")
 	if apiErr != nil {
 		t.Fatalf("unexpected apiErr: %v", apiErr)
 	}

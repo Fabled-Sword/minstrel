@@ -137,7 +137,7 @@ func (w *LoudnessBackfillWorker) albumPass(ctx context.Context) (AlbumLoudnessRe
 	}
 	ids := make([]string, len(orphans))
 	for i, id := range orphans {
-		ids[i] = syncpkg.FormatUUID(id)
+		ids[i] = id.String()
 	}
 	if err := syncpkg.LogChanges(ctx, w.pool, syncpkg.EntityAlbum, ids, syncpkg.OpUpsert); err != nil {
 		return res, fmt.Errorf("log orphan album changes: %w", err)
@@ -172,7 +172,7 @@ func (w *LoudnessBackfillWorker) storeAlbumLoudness(
 	// failed log stores nothing, so the digest still differs and the next
 	// pass tries again.
 	if albumVisibleChange(before, a) {
-		if err := syncpkg.LogChange(ctx, w.pool, syncpkg.EntityAlbum, syncpkg.FormatUUID(albumID), syncpkg.OpUpsert); err != nil {
+		if err := syncpkg.LogChange(ctx, w.pool, syncpkg.EntityAlbum, albumID.String(), syncpkg.OpUpsert); err != nil {
 			return fmt.Errorf("log album change: %w", err)
 		}
 	}

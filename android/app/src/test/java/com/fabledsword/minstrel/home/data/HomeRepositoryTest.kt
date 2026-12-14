@@ -33,11 +33,13 @@ class HomeRepositoryTest {
     @BeforeEach
     fun setup() {
         server = MockWebServer().apply { start() }
-        retrofit = Retrofit.Builder()
-            .baseUrl(server.url("/"))
-            .client(OkHttpClient.Builder().build())
-            .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
-            .build()
+        retrofit =
+            Retrofit
+                .Builder()
+                .baseUrl(server.url("/"))
+                .client(OkHttpClient.Builder().build())
+                .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+                .build()
     }
 
     @AfterEach
@@ -52,42 +54,45 @@ class HomeRepositoryTest {
     private fun repo() = HomeRepository(homeIndexDao, metadataProvider, prewarmer, retrofit)
 
     @Test
-    fun `rediscover albums emit skeleton tiles then reveal as rows land`() = runTest {
-        val indexRow = CachedHomeIndexEntity(
-            section = HomeRepository.SECTION_REDISCOVER_ALBUMS,
-            position = 0,
-            entityType = "album",
-            entityId = "al1",
-        )
-        every {
-            homeIndexDao.observeBySection(HomeRepository.SECTION_REDISCOVER_ALBUMS)
-        } returns flowOf(listOf(indexRow))
-        val albumFlow = MutableStateFlow<AlbumRef?>(null)
-        every { metadataProvider.observeAlbum("al1") } returns albumFlow
+    fun `rediscover albums emit skeleton tiles then reveal as rows land`() =
+        runTest {
+            val indexRow =
+                CachedHomeIndexEntity(
+                    section = HomeRepository.SECTION_REDISCOVER_ALBUMS,
+                    position = 0,
+                    entityType = "album",
+                    entityId = "al1",
+                )
+            every {
+                homeIndexDao.observeBySection(HomeRepository.SECTION_REDISCOVER_ALBUMS)
+            } returns flowOf(listOf(indexRow))
+            val albumFlow = MutableStateFlow<AlbumRef?>(null)
+            every { metadataProvider.observeAlbum("al1") } returns albumFlow
 
-        repo().observeRediscoverAlbums().test {
-            val skeleton = awaitItem()
-            assertEquals(1, skeleton.size)
-            assertEquals("al1", skeleton[0].id)
-            assertNull(skeleton[0].value)   // skeleton in position
+            repo().observeRediscoverAlbums().test {
+                val skeleton = awaitItem()
+                assertEquals(1, skeleton.size)
+                assertEquals("al1", skeleton[0].id)
+                assertNull(skeleton[0].value) // skeleton in position
 
-            albumFlow.value = AlbumRef(id = "al1", title = "Geomantic", artistId = "a1")
-            val revealed = awaitItem()
-            assertEquals("al1", revealed[0].id)
-            assertEquals("Geomantic", revealed[0].value?.title)   // tile reveals
-            cancelAndIgnoreRemainingEvents()
+                albumFlow.value = AlbumRef(id = "al1", title = "Geomantic", artistId = "a1")
+                val revealed = awaitItem()
+                assertEquals("al1", revealed[0].id)
+                assertEquals("Geomantic", revealed[0].value?.title) // tile reveals
+                cancelAndIgnoreRemainingEvents()
+            }
         }
-    }
 
     @Test
-    fun `empty section emits empty list`() = runTest {
-        every {
-            homeIndexDao.observeBySection(HomeRepository.SECTION_REDISCOVER_ALBUMS)
-        } returns flowOf(emptyList())
+    fun `empty section emits empty list`() =
+        runTest {
+            every {
+                homeIndexDao.observeBySection(HomeRepository.SECTION_REDISCOVER_ALBUMS)
+            } returns flowOf(emptyList())
 
-        repo().observeRediscoverAlbums().test {
-            assertEquals(0, awaitItem().size)
-            awaitComplete()
+            repo().observeRediscoverAlbums().test {
+                assertEquals(0, awaitItem().size)
+                awaitComplete()
+            }
         }
-    }
 }

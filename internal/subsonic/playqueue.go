@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/Fabled-Sword/minstrel/internal/db"
 	"github.com/Fabled-Sword/minstrel/internal/db/dbq"
 )
 
@@ -69,7 +70,7 @@ func (b *browseHandlers) getPlayQueue(w http.ResponseWriter, r *http.Request) {
 		ChangedBy: saved.ChangedBy,
 		Entries:   songs,
 	}
-	current := uuidToID(saved.CurrentTrackID)
+	current := saved.CurrentTrackID.String()
 	if current != "" && slices.ContainsFunc(songs, func(s SongRef) bool { return s.ID == current }) {
 		queue.Current = current
 		queue.Position = saved.PositionMs
@@ -103,7 +104,7 @@ func (b *browseHandlers) savePlayQueue(w http.ResponseWriter, r *http.Request) {
 	}
 	ids := make([]pgtype.UUID, 0, len(raw))
 	for _, s := range raw {
-		id, ok := parseUUID(s)
+		id, ok := db.ParseUUID(s)
 		if !ok {
 			WriteFail(w, r, ErrDataNotFound, "Song not found: "+s)
 			return
@@ -112,7 +113,7 @@ func (b *browseHandlers) savePlayQueue(w http.ResponseWriter, r *http.Request) {
 	}
 	var current pgtype.UUID
 	if s := params.Get("current"); s != "" {
-		if current, ok = parseUUID(s); !ok {
+		if current, ok = db.ParseUUID(s); !ok {
 			WriteFail(w, r, ErrDataNotFound, "Song not found: "+s)
 			return
 		}

@@ -12,7 +12,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/Fabled-Sword/minstrel/internal/db/dbq"
-	syncpkg "github.com/Fabled-Sword/minstrel/internal/sync"
 )
 
 // Duplicate resolver.
@@ -218,7 +217,7 @@ func linkSongs(
 		}
 		moved, err := linkSong(ctx, pool, ids)
 		if err != nil {
-			logger.Warn("duplicate resolve: song link failed", "group_id", syncpkg.FormatUUID(g.id), "err", err)
+			logger.Warn("duplicate resolve: song link failed", "group_id", g.id.String(), "err", err)
 			continue
 		}
 		if moved {
@@ -273,7 +272,7 @@ func foldResolveGroups(rows []dbq.ListDuplicateGroupsForResolveRow) []*resolveGr
 func (g *resolveGroup) classify() {
 	cm := make([]ClassifyMember, len(g.members))
 	for i, m := range g.members {
-		cm[i] = ClassifyMember{AlbumID: syncpkg.FormatUUID(m.AlbumID), Title: m.Title, ArtistName: m.ArtistName}
+		cm[i] = ClassifyMember{AlbumID: m.AlbumID.String(), Title: m.Title, ArtistName: m.ArtistName}
 	}
 	g.class = ClassifyDuplicateGroup(g.tier, cm)
 	g.note = resolveNote(g)

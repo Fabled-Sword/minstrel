@@ -21,7 +21,7 @@ func newDeezerTestProvider(t *testing.T, baseURL string) *deezerProvider {
 	t.Cleanup(func() { deezerBaseURL = old })
 
 	p := &deezerProvider{client: providers.NewHTTPClient(providers.HTTPOptions{Name: "deezer", HTTPClient: &http.Client{Timeout: 5 * time.Second}, BaseBackoff: time.Millisecond})}
-	p.enabled.Store(true)
+	_ = p.Configure(ProviderSettings{Enabled: true})
 	return p
 }
 
@@ -83,7 +83,7 @@ func TestDeezer_FetchArtistArt_NameMismatch(t *testing.T) {
 
 func TestDeezer_FetchArtistArt_EmptyName(t *testing.T) {
 	p := &deezerProvider{client: providers.NewHTTPClient(providers.HTTPOptions{Name: "deezer", HTTPClient: &http.Client{Timeout: 5 * time.Second}, BaseBackoff: time.Millisecond})}
-	p.enabled.Store(true)
+	_ = p.Configure(ProviderSettings{Enabled: true})
 	_, _, err := p.FetchArtistArt(context.Background(), ArtistRef{})
 	if !errors.Is(err, ErrNotFound) {
 		t.Errorf("err = %v, want ErrNotFound on empty Name", err)
@@ -140,7 +140,7 @@ func TestDeezer_FetchAlbumCover_TitleMismatch(t *testing.T) {
 
 func TestDeezer_FetchAlbumCover_MissingFields(t *testing.T) {
 	p := &deezerProvider{client: providers.NewHTTPClient(providers.HTTPOptions{Name: "deezer", HTTPClient: &http.Client{Timeout: 5 * time.Second}, BaseBackoff: time.Millisecond})}
-	p.enabled.Store(true)
+	_ = p.Configure(ProviderSettings{Enabled: true})
 
 	cases := []AlbumRef{
 		{},
@@ -175,7 +175,7 @@ func TestDeezer_RateLimit_Serializes(t *testing.T) {
 		MinInterval: deezerMinPeriod,
 		BaseBackoff: time.Millisecond,
 	})}
-	p.enabled.Store(true)
+	_ = p.Configure(ProviderSettings{Enabled: true})
 
 	start := time.Now()
 	_, _, _ = p.FetchArtistArt(context.Background(), ArtistRef{Name: "A"})

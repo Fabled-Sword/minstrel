@@ -11,5 +11,7 @@ interface ReplayGainApi {
      * missing from `items` has not been measured yet.
      */
     @GET("api/tracks/replay-gain")
-    suspend fun getReplayGain(@Query("ids") ids: String): ReplayGainResponseWire
+    suspend fun getReplayGain(
+        @Query("ids") ids: String,
+    ): ReplayGainResponseWire
 }

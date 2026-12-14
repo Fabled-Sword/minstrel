@@ -317,6 +317,8 @@ func (r *LeveledRenderer) evict(keep string) {
 	}
 }
 
+// ffmpegRenderLeveled runs at normal priority, not through proc.Gently:
+// someone pressed play and is waiting to hear it.
 func ffmpegRenderLeveled(ctx context.Context, src, dst string, g LeveledGain, s leveledSource) error {
 	out, err := exec.CommandContext(ctx, "ffmpeg", leveledRenderArgs(src, dst, g, s)...).CombinedOutput()
 	if err != nil {

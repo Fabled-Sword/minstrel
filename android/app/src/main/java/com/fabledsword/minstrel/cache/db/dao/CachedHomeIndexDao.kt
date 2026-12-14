@@ -44,7 +44,10 @@ interface CachedHomeIndexDao {
      * sequence rather than as a single content swap.
      */
     @Transaction
-    suspend fun replaceSections(sections: List<String>, rows: List<CachedHomeIndexEntity>) {
+    suspend fun replaceSections(
+        sections: List<String>,
+        rows: List<CachedHomeIndexEntity>,
+    ) {
         deleteSections(sections)
         if (rows.isNotEmpty()) upsertAll(rows)
     }

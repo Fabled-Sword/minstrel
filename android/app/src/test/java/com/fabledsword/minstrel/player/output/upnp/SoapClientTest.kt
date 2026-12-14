@@ -35,86 +35,92 @@ class SoapClientTest {
     }
 
     @Test
-    fun `SetAVTransportURI envelope sent with correct SOAPACTION header`() = runTest {
-        server.enqueue(
-            MockResponse()
-                .setBody(setUriResponseBody())
-                .setHeader("Content-Type", "text/xml"),
-        )
+    fun `SetAVTransportURI envelope sent with correct SOAPACTION header`() =
+        runTest {
+            server.enqueue(
+                MockResponse()
+                    .setBody(setUriResponseBody())
+                    .setHeader("Content-Type", "text/xml"),
+            )
 
-        client.call(
-            controlUrl = server.url("/avt/Control"),
-            serviceType = "urn:schemas-upnp-org:service:AVTransport:1",
-            action = "SetAVTransportURI",
-            args = mapOf(
-                "InstanceID" to "0",
-                "CurrentURI" to "http://server/api/tracks/x/stream?token=t&exp=1",
-                "CurrentURIMetaData" to "",
-            ),
-        )
-
-        val recorded = server.takeRequest()
-        assertEquals(
-            "\"urn:schemas-upnp-org:service:AVTransport:1#SetAVTransportURI\"",
-            recorded.getHeader("SOAPACTION"),
-        )
-        val body = recorded.body.readUtf8()
-        assertTrue(
-            body.contains("<u:SetAVTransportURI"),
-            "envelope missing <u:SetAVTransportURI: $body",
-        )
-        assertTrue(
-            body.contains(
-                "<CurrentURI>http://server/api/tracks/x/stream?token=t&amp;exp=1</CurrentURI>",
-            ),
-            "envelope missing escaped CurrentURI: $body",
-        )
-    }
-
-    @Test
-    fun `XML special chars in args are escaped`() = runTest {
-        server.enqueue(
-            MockResponse()
-                .setBody(setUriResponseBody())
-                .setHeader("Content-Type", "text/xml"),
-        )
-
-        client.call(
-            controlUrl = server.url("/avt/Control"),
-            serviceType = "urn:schemas-upnp-org:service:AVTransport:1",
-            action = "SetAVTransportURI",
-            args = mapOf("CurrentURI" to "a&b<c>\"d'e"),
-        )
-
-        val recorded = server.takeRequest()
-        val body = recorded.body.readUtf8()
-        assertTrue(
-            body.contains("a&amp;b&lt;c&gt;&quot;d&apos;e"),
-            "expected all five XML escapes in body, got: $body",
-        )
-    }
-
-    @Test
-    fun `SOAP fault becomes SoapFaultException`() = runTest {
-        server.enqueue(
-            MockResponse()
-                .setResponseCode(500)
-                .setBody(faultResponseBody())
-                .setHeader("Content-Type", "text/xml"),
-        )
-
-        val ex = assertFailsWith<SoapFaultException> {
             client.call(
                 controlUrl = server.url("/avt/Control"),
                 serviceType = "urn:schemas-upnp-org:service:AVTransport:1",
-                action = "Play",
-                args = mapOf("InstanceID" to "0", "Speed" to "1"),
+                action = "SetAVTransportURI",
+                args =
+                    mapOf(
+                        "InstanceID" to "0",
+                        "CurrentURI" to "http://server/api/tracks/x/stream?token=t&exp=1",
+                        "CurrentURIMetaData" to "",
+                    ),
+            )
+
+            val recorded = server.takeRequest()
+            assertEquals(
+                "\"urn:schemas-upnp-org:service:AVTransport:1#SetAVTransportURI\"",
+                recorded.getHeader("SOAPACTION"),
+            )
+            val body = recorded.body.readUtf8()
+            assertTrue(
+                body.contains("<u:SetAVTransportURI"),
+                "envelope missing <u:SetAVTransportURI: $body",
+            )
+            assertTrue(
+                body.contains(
+                    "<CurrentURI>http://server/api/tracks/x/stream?token=t&amp;exp=1</CurrentURI>",
+                ),
+                "envelope missing escaped CurrentURI: $body",
             )
         }
-        assertEquals("402", ex.code)
-    }
 
-    private fun setUriResponseBody(): String = """
+    @Test
+    fun `XML special chars in args are escaped`() =
+        runTest {
+            server.enqueue(
+                MockResponse()
+                    .setBody(setUriResponseBody())
+                    .setHeader("Content-Type", "text/xml"),
+            )
+
+            client.call(
+                controlUrl = server.url("/avt/Control"),
+                serviceType = "urn:schemas-upnp-org:service:AVTransport:1",
+                action = "SetAVTransportURI",
+                args = mapOf("CurrentURI" to "a&b<c>\"d'e"),
+            )
+
+            val recorded = server.takeRequest()
+            val body = recorded.body.readUtf8()
+            assertTrue(
+                body.contains("a&amp;b&lt;c&gt;&quot;d&apos;e"),
+                "expected all five XML escapes in body, got: $body",
+            )
+        }
+
+    @Test
+    fun `SOAP fault becomes SoapFaultException`() =
+        runTest {
+            server.enqueue(
+                MockResponse()
+                    .setResponseCode(500)
+                    .setBody(faultResponseBody())
+                    .setHeader("Content-Type", "text/xml"),
+            )
+
+            val ex =
+                assertFailsWith<SoapFaultException> {
+                    client.call(
+                        controlUrl = server.url("/avt/Control"),
+                        serviceType = "urn:schemas-upnp-org:service:AVTransport:1",
+                        action = "Play",
+                        args = mapOf("InstanceID" to "0", "Speed" to "1"),
+                    )
+                }
+            assertEquals("402", ex.code)
+        }
+
+    private fun setUriResponseBody(): String =
+        """
         <?xml version="1.0"?>
         <s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"
                     s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/">
@@ -123,9 +129,10 @@ class SoapClientTest {
                 xmlns:u="urn:schemas-upnp-org:service:AVTransport:1"/>
           </s:Body>
         </s:Envelope>
-    """.trimIndent()
+        """.trimIndent()
 
-    private fun faultResponseBody(): String = """
+    private fun faultResponseBody(): String =
+        """
         <?xml version="1.0"?>
         <s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"
                     s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/">
@@ -142,5 +149,5 @@ class SoapClientTest {
             </s:Fault>
           </s:Body>
         </s:Envelope>
-    """.trimIndent()
+        """.trimIndent()
 }

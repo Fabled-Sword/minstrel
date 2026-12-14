@@ -31,34 +31,36 @@ import javax.inject.Singleton
  * the construct-the-singleton trick in `MinstrelApplication`.
  */
 @Singleton
-class CacheIndexer @Inject constructor(
-    playerController: PlayerController,
-    private val dao: AudioCacheIndexDao,
-    @ApplicationScope private val scope: CoroutineScope,
-) {
-    init {
-        scope.launch {
-            playerController.uiState
-                .map { it.currentTrack }
-                .distinctUntilChanged { a, b -> a?.id == b?.id }
-                .collect { track -> if (track != null) record(track) }
+class CacheIndexer
+    @Inject
+    constructor(
+        playerController: PlayerController,
+        private val dao: AudioCacheIndexDao,
+        @ApplicationScope private val scope: CoroutineScope,
+    ) {
+        init {
+            scope.launch {
+                playerController.uiState
+                    .map { it.currentTrack }
+                    .distinctUntilChanged { a, b -> a?.id == b?.id }
+                    .collect { track -> if (track != null) record(track) }
+            }
         }
-    }
 
-    private suspend fun record(track: TrackRef) {
-        val now = Clock.System.now()
-        if (dao.get(track.id) != null) {
-            dao.touchLastPlayed(track.id, now)
-        } else {
-            dao.upsert(
-                AudioCacheIndexEntity(
-                    trackId = track.id,
-                    path = track.streamUrl,
-                    sizeBytes = 0,
-                    lastPlayedAt = now,
-                    source = CacheSource.INCIDENTAL,
-                ),
-            )
+        private suspend fun record(track: TrackRef) {
+            val now = Clock.System.now()
+            if (dao.get(track.id) != null) {
+                dao.touchLastPlayed(track.id, now)
+            } else {
+                dao.upsert(
+                    AudioCacheIndexEntity(
+                        trackId = track.id,
+                        path = track.streamUrl,
+                        sizeBytes = 0,
+                        lastPlayedAt = now,
+                        source = CacheSource.INCIDENTAL,
+                    ),
+                )
+            }
         }
     }
-}

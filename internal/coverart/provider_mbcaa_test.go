@@ -14,8 +14,8 @@ import (
 // a test server.
 func newMBCAAProviderForTest(t *testing.T, mockURL string) *mbcaaProvider {
 	t.Helper()
-	resetRegistryForTests()
-	t.Cleanup(resetRegistryForTests)
+	ResetRegistryForTests()
+	t.Cleanup(ResetRegistryForTests)
 
 	p := newMBCAAProvider(FetcherConfig{
 		BaseURL:    mockURL,
@@ -24,7 +24,7 @@ func newMBCAAProviderForTest(t *testing.T, mockURL string) *mbcaaProvider {
 		HTTPClient: &http.Client{Timeout: 5 * time.Second},
 	})
 	Register(p)
-	p.enabled.Store(true)
+	_ = p.Configure(ProviderSettings{Enabled: true})
 	return p
 }
 
@@ -70,31 +70,11 @@ func TestMBCAAProvider_FetchAlbumCover_DisabledReturnsNotFound(t *testing.T) {
 	defer srv.Close()
 
 	p := newMBCAAProviderForTest(t, srv.URL)
-	p.enabled.Store(false)
+	_ = p.Configure(ProviderSettings{Enabled: false})
 
 	_, err := p.FetchAlbumCover(context.Background(), AlbumRef{MBID: "any"})
 	if !errors.Is(err, ErrNotFound) {
 		t.Errorf("err = %v, want ErrNotFound (disabled)", err)
-	}
-}
-
-func TestMBCAAProvider_Configure_TogglesEnabled(t *testing.T) {
-	resetRegistryForTests()
-	defer resetRegistryForTests()
-	p := newMBCAAProvider(FetcherConfig{})
-
-	if err := p.Configure(ProviderSettings{Enabled: true}); err != nil {
-		t.Fatalf("Configure: %v", err)
-	}
-	if !p.enabled.Load() {
-		t.Error("after Configure(Enabled: true), enabled = false")
-	}
-
-	if err := p.Configure(ProviderSettings{Enabled: false}); err != nil {
-		t.Fatalf("Configure: %v", err)
-	}
-	if p.enabled.Load() {
-		t.Error("after Configure(Enabled: false), enabled = true")
 	}
 }
 
@@ -123,8 +103,8 @@ func TestMBCAAProvider_TestConnection_PropagatesTransient(t *testing.T) {
 }
 
 func TestNewMBCAAProviderFromConfig_ReplacesRegisteredConfig(t *testing.T) {
-	resetRegistryForTests()
-	defer resetRegistryForTests()
+	ResetRegistryForTests()
+	defer ResetRegistryForTests()
 
 	// Pre-register with default config (mimics init() behaviour).
 	Register(newMBCAAProvider(FetcherConfig{}))

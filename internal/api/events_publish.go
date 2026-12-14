@@ -18,7 +18,7 @@ func (h *handlers) publishLikeEvent(userID, entityID pgtype.UUID, entityType str
 	if h.eventbus == nil {
 		return
 	}
-	h.eventbus.Publish(eventbus.LikeChanged(uuidToString(userID), entityType, uuidToString(entityID), liked))
+	h.eventbus.Publish(eventbus.LikeChanged(userID.String(), entityType, entityID.String(), liked))
 }
 
 // publishQuarantineEvent broadcasts a quarantine action. User-side
@@ -33,13 +33,13 @@ func (h *handlers) publishQuarantineEvent(kind string, userID, trackID pgtype.UU
 	}
 	scope := ""
 	if !broadcast {
-		scope = uuidToString(userID)
+		scope = userID.String()
 	}
 	h.eventbus.Publish(eventbus.Event{
 		Kind:   kind,
 		UserID: scope,
 		Data: map[string]any{
-			"track_id": uuidToString(trackID),
+			"track_id": trackID.String(),
 		},
 	})
 }
@@ -54,7 +54,7 @@ func (h *handlers) publishSystemRebuilt(userID pgtype.UUID) {
 	}
 	h.eventbus.Publish(eventbus.Event{
 		Kind:   "playlist.system_rebuilt",
-		UserID: uuidToString(userID),
+		UserID: userID.String(),
 		Data:   map[string]any{},
 	})
 }

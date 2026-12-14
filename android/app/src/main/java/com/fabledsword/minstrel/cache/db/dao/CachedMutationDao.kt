@@ -24,7 +24,10 @@ interface CachedMutationDao {
         "UPDATE cached_mutations SET attempts = attempts + 1, lastAttemptAt = :at " +
             "WHERE id = :id",
     )
-    suspend fun recordAttempt(id: Long, at: Instant)
+    suspend fun recordAttempt(
+        id: Long,
+        at: Instant,
+    )
 
     @Query("DELETE FROM cached_mutations WHERE id = :id")
     suspend fun delete(id: Long)

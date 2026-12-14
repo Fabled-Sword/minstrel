@@ -25,45 +25,47 @@ import javax.inject.Singleton
  * process is alive (the app open, or music playing).
  */
 @Singleton
-class DeliveryLauncher @Inject constructor(
-    @ApplicationContext private val context: Context,
-    authStore: AuthStore,
-    eventsStream: EventsStream,
-    sync: NotificationSync,
-    @ApplicationScope scope: CoroutineScope,
-) {
-    init {
-        val signedIn = authStore.sessionCookie.map { !it.isNullOrEmpty() }.distinctUntilChanged()
+class DeliveryLauncher
+    @Inject
+    constructor(
+        @ApplicationContext private val context: Context,
+        authStore: AuthStore,
+        eventsStream: EventsStream,
+        sync: NotificationSync,
+        @ApplicationScope scope: CoroutineScope,
+    ) {
+        init {
+            val signedIn = authStore.sessionCookie.map { !it.isNullOrEmpty() }.distinctUntilChanged()
 
-        scope.launch {
-            combine(signedIn, authStore.backgroundDelivery, ::deliveryWanted)
-                .distinctUntilChanged()
-                .collect { wanted -> if (wanted) DeliveryService.start(context) else DeliveryService.stop(context) }
-        }
+            scope.launch {
+                combine(signedIn, authStore.backgroundDelivery, ::deliveryWanted)
+                    .distinctUntilChanged()
+                    .collect { wanted -> if (wanted) DeliveryService.start(context) else DeliveryService.stop(context) }
+            }
 
-        // A nudge and a reconnect mean the same thing: go and look. The
-        // stream only runs while signed in, so neither fires signed out.
-        scope.launch {
-            eventsStream.events
-                .filter { it.kind == NOTIFICATION_CREATED }
-                .collect { sync.catchUp() }
-        }
-        scope.launch {
-            eventsStream.connected.filter { it }.collect { sync.catchUp() }
-        }
+            // A nudge and a reconnect mean the same thing: go and look. The
+            // stream only runs while signed in, so neither fires signed out.
+            scope.launch {
+                eventsStream.events
+                    .filter { it.kind == NOTIFICATION_CREATED }
+                    .collect { sync.catchUp() }
+            }
+            scope.launch {
+                eventsStream.connected.filter { it }.collect { sync.catchUp() }
+            }
 
-        // A sign-out, not the signed-out start a cold launch begins with
-        // before the session loads: that would wipe the mark on every start.
-        scope.launch {
-            var wasSignedIn = false
-            signedIn.collect { now ->
-                if (wasSignedIn && !now) sync.forget()
-                wasSignedIn = now
+            // A sign-out, not the signed-out start a cold launch begins with
+            // before the session loads: that would wipe the mark on every start.
+            scope.launch {
+                var wasSignedIn = false
+                signedIn.collect { now ->
+                    if (wasSignedIn && !now) sync.forget()
+                    wasSignedIn = now
+                }
             }
         }
-    }
 
-    private companion object {
-        const val NOTIFICATION_CREATED = "notification.created"
+        private companion object {
+            const val NOTIFICATION_CREATED = "notification.created"
+        }
     }
-}

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Heart, HeartOff, ListMusic, Plus, Disc3 } from 'lucide-svelte';
+  import { Heart, HeartOff, ListMusic, Plus, Disc3 } from '@lucide/svelte';
   import { goto } from '$app/navigation';
   import { useQueryClient } from '@tanstack/svelte-query';
   import { createLikedIdsQuery, likeEntity, unlikeEntity } from '#lib/api/likes.js';
@@ -45,9 +45,9 @@
   const all = $derived(entity === 'artist' ? ' all' : '');
 
   const queryClient = useQueryClient();
-  const likedQ = $derived(createLikedIdsQuery());
+  const likedQ = createLikedIdsQuery();
   const liked = $derived.by(() => {
-    const data = $likedQ?.data;
+    const data = likedQ.data;
     if (!data) return false;
     return (entity === 'album' ? data.album_ids : data.artist_ids).includes(id);
   });

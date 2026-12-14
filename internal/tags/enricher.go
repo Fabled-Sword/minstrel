@@ -7,6 +7,8 @@ import (
 	"log/slog"
 	"sort"
 
+	"github.com/Fabled-Sword/minstrel/internal/db"
+
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -69,7 +71,7 @@ func (e *Enricher) EnrichTrack(ctx context.Context, trackID pgtype.UUID, ref Tra
 			fetch:      func(c context.Context) ([]Tag, error) { return provider.FetchTrackTags(c, ref) },
 		})
 	}
-	res := e.runChain(ctx, calls, "track_id", uuidString(trackID))
+	res := e.runChain(ctx, calls, "track_id", trackID.String())
 
 	if len(res.merged) > 0 {
 		top := topKByWeight(res.merged, e.topK)
@@ -189,10 +191,7 @@ func (e *Enricher) EnrichTrackBatch(ctx context.Context, limit int,
 	if limit == 0 {
 		return 0, 0, 0, nil
 	}
-	queryLimit := int32(limit)
-	if limit < 0 {
-		queryLimit = 1<<31 - 1
-	}
+	queryLimit := db.BatchLimit(limit)
 	q := dbq.New(e.pool)
 	rows, qerr := q.ListTracksMissingTags(ctx, dbq.ListTracksMissingTagsParams{
 		TagSourcesVersion: e.settings.CurrentVersion(),
@@ -218,7 +217,7 @@ func (e *Enricher) EnrichTrackBatch(ctx context.Context, limit int,
 		}
 		oc, eerr := e.EnrichTrack(ctx, r.ID, ref)
 		if eerr != nil {
-			e.logger.Warn("tags: batch entry failed", "track_id", uuidString(r.ID), "err", eerr)
+			e.logger.Warn("tags: batch entry failed", "track_id", r.ID.String(), "err", eerr)
 			errored++
 		} else {
 			switch oc {
@@ -291,13 +290,4 @@ func sourceLabel(ids []string) string {
 	default:
 		return sourceMixed
 	}
-}
-
-// uuidString renders a pgtype.UUID for logs.
-func uuidString(u pgtype.UUID) string {
-	if !u.Valid {
-		return "<nil>"
-	}
-	return fmt.Sprintf("%x-%x-%x-%x-%x",
-		u.Bytes[0:4], u.Bytes[4:6], u.Bytes[6:8], u.Bytes[8:10], u.Bytes[10:16])
 }

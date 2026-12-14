@@ -3,7 +3,7 @@
   import { SvelteSet } from 'svelte/reactivity';
   import { goto } from '$app/navigation';
   import { useQueryClient } from '@tanstack/svelte-query';
-  import { Bell } from 'lucide-svelte';
+  import { Bell } from '@lucide/svelte';
   import {
     badgeLabel,
     createNotificationsQuery,
@@ -20,10 +20,10 @@
   // is reading it: what it shows is marked read at once.
 
   const client = useQueryClient();
-  const unreadStore = createUnreadCountQuery();
-  const listStore = createNotificationsQuery();
-  const unread = $derived(($unreadStore.data as number | undefined) ?? 0);
-  const items = $derived((($listStore.data?.items ?? []) as NotificationItem[]));
+  const unreadQ = createUnreadCountQuery();
+  const listQ = createNotificationsQuery();
+  const unread = $derived((unreadQ.data as number | undefined) ?? 0);
+  const items = $derived(((listQ.data?.items ?? []) as NotificationItem[]));
   const badge = $derived(badgeLabel(unread));
 
   let open = $state(false);
@@ -144,7 +144,7 @@
                     class="block text-sm {looksNew(item) ? 'font-medium text-text-primary' : 'text-text-secondary'}"
                   >
                     {item.title}
-                    {#if looksNew(item)}<span class="sr-only"> (new)</span>{/if}
+                    {#if looksNew(item)}<span class="sr-only">{' '}(new)</span>{/if}
                   </span>
                   {#if item.body}
                     <span class="block text-sm text-text-secondary">{item.body}</span>

@@ -2,7 +2,6 @@ package library
 
 import (
 	"context"
-	"io"
 	"log/slog"
 	"math"
 	"path/filepath"
@@ -10,7 +9,6 @@ import (
 
 	"github.com/Fabled-Sword/minstrel/internal/db/dbq"
 	"github.com/Fabled-Sword/minstrel/internal/dbtest"
-	syncpkg "github.com/Fabled-Sword/minstrel/internal/sync"
 )
 
 // histAt builds a histogram of n blocks all at one loudness.
@@ -153,7 +151,7 @@ func TestAlbumLoudness_Integration(t *testing.T) {
 		}
 		return
 	}
-	w := NewLoudnessBackfillWorker(pool, slog.New(slog.NewTextHandler(io.Discard, nil)), nil)
+	w := NewLoudnessBackfillWorker(pool, slog.New(slog.DiscardHandler), nil)
 	w.albumBatch = 1 // forces the keyset cursor across queries
 	pass := func() AlbumLoudnessResult {
 		t.Helper()
@@ -169,7 +167,7 @@ func TestAlbumLoudness_Integration(t *testing.T) {
 		var n int
 		if err := pool.QueryRow(ctx, `SELECT count(*) FROM library_changes
 		                               WHERE entity_type = 'album' AND entity_id = $1`,
-			syncpkg.FormatUUID(album.ID)).Scan(&n); err != nil {
+			album.ID.String()).Scan(&n); err != nil {
 			t.Fatalf("count album changes: %v", err)
 		}
 		return n

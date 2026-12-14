@@ -6,7 +6,6 @@ import (
 	"net/url"
 	"path"
 	"strings"
-	"sync/atomic"
 	"time"
 
 	"github.com/Fabled-Sword/minstrel/internal/providers"
@@ -38,9 +37,8 @@ var lastfmPlaceholderHashes = map[string]bool{
 // operator-supplied API key — provider stays effectively disabled
 // (returns ErrNotFound on every call) when key is empty.
 type lastfmProvider struct {
-	enabled atomic.Bool
-	apiKey  atomic.Pointer[string]
-	client  *providers.HTTPClient
+	providers.Configured
+	client *providers.HTTPClient
 }
 
 func init() {
@@ -59,21 +57,6 @@ func (p *lastfmProvider) DisplayName() string  { return "Last.fm" }
 func (p *lastfmProvider) RequiresAPIKey() bool { return true }
 func (p *lastfmProvider) DefaultEnabled() bool { return false }
 
-func (p *lastfmProvider) Configure(s ProviderSettings) error {
-	p.enabled.Store(s.Enabled)
-	key := s.APIKey
-	p.apiKey.Store(&key)
-	return nil
-}
-
-// currentKey returns the configured API key (empty string when unset).
-func (p *lastfmProvider) currentKey() string {
-	if k := p.apiKey.Load(); k != nil {
-		return *k
-	}
-	return ""
-}
-
 // FetchArtistArt prefers MBID-based lookup (artist.getInfo accepts
 // &mbid=) and falls back to artist-name search. Returns ErrNotFound
 // on:
@@ -84,7 +67,7 @@ func (p *lastfmProvider) currentKey() string {
 // Last.fm has a single artist image (no separate fanart) — return
 // it as thumb, leave fanart nil.
 func (p *lastfmProvider) FetchArtistArt(ctx context.Context, ref ArtistRef) (thumb, fanart []byte, err error) {
-	if !p.enabled.Load() || p.currentKey() == "" {
+	if !p.Enabled() || p.APIKey() == "" {
 		return nil, nil, ErrNotFound
 	}
 	if ref.MBID == "" && ref.Name == "" {
@@ -93,7 +76,7 @@ func (p *lastfmProvider) FetchArtistArt(ctx context.Context, ref ArtistRef) (thu
 
 	q := url.Values{
 		"method":  {"artist.getInfo"},
-		"api_key": {p.currentKey()},
+		"api_key": {p.APIKey()},
 		"format":  {"json"},
 	}
 	if ref.MBID != "" {
@@ -133,7 +116,7 @@ func (p *lastfmProvider) FetchArtistArt(ctx context.Context, ref ArtistRef) (thu
 // has no MBID-only mode that's reliable). MBID is sent as an additional
 // hint when present.
 func (p *lastfmProvider) FetchAlbumCover(ctx context.Context, ref AlbumRef) ([]byte, error) {
-	if !p.enabled.Load() || p.currentKey() == "" {
+	if !p.Enabled() || p.APIKey() == "" {
 		return nil, ErrNotFound
 	}
 	if ref.ArtistName == "" || ref.AlbumTitle == "" {
@@ -142,7 +125,7 @@ func (p *lastfmProvider) FetchAlbumCover(ctx context.Context, ref AlbumRef) ([]b
 
 	q := url.Values{
 		"method":  {"album.getInfo"},
-		"api_key": {p.currentKey()},
+		"api_key": {p.APIKey()},
 		"format":  {"json"},
 		"artist":  {ref.ArtistName},
 		"album":   {ref.AlbumTitle},

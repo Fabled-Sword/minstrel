@@ -1,13 +1,12 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/svelte';
-import { readable } from 'svelte/store';
 
 const cacheState = vi.hoisted(() => ({
   data: { track_ids: ['t1'] as string[], album_ids: [] as string[], artist_ids: [] as string[] }
 }));
 
 vi.mock('#lib/api/likes.js', () => ({
-  createLikedIdsQuery: () => readable({ data: cacheState.data, isPending: false, isError: false }),
+  createLikedIdsQuery: () => ({ data: cacheState.data, isPending: false, isError: false }),
   likeEntity: vi.fn().mockResolvedValue(undefined),
   unlikeEntity: vi.fn().mockResolvedValue(undefined)
 }));

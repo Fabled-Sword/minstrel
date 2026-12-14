@@ -143,7 +143,7 @@ describe('BackupPanel', () => {
     await renderPanel();
     const key = screen.getByLabelText(/secret key/i) as HTMLInputElement;
     expect(key.value).toBe('');
-    expect(key.placeholder).toBe('Key saved');
+    expect(key.placeholder).toBe('Key saved · leave empty to keep it');
     const save = screen.getByRole('button', { name: /^save$/i });
     expect(save).toHaveProperty('disabled', true);
 
@@ -162,6 +162,18 @@ describe('BackupPanel', () => {
         upload_limit_kib: 4096,
         include_music: false
       })
+    );
+  });
+
+  test('Remove takes the saved secret key away, and leaves the rest as saved', async () => {
+    vi.mocked(saveBackups).mockResolvedValue(base);
+    await renderPanel();
+    await fireEvent.input(screen.getByLabelText(/^bucket$/i), { target: { value: 'not-saved-yet' } });
+    await fireEvent.click(screen.getByRole('button', { name: /^remove$/i }));
+    await waitFor(() =>
+      expect(saveBackups).toHaveBeenCalledWith(
+        expect.objectContaining({ bucket: base.config.bucket, secret_key: '', clear_secret_key: true })
+      )
     );
   });
 

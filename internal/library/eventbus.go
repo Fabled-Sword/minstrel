@@ -47,7 +47,7 @@ func publishScanEvent(kind string, runID pgtype.UUID, data map[string]any) {
 	if b == nil {
 		return
 	}
-	payload := map[string]any{"run_id": uuidToBusString(runID)}
+	payload := map[string]any{"run_id": runID.String()}
 	for k, v := range data {
 		payload[k] = v
 	}
@@ -56,26 +56,4 @@ func publishScanEvent(kind string, runID pgtype.UUID, data map[string]any) {
 		UserID: "", // broadcast
 		Data:   payload,
 	})
-}
-
-// uuidToBusString renders a pgtype.UUID in canonical 8-4-4-4-12 form.
-// Inlined to avoid a back-edge dependency on internal/api or another
-// helper-bearing package.
-func uuidToBusString(u pgtype.UUID) string {
-	if !u.Valid {
-		return ""
-	}
-	const hex = "0123456789abcdef"
-	out := make([]byte, 36)
-	pos := 0
-	for i, b := range u.Bytes {
-		if i == 4 || i == 6 || i == 8 || i == 10 {
-			out[pos] = '-'
-			pos++
-		}
-		out[pos] = hex[b>>4]
-		out[pos+1] = hex[b&0xf]
-		pos += 2
-	}
-	return string(out)
 }

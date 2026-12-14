@@ -37,45 +37,49 @@ private const val DEBOUNCE_MS = 2_000L
  * [com.fabledsword.minstrel.MinstrelApplication].
  */
 @Singleton
-class PlaybackErrorReporter @Inject constructor(
-    private val playerController: PlayerController,
-    private val repository: PlaybackErrorRepository,
-    private val networkStatus: NetworkStatusController,
-    @ApplicationScope private val scope: CoroutineScope,
-) {
-    private val outChannel = Channel<String>(Channel.BUFFERED)
+class PlaybackErrorReporter
+    @Inject
+    constructor(
+        private val playerController: PlayerController,
+        private val repository: PlaybackErrorRepository,
+        private val networkStatus: NetworkStatusController,
+        @ApplicationScope private val scope: CoroutineScope,
+    ) {
+        private val outChannel = Channel<String>(Channel.BUFFERED)
 
-    /** Coalesced user-facing snackbar text. Subscribers should show in a SnackbarHost. */
-    val messages: Flow<String> = outChannel.receiveAsFlow()
+        /** Coalesced user-facing snackbar text. Subscribers should show in a SnackbarHost. */
+        val messages: Flow<String> = outChannel.receiveAsFlow()
 
-    init {
-        scope.launch {
-            val buffer = mutableListOf<String>()
-            var debounceJob: kotlinx.coroutines.Job? = null
-            playerController.playbackErrorEvents.collect { event ->
-                // A track failing to play is ambiguous (dead server vs. one bad
-                // file) — let the controller arbitrate via /healthz. No-op when
-                // already Offline; cheap otherwise.
-                networkStatus.reportFailure()
-                // Fire-and-forget the server report — repository handles
-                // success/queue branching so callers don't see throws.
-                scope.launch { repository.report(event) }
-                buffer.add(event.title)
-                debounceJob?.cancel()
-                debounceJob = scope.launch {
-                    delay(DEBOUNCE_MS)
-                    if (buffer.isEmpty()) return@launch
-                    val n = buffer.size
-                    val first = buffer.first()
-                    buffer.clear()
-                    val msg = if (n == 1) {
-                        "Couldn't play \"$first\" — skipping"
-                    } else {
-                        "Skipped $n unplayable tracks"
-                    }
-                    outChannel.trySend(msg)
+        init {
+            scope.launch {
+                val buffer = mutableListOf<String>()
+                var debounceJob: kotlinx.coroutines.Job? = null
+                playerController.playbackErrorEvents.collect { event ->
+                    // A track failing to play is ambiguous (dead server vs. one bad
+                    // file) — let the controller arbitrate via /healthz. No-op when
+                    // already Offline; cheap otherwise.
+                    networkStatus.reportFailure()
+                    // Fire-and-forget the server report — repository handles
+                    // success/queue branching so callers don't see throws.
+                    scope.launch { repository.report(event) }
+                    buffer.add(event.title)
+                    debounceJob?.cancel()
+                    debounceJob =
+                        scope.launch {
+                            delay(DEBOUNCE_MS)
+                            if (buffer.isEmpty()) return@launch
+                            val n = buffer.size
+                            val first = buffer.first()
+                            buffer.clear()
+                            val msg =
+                                if (n == 1) {
+                                    "Couldn't play \"$first\" — skipping"
+                                } else {
+                                    "Skipped $n unplayable tracks"
+                                }
+                            outChannel.trySend(msg)
+                        }
                 }
             }
         }
     }
-}

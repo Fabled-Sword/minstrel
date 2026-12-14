@@ -32,7 +32,7 @@ func markMissing(t *testing.T, pool *pgxpool.Pool, trackID pgtype.UUID) {
 // You seeds from likes. A liked track whose file is gone is not a seed.
 func TestPickTopPlayedTracksForUser_LikedTierSkipsMissing(t *testing.T) {
 	pool := dbtest.Pool(t)
-	u := seedUser(t, pool, "seedmissing")
+	u := dbtest.SeedUser(t, pool, "seedmissing")
 	present := seedTrack(t, pool, "Present", "Seed Artist A")
 	gone := seedTrack(t, pool, "Gone", "Seed Artist B")
 	likeTrack(t, pool, u.ID, present.ID)
@@ -54,7 +54,7 @@ func TestPickTopPlayedTracksForUser_LikedTierSkipsMissing(t *testing.T) {
 func TestPickTopPlayedTrackForArtistByUser_FallbackSkipsMissing(t *testing.T) {
 	pool := dbtest.Pool(t)
 	ctx := context.Background()
-	u := seedUser(t, pool, "songslikemissing")
+	u := dbtest.SeedUser(t, pool, "songslikemissing")
 	older := seedTrack(t, pool, "Older", "Songs Like Artist")
 	newerAlbum := seedAlbumForArtist(t, pool, "Newer Album", older.ArtistID)
 	newer := seedTrackForArtist(t, pool, "Newer", newerAlbum, older.ArtistID)

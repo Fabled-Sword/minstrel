@@ -60,7 +60,7 @@ func TestRevokeMySession_CannotRevokeAnotherUsersSession(t *testing.T) {
 	bobSession := seedSession(t, pool, bob.ID, "203.0.113.9")
 	aliceSession := seedSession(t, pool, alice.ID, "203.0.113.1")
 
-	target := uuidToString(bobSession)
+	target := bobSession.String()
 	req := httptest.NewRequest(http.MethodDelete, "/api/me/sessions/"+target, nil)
 	req = withURLParam(req, "id", target)
 	req = withSession(req, alice, aliceSession)
@@ -89,7 +89,7 @@ func TestRevokeMySession_DeletesOwnSession(t *testing.T) {
 	current := seedSession(t, pool, alice.ID, "203.0.113.1")
 	other := seedSession(t, pool, alice.ID, "198.51.100.7")
 
-	target := uuidToString(other)
+	target := other.String()
 	req := httptest.NewRequest(http.MethodDelete, "/api/me/sessions/"+target, nil)
 	req = withURLParam(req, "id", target)
 	req = withSession(req, alice, current)
@@ -212,8 +212,8 @@ func TestListMySessions_FlagsCurrentAndScopesToUser(t *testing.T) {
 	for _, s := range got {
 		if s.Current {
 			currentCount++
-			if s.ID != uuidToString(current) {
-				t.Errorf("current flagged on %s, want %s", s.ID, uuidToString(current))
+			if s.ID != current.String() {
+				t.Errorf("current flagged on %s, want %s", s.ID, current.String())
 			}
 		}
 		if s.CreatedIP == "" {

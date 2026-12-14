@@ -39,11 +39,11 @@ import com.fabledsword.minstrel.nav.AdminTagSources
 import com.fabledsword.minstrel.nav.AdminUsers
 import com.fabledsword.minstrel.shared.UiState
 import com.fabledsword.minstrel.shared.loadUiState
-import com.fabledsword.minstrel.shared.widgets.ShellContentWindowInsets
 import com.fabledsword.minstrel.shared.widgets.EmptyState
 import com.fabledsword.minstrel.shared.widgets.LoadingCentered
 import com.fabledsword.minstrel.shared.widgets.MinstrelTopAppBar
 import com.fabledsword.minstrel.shared.widgets.PullToRefreshScaffold
+import com.fabledsword.minstrel.shared.widgets.ShellContentWindowInsets
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -56,7 +56,11 @@ import javax.inject.Inject
 
 // ─── State ───────────────────────────────────────────────────────────
 
-data class AdminCounts(val quarantine: Int, val users: Int, val tagSources: Int)
+data class AdminCounts(
+    val quarantine: Int,
+    val users: Int,
+    val tagSources: Int,
+)
 
 /** The admin landing's counts, as the shared [UiState] (never Empty: it always has counts). */
 typealias AdminLandingUiState = UiState<AdminCounts>
@@ -64,31 +68,34 @@ typealias AdminLandingUiState = UiState<AdminCounts>
 // ─── ViewModel ───────────────────────────────────────────────────────
 
 @HiltViewModel
-class AdminLandingViewModel @Inject constructor(
-    private val quarantineRepo: AdminQuarantineRepository,
-    private val usersRepo: AdminUsersRepository,
-    private val tagSourcesRepo: AdminTagSourcesRepository,
-) : ViewModel() {
+class AdminLandingViewModel
+    @Inject
+    constructor(
+        private val quarantineRepo: AdminQuarantineRepository,
+        private val usersRepo: AdminUsersRepository,
+        private val tagSourcesRepo: AdminTagSourcesRepository,
+    ) : ViewModel() {
+        private val internal = MutableStateFlow<AdminLandingUiState>(UiState.Loading)
+        val uiState: StateFlow<AdminLandingUiState> = internal.asStateFlow()
 
-    private val internal = MutableStateFlow<AdminLandingUiState>(UiState.Loading)
-    val uiState: StateFlow<AdminLandingUiState> = internal.asStateFlow()
-
-    init {
-        refresh()
-    }
-
-    fun refresh(): Job = viewModelScope.launch {
-        internal.value = UiState.Loading
-        internal.value = loadUiState {
-            coroutineScope {
-                val qua = async { quarantineRepo.list().size }
-                val usr = async { usersRepo.list().size }
-                val tag = async { tagSourcesRepo.list().count { it.enabled } }
-                UiState.Success(AdminCounts(qua.await(), usr.await(), tag.await()))
-            }
+        init {
+            refresh()
         }
+
+        fun refresh(): Job =
+            viewModelScope.launch {
+                internal.value = UiState.Loading
+                internal.value =
+                    loadUiState {
+                        coroutineScope {
+                            val qua = async { quarantineRepo.list().size }
+                            val usr = async { usersRepo.list().size }
+                            val tag = async { tagSourcesRepo.list().count { it.enabled } }
+                            UiState.Success(AdminCounts(qua.await(), usr.await(), tag.await()))
+                        }
+                    }
+            }
     }
-}
 
 // ─── Screen ──────────────────────────────────────────────────────────
 
@@ -116,21 +123,26 @@ fun AdminLandingScreen(
         ) {
             when (val s = state) {
                 UiState.Loading, UiState.Empty -> LoadingCentered()
-                is UiState.Error -> EmptyState(
-                    title = "Couldn't load admin counts",
-                    body = s.message,
-                )
-                is UiState.Success -> SectionList(
-                    counts = s.data,
-                    navController = navController,
-                )
+                is UiState.Error ->
+                    EmptyState(
+                        title = "Couldn't load admin counts",
+                        body = s.message,
+                    )
+                is UiState.Success ->
+                    SectionList(
+                        counts = s.data,
+                        navController = navController,
+                    )
             }
         }
     }
 }
 
 @Composable
-private fun SectionList(counts: AdminCounts, navController: NavHostController) {
+private fun SectionList(
+    counts: AdminCounts,
+    navController: NavHostController,
+) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
@@ -175,9 +187,10 @@ private fun SectionCard(
     onClick: () -> Unit,
 ) {
     ElevatedCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick),
     ) {
         Row(
             modifier = Modifier.padding(16.dp),

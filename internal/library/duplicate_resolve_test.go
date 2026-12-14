@@ -2,7 +2,6 @@ package library
 
 import (
 	"context"
-	"io"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -14,7 +13,6 @@ import (
 
 	"github.com/Fabled-Sword/minstrel/internal/db/dbq"
 	"github.com/Fabled-Sword/minstrel/internal/dbtest"
-	syncpkg "github.com/Fabled-Sword/minstrel/internal/sync"
 )
 
 // resolveFixture is the Mammalz shape: one album, one song twice, both copies on
@@ -90,7 +88,7 @@ func autoMergeAudit(t *testing.T, pool *pgxpool.Pool, groupID pgtype.UUID) (n in
 		`SELECT count(*), coalesce(max(metadata->>'survivor_reason'), '') FROM audit_log
 		  WHERE action = 'duplicate_merge' AND actor_id IS NULL
 		    AND metadata->>'group_id' = $1 AND (metadata->>'automatic')::boolean`,
-		syncpkg.FormatUUID(groupID)).Scan(&n, &reason); err != nil {
+		groupID.String()).Scan(&n, &reason); err != nil {
 		t.Fatal(err)
 	}
 	return n, reason
@@ -308,7 +306,7 @@ func auditCount(t *testing.T, pool *pgxpool.Pool, action string, groupID pgtype.
 	var n int
 	if err := pool.QueryRow(context.Background(),
 		`SELECT count(*) FROM audit_log WHERE action = $1 AND metadata->>'group_id' = $2`,
-		action, syncpkg.FormatUUID(groupID)).Scan(&n); err != nil {
+		action, groupID.String()).Scan(&n); err != nil {
 		t.Fatal(err)
 	}
 	return n
@@ -338,8 +336,8 @@ func TestResolveDuplicates_DismissesTwoVersionsOfASong_Integration(t *testing.T)
 func seedTrackList(t *testing.T, pool *pgxpool.Pool, album dbq.Album, songs map[string]int) {
 	t.Helper()
 	ctx := context.Background()
-	rg := "rg-" + syncpkg.FormatUUID(album.ID)
-	rel := "rel-" + syncpkg.FormatUUID(album.ID)
+	rg := "rg-" + album.ID.String()
+	rel := "rel-" + album.ID.String()
 	for _, stmt := range []struct {
 		sql  string
 		args []any
@@ -605,7 +603,7 @@ func TestResolveDuplicates_AgreeingLookupsDecideAnAcousticGroup_Integration(t *t
 func TestDuplicateResolveWorker_WaitsForARunningScan_Integration(t *testing.T) {
 	f := seedTrimmedAlbum(t)
 	ctx := context.Background()
-	w := NewDuplicateResolveWorker(f.pool, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, ResolveSources{})
+	w := NewDuplicateResolveWorker(f.pool, slog.New(slog.DiscardHandler), nil, ResolveSources{})
 	if _, err := f.pool.Exec(ctx, `INSERT INTO scan_runs DEFAULT VALUES`); err != nil {
 		t.Fatal(err)
 	}
@@ -684,7 +682,7 @@ func TestResolveDuplicates_TrimmedCopiesAcoustIDCannotName_Integration(t *testin
 // it, once, and decides with what comes back.
 func TestResolveDuplicates_FetchesAMissingTrackList_Integration(t *testing.T) {
 	f := newOneAlbumFixture(t, "acoustic", "Void", "Reach")
-	rg := "rg-" + syncpkg.FormatUUID(f.album.ID)
+	rg := "rg-" + f.album.ID.String()
 	if _, err := f.pool.Exec(context.Background(),
 		`UPDATE albums SET release_group_mbid = $2 WHERE id = $1`, f.album.ID, rg); err != nil {
 		t.Fatal(err)

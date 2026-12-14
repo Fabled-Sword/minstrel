@@ -61,5 +61,7 @@ data class PlayerUiState(
 const val RESTART_THRESHOLD_MS = 3_000L
 
 /** Previous restarts the song once it is [RESTART_THRESHOLD_MS] in, or when nothing comes before it. */
-fun previousRestarts(positionMs: Long, hasPrevious: Boolean): Boolean =
-    positionMs >= RESTART_THRESHOLD_MS || !hasPrevious
+fun previousRestarts(
+    positionMs: Long,
+    hasPrevious: Boolean,
+): Boolean = positionMs >= RESTART_THRESHOLD_MS || !hasPrevious

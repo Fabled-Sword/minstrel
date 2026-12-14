@@ -1,6 +1,6 @@
 <script lang="ts">
   import { plural } from '#lib/utils/plural.js';
-  import { Play, RefreshCcw } from 'lucide-svelte';
+  import { Play, RefreshCcw } from '@lucide/svelte';
   import { useQueryClient } from '@tanstack/svelte-query';
   import type { Playlist, PlaylistTrack, TrackRef } from '#lib/api/types.js';
   import { user } from '#lib/auth/store.svelte.js';
@@ -43,7 +43,7 @@
   const refreshable = $derived(playlist.refreshable === true);
 
   const refreshed = $derived(
-    playlist.system_variant != null ? refreshedLabel(playlist.created_at) : ''
+    playlist.system_variant != null ? refreshedLabel(playlist.updated_at) : ''
   );
 
   // The covers this tile shows, as the shelf assigned them. The first is the

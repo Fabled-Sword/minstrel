@@ -41,7 +41,7 @@ func fieldErr(w http.ResponseWriter, err error) bool {
 }
 
 // PUT /api/admin/backups — save the settings. An empty secret_key keeps the
-// stored one. Returns the new status.
+// stored one, and clear_secret_key removes it. Returns the new status.
 func (h *handlers) handleUpdateBackups(w http.ResponseWriter, r *http.Request) {
 	u, ok := decodeBackupUpdate(w, r)
 	if !ok {

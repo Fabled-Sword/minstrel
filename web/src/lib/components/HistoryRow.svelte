@@ -6,7 +6,7 @@
   import TrackListRow from './TrackListRow.svelte';
   import Cover from './Cover.svelte';
 
-  let { event } = $props<{ event: HistoryEvent }>();
+  let { event }: { event: HistoryEvent } = $props();
 
   function handleClick() {
     playQueue([event.track], 0, { source: playSource.history });

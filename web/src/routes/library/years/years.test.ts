@@ -134,7 +134,7 @@ describe('/library/years drill-down', () => {
     );
     render(YearsPage);
 
-    expect(createAlbumsByYearInfiniteQuery).toHaveBeenCalledWith(1995);
+    expect(asMock(createAlbumsByYearInfiniteQuery).mock.calls[0][0]()).toBe(1995);
     expect(screen.getByText('Mid Nineties')).toBeInTheDocument();
     expect(screen.getByText('1 album')).toBeInTheDocument();
   });
@@ -146,8 +146,9 @@ describe('/library/years drill-down', () => {
     );
     render(YearsPage);
 
-    // Falls back to the index rather than fetching NaN.
-    expect(createAlbumsByYearInfiniteQuery).not.toHaveBeenCalled();
+    // Falls back to the index rather than fetching NaN: the albums query
+    // gets no year, which leaves it switched off.
+    expect(asMock(createAlbumsByYearInfiniteQuery).mock.calls[0][0]()).toBeNull();
     expect(screen.getByRole('heading', { level: 1, name: 'Years' })).toBeInTheDocument();
   });
 

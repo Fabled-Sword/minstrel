@@ -20,13 +20,14 @@ data class QuarantineRef(
     val artistName: String = "",
 ) {
     val reasonLabel: String
-        get() = when (reason) {
-            "bad_rip" -> "Bad rip"
-            "wrong_file" -> "Wrong file"
-            "wrong_tags" -> "Wrong tags"
-            "duplicate" -> "Duplicate"
-            else -> "Other"
-        }
+        get() =
+            when (reason) {
+                "bad_rip" -> "Bad rip"
+                "wrong_file" -> "Wrong file"
+                "wrong_tags" -> "Wrong tags"
+                "duplicate" -> "Duplicate"
+                else -> "Other"
+            }
 
     /**
      * Cover URL derived from the parent album's

@@ -26,15 +26,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
-private data class HideReason(val wire: String, val label: String)
-
-private val HIDE_REASONS = listOf(
-    HideReason("bad_rip", "Bad rip"),
-    HideReason("wrong_file", "Wrong file"),
-    HideReason("wrong_tags", "Wrong tags"),
-    HideReason("duplicate", "Duplicate"),
-    HideReason("other", "Other"),
+private data class HideReason(
+    val wire: String,
+    val label: String,
 )
+
+private val HIDE_REASONS =
+    listOf(
+        HideReason("bad_rip", "Bad rip"),
+        HideReason("wrong_file", "Wrong file"),
+        HideReason("wrong_tags", "Wrong tags"),
+        HideReason("duplicate", "Duplicate"),
+        HideReason("other", "Other"),
+    )
 
 /**
  * ModalBottomSheet that collects a hide reason + optional notes and
@@ -55,9 +59,10 @@ fun HideTrackSheet(
         sheetState = sheetState,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 8.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 8.dp),
         ) {
             Text(
                 text = "Hide this track",
@@ -103,7 +108,10 @@ fun HideTrackSheet(
 }
 
 @Composable
-private fun HideSheetButtons(onCancel: () -> Unit, onSubmit: () -> Unit) {
+private fun HideSheetButtons(
+    onCancel: () -> Unit,
+    onSubmit: () -> Unit,
+) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.End,

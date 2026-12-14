@@ -2,6 +2,7 @@
 
 package com.fabledsword.minstrel.library.ui
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -29,7 +29,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
@@ -51,12 +50,12 @@ import com.fabledsword.minstrel.shared.formatDuration
 import com.fabledsword.minstrel.shared.plural
 import com.fabledsword.minstrel.shared.widgets.CoverFallbackIcon
 import com.fabledsword.minstrel.shared.widgets.CoverTile
-import com.fabledsword.minstrel.shared.widgets.ShellContentWindowInsets
-import com.fabledsword.minstrel.shared.widgets.TrackRow
 import com.fabledsword.minstrel.shared.widgets.ErrorRetry
 import com.fabledsword.minstrel.shared.widgets.LikeButton
 import com.fabledsword.minstrel.shared.widgets.PullToRefreshScaffold
+import com.fabledsword.minstrel.shared.widgets.ShellContentWindowInsets
 import com.fabledsword.minstrel.shared.widgets.SkeletonTrackRow
+import com.fabledsword.minstrel.shared.widgets.TrackRow
 import com.fabledsword.minstrel.shared.widgets.trackactions.TrackActionsButton
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -95,11 +94,12 @@ fun AlbumDetailScreen(
     }
 }
 
-private fun titleFor(state: AlbumDetailUiState): String = when (state) {
-    is AlbumDetailUiState.Success -> state.detail.album.title
-    is AlbumDetailUiState.Loading -> state.seed?.title ?: "Album"
-    is AlbumDetailUiState.Error -> "Album"
-}
+private fun titleFor(state: AlbumDetailUiState): String =
+    when (state) {
+        is AlbumDetailUiState.Success -> state.detail.album.title
+        is AlbumDetailUiState.Loading -> state.seed?.title ?: "Album"
+        is AlbumDetailUiState.Error -> "Album"
+    }
 
 @Composable
 private fun AlbumDetailStateContent(
@@ -115,11 +115,12 @@ private fun AlbumDetailStateContent(
         when (val s = state) {
             is AlbumDetailUiState.Loading ->
                 if (s.seed != null) SeededAlbumLoading(s.seed) else SkeletonTrackList()
-            is AlbumDetailUiState.Error -> ErrorRetry(
-                title = "Couldn't load album",
-                message = s.message,
-                onRetry = { viewModel.refresh() },
-            )
+            is AlbumDetailUiState.Error ->
+                ErrorRetry(
+                    title = "Couldn't load album",
+                    message = s.message,
+                    onRetry = { viewModel.refresh() },
+                )
             is AlbumDetailUiState.Success -> {
                 val albumLiked by viewModel.albumLiked.collectAsStateWithLifecycle()
                 val likedTrackIds by viewModel.likedTrackIds
@@ -209,9 +210,10 @@ private fun AlbumHeader(
     onToggleAlbumLike: () -> Unit,
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(

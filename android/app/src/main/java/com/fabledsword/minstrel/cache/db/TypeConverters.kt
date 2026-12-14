@@ -21,11 +21,9 @@ enum class CacheSource { MANUAL, AUTO_LIKED, AUTO_PLAYLIST, AUTO_PREFETCH, INCID
 class MinstrelTypeConverters {
     @TypeConverter fun instantToLong(i: Instant?): Long? = i?.toEpochMilliseconds()
 
-    @TypeConverter fun longToInstant(l: Long?): Instant? =
-        l?.let { Instant.fromEpochMilliseconds(it) }
+    @TypeConverter fun longToInstant(l: Long?): Instant? = l?.let { Instant.fromEpochMilliseconds(it) }
 
     @TypeConverter fun sourceToName(s: CacheSource?): String? = s?.name
 
-    @TypeConverter fun nameToSource(n: String?): CacheSource? =
-        n?.let { CacheSource.valueOf(it) }
+    @TypeConverter fun nameToSource(n: String?): CacheSource? = n?.let { CacheSource.valueOf(it) }
 }

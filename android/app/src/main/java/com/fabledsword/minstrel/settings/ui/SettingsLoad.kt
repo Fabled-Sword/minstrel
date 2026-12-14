@@ -35,17 +35,19 @@ fun SettingsLoad(
     content: @Composable () -> Unit,
 ) {
     when {
-        isLoading -> Box(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            contentAlignment = Alignment.Center,
-        ) { CircularProgressIndicator() }
-        loadError != null -> SettingRow(
-            title = "Couldn't load $what",
-            summary = loadError,
-            icon = Lucide.TriangleAlert,
-            tone = MaterialTheme.colorScheme.error,
-            trailing = { TextButton(onClick = onRetry) { Text("Try again") } },
-        )
+        isLoading ->
+            Box(
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                contentAlignment = Alignment.Center,
+            ) { CircularProgressIndicator() }
+        loadError != null ->
+            SettingRow(
+                title = "Couldn't load $what",
+                summary = loadError,
+                icon = Lucide.TriangleAlert,
+                tone = MaterialTheme.colorScheme.error,
+                trailing = { TextButton(onClick = onRetry) { Text("Try again") } },
+            )
         else -> content()
     }
 }

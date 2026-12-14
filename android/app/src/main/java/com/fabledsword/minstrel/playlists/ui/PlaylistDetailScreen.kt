@@ -66,6 +66,7 @@ import com.fabledsword.minstrel.connectivity.NetworkStatusController
 import com.fabledsword.minstrel.connectivity.recoveries
 import com.fabledsword.minstrel.events.EventsStream
 import com.fabledsword.minstrel.events.LiveEvent
+import com.fabledsword.minstrel.likes.data.LikesRepository
 import com.fabledsword.minstrel.likes.data.toggleTrackLike
 import com.fabledsword.minstrel.models.PlaylistRef
 import com.fabledsword.minstrel.models.PlaylistTrackRef
@@ -75,7 +76,6 @@ import com.fabledsword.minstrel.nav.ArtistDetail
 import com.fabledsword.minstrel.nav.DetailSeedCache
 import com.fabledsword.minstrel.nav.PlaylistDetail
 import com.fabledsword.minstrel.player.PlayerController
-import com.fabledsword.minstrel.likes.data.LikesRepository
 import com.fabledsword.minstrel.playlists.data.PlaylistDetailRef
 import com.fabledsword.minstrel.playlists.data.PlaylistsRepository
 import com.fabledsword.minstrel.playlists.data.entryKeys
@@ -88,16 +88,16 @@ import com.fabledsword.minstrel.shared.plural
 import com.fabledsword.minstrel.shared.widgets.ConfirmDestructiveDialog
 import com.fabledsword.minstrel.shared.widgets.CoverFallbackIcon
 import com.fabledsword.minstrel.shared.widgets.CoverTile
+import com.fabledsword.minstrel.shared.widgets.ErrorRetry
+import com.fabledsword.minstrel.shared.widgets.LikeButton
 import com.fabledsword.minstrel.shared.widgets.NameDialog
+import com.fabledsword.minstrel.shared.widgets.PullToRefreshScaffold
 import com.fabledsword.minstrel.shared.widgets.ReorderHandles
 import com.fabledsword.minstrel.shared.widgets.ReorderableRemovableRow
 import com.fabledsword.minstrel.shared.widgets.ShellContentWindowInsets
-import com.fabledsword.minstrel.shared.widgets.TrackRow
-import com.fabledsword.minstrel.shared.widgets.ErrorRetry
-import com.fabledsword.minstrel.shared.widgets.LikeButton
-import com.fabledsword.minstrel.shared.widgets.PullToRefreshScaffold
 import com.fabledsword.minstrel.shared.widgets.SkeletonTrackRow
 import com.fabledsword.minstrel.shared.widgets.TrackCoverThumb
+import com.fabledsword.minstrel.shared.widgets.TrackRow
 import com.fabledsword.minstrel.shared.widgets.trackactions.TrackActionsButton
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -121,267 +121,292 @@ private const val SHARE_STOP_TIMEOUT_MS = 5_000L
 // ─── State ───────────────────────────────────────────────────────────
 
 sealed interface PlaylistDetailUiState {
-    data class Loading(val seed: PlaylistRef? = null) : PlaylistDetailUiState
-    data class Success(val detail: PlaylistDetailRef) : PlaylistDetailUiState
-    data class Error(val message: String) : PlaylistDetailUiState
+    data class Loading(
+        val seed: PlaylistRef? = null,
+    ) : PlaylistDetailUiState
+
+    data class Success(
+        val detail: PlaylistDetailRef,
+    ) : PlaylistDetailUiState
+
+    data class Error(
+        val message: String,
+    ) : PlaylistDetailUiState
 }
 
 // ─── ViewModel ───────────────────────────────────────────────────────
 
 @HiltViewModel
-class PlaylistDetailViewModel @Inject constructor(
-    private val repository: PlaylistsRepository,
-    private val likes: LikesRepository,
-    private val player: PlayerController,
-    private val eventsStream: EventsStream,
-    private val seedCache: DetailSeedCache,
-    private val authController: AuthController,
-    networkStatus: NetworkStatusController,
-    savedStateHandle: SavedStateHandle,
-) : ViewModel() {
+class PlaylistDetailViewModel
+    @Inject
+    constructor(
+        private val repository: PlaylistsRepository,
+        private val likes: LikesRepository,
+        private val player: PlayerController,
+        private val eventsStream: EventsStream,
+        private val seedCache: DetailSeedCache,
+        private val authController: AuthController,
+        networkStatus: NetworkStatusController,
+        savedStateHandle: SavedStateHandle,
+    ) : ViewModel() {
+        private val route: PlaylistDetail = savedStateHandle.toRoute()
+        val playlistId: String = route.id
 
-    private val route: PlaylistDetail = savedStateHandle.toRoute()
-    val playlistId: String = route.id
+        private val internal =
+            MutableStateFlow<PlaylistDetailUiState>(PlaylistDetailUiState.Loading())
+        val uiState: StateFlow<PlaylistDetailUiState> = internal.asStateFlow()
 
-    private val internal =
-        MutableStateFlow<PlaylistDetailUiState>(PlaylistDetailUiState.Loading())
-    val uiState: StateFlow<PlaylistDetailUiState> = internal.asStateFlow()
+        /**
+         * One-shot signal: this playlist was deleted (server-side or from
+         * another client). The screen collects this and pops back so the
+         * user doesn't sit on a now-404 detail.
+         */
+        private val deletedChannel = Channel<Unit>(Channel.BUFFERED)
+        val deleted: Flow<Unit> = deletedChannel.receiveAsFlow()
 
-    /**
-     * One-shot signal: this playlist was deleted (server-side or from
-     * another client). The screen collects this and pops back so the
-     * user doesn't sit on a now-404 detail.
-     */
-    private val deletedChannel = Channel<Unit>(Channel.BUFFERED)
-    val deleted: Flow<Unit> = deletedChannel.receiveAsFlow()
+        /**
+         * One-shot signal: a system playlist regenerate landed and the
+         * server rotated the uuid. Screen replaces the current detail
+         * route with the new id so the user sees the fresh list.
+         */
+        private val regeneratedChannel = Channel<String>(Channel.BUFFERED)
+        val regenerated: Flow<String> = regeneratedChannel.receiveAsFlow()
 
-    /**
-     * One-shot signal: a system playlist regenerate landed and the
-     * server rotated the uuid. Screen replaces the current detail
-     * route with the new id so the user sees the fresh list.
-     */
-    private val regeneratedChannel = Channel<String>(Channel.BUFFERED)
-    val regenerated: Flow<String> = regeneratedChannel.receiveAsFlow()
+        /**
+         * A system-playlist rebuild landed (SSE) while this screen is open —
+         * its list is now stale and the uuid has rotated. Drives a "this mix was
+         * refreshed → Refresh" snackbar rather than yanking the user; Refresh
+         * re-resolves the variant via [reloadRebuilt].
+         */
+        private val staleInternal = MutableStateFlow(false)
+        val stale: StateFlow<Boolean> = staleInternal.asStateFlow()
 
-    /**
-     * A system-playlist rebuild landed (SSE) while this screen is open —
-     * its list is now stale and the uuid has rotated. Drives a "this mix was
-     * refreshed → Refresh" snackbar rather than yanking the user; Refresh
-     * re-resolves the variant via [reloadRebuilt].
-     */
-    private val staleInternal = MutableStateFlow(false)
-    val stale: StateFlow<Boolean> = staleInternal.asStateFlow()
+        /** A change the server refused, for the screen's snackbar. */
+        private val messagesChannel = Channel<String>(Channel.BUFFERED)
+        val messages: Flow<String> = messagesChannel.receiveAsFlow()
 
-    /** A change the server refused, for the screen's snackbar. */
-    private val messagesChannel = Channel<String>(Channel.BUFFERED)
-    val messages: Flow<String> = messagesChannel.receiveAsFlow()
-
-    val likedTrackIds: StateFlow<Set<String>> =
-        likes.observeLikedTrackIds()
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(SHARE_STOP_TIMEOUT_MS),
-                initialValue = emptySet(),
-            )
-
-    init {
-        refresh()
-        viewModelScope.launch {
-            eventsStream.events
-                .filter { it.kind.startsWith("playlist.") }
-                .collect { handlePlaylistEvent(it) }
-        }
-        // Screen-level auto-recovery: a detail that failed to
-        // load while the server was unreachable re-fetches when health
-        // returns, instead of waiting for the Retry tap.
-        viewModelScope.launch {
-            networkStatus.recoveries().collect {
-                if (internal.value is PlaylistDetailUiState.Error) refresh()
-            }
-        }
-    }
-
-    /**
-     * Filters playlist.* events to those touching this screen's id.
-     * delete → pop the screen; updated / tracks_changed → re-fetch.
-     * Other kinds (e.g. playlist.created for a different list) are
-     * ignored — the playlists-list screen handles those.
-     */
-    private fun handlePlaylistEvent(event: LiveEvent) {
-        // A system rebuild carries no playlist_id (it rebuilds all of the
-        // user's system mixes at once) — handle it before the per-id filter.
-        if (event.kind == "playlist.system_rebuilt") {
-            markStaleIfSystem()
-            return
-        }
-        val eventPlaylistId = event.data["playlist_id"]?.jsonPrimitive?.contentOrNull
-        if (eventPlaylistId != playlistId) return
-        when (event.kind) {
-            "playlist.deleted" -> deletedChannel.trySend(Unit)
-            "playlist.updated", "playlist.tracks_changed" -> refresh()
-        }
-    }
-
-    private fun markStaleIfSystem() {
-        val playlist = (internal.value as? PlaylistDetailUiState.Success)
-            ?.detail?.playlist ?: return
-        if (playlist.systemVariant?.takeIf { playlist.refreshable } != null) {
-            staleInternal.value = true
-        }
-    }
-
-    fun toggleLikeTrack(trackId: String) {
-        viewModelScope.launch { likes.toggleTrackLike(trackId, likedTrackIds.value) }
-    }
-
-    /**
-     * Re-fetches the playlist. A list already on screen stays there while
-     * it loads, and stays if the fetch fails: a refresh after every change
-     * (the server's event for it) must not blank the list each time, and
-     * offline the list the listener just edited is the best one there is.
-     */
-    fun refresh(): Job = viewModelScope.launch {
-        val shown = internal.value is PlaylistDetailUiState.Success
-        try {
-            if (!shown) {
-                val carried = (internal.value as? PlaylistDetailUiState.Loading)?.seed
-                internal.value = PlaylistDetailUiState.Loading(
-                    carried ?: seedCache.peekPlaylist(playlistId),
+        val likedTrackIds: StateFlow<Set<String>> =
+            likes
+                .observeLikedTrackIds()
+                .stateIn(
+                    scope = viewModelScope,
+                    started = SharingStarted.WhileSubscribed(SHARE_STOP_TIMEOUT_MS),
+                    initialValue = emptySet(),
                 )
+
+        init {
+            refresh()
+            viewModelScope.launch {
+                eventsStream.events
+                    .filter { it.kind.startsWith("playlist.") }
+                    .collect { handlePlaylistEvent(it) }
             }
-            val detail = repository.refreshDetail(playlistId)
-            internal.value = PlaylistDetailUiState.Success(detail)
-        } catch (
-            @Suppress("TooGenericExceptionCaught") e: Throwable,
-        ) {
-            if (!shown) internal.value = PlaylistDetailUiState.Error(ErrorCopy.fromThrowable(e))
-        }
-    }
-
-    // ─── The owner's edits ──────────────────────────────────────────
-    //
-    // Each shows at once, then goes to the repository, which sends it or
-    // queues it for when the server is back. A change the server refuses
-    // says so and re-fetches, so the screen shows what is really there.
-
-    /** Only the owner edits a playlist, and nobody edits a mix. */
-    fun canEdit(playlist: PlaylistRef): Boolean =
-        !playlist.isSystem && playlist.userId == authController.currentUser.value?.id
-
-    fun rename(name: String) {
-        val d = shownDetail() ?: return
-        show(d.copy(playlist = d.playlist.copy(name = name)))
-        save { repository.updatePlaylist(playlistId, name = name) }
-    }
-
-    fun setPublic(isPublic: Boolean) {
-        val d = shownDetail() ?: return
-        show(d.copy(playlist = d.playlist.copy(isPublic = isPublic)))
-        save { repository.updatePlaylist(playlistId, isPublic = isPublic) }
-    }
-
-    /** Deletes the playlist and leaves the screen. */
-    fun delete() {
-        viewModelScope.launch {
-            runCatching { repository.deletePlaylist(playlistId) }
-                .onSuccess { deletedChannel.trySend(Unit) }
-                .onFailure { messagesChannel.trySend("Couldn't delete: ${ErrorCopy.fromThrowable(it)}") }
-        }
-    }
-
-    fun removeAt(index: Int) {
-        val d = shownDetail() ?: return
-        val row = d.tracks.getOrNull(index) ?: return
-        show(d.withoutEntry(index))
-        save { repository.removeTrack(playlistId, row.position, row.trackId) }
-    }
-
-    fun move(from: Int, to: Int) {
-        val d = shownDetail() ?: return
-        val moved = d.withEntryMoved(from, to)
-        if (moved === d) return
-        show(moved)
-        save { repository.reorderTracks(playlistId, moved.trackOrder()) }
-    }
-
-    private fun shownDetail(): PlaylistDetailRef? =
-        (internal.value as? PlaylistDetailUiState.Success)?.detail
-
-    private fun show(detail: PlaylistDetailRef) {
-        internal.value = PlaylistDetailUiState.Success(detail)
-    }
-
-    private fun save(write: suspend () -> WriteOutcome) {
-        viewModelScope.launch {
-            runCatching { write() }.onFailure {
-                messagesChannel.trySend("Couldn't save: ${ErrorCopy.fromThrowable(it)}")
-                refresh()
+            // Screen-level auto-recovery: a detail that failed to
+            // load while the server was unreachable re-fetches when health
+            // returns, instead of waiting for the Retry tap.
+            viewModelScope.launch {
+                networkStatus.recoveries().collect {
+                    if (internal.value is PlaylistDetailUiState.Error) refresh()
+                }
             }
         }
-    }
 
-    /**
-     * Server-side rebuild of this system playlist. No-op when the
-     * playlist isn't a refreshable system variant. On success the
-     * server rotates the playlist uuid; the new id arrives on
-     * [regenerated] for the screen to navigate-replace to.
-     */
-    fun regenerate() {
-        val playlist = (internal.value as? PlaylistDetailUiState.Success)
-            ?.detail?.playlist ?: return
-        val variant = playlist.systemVariant
-            ?.takeIf { playlist.refreshable } ?: return
-        viewModelScope.launch {
-            runCatching { repository.refreshSystemPlaylist(variant) }
-                .onSuccess { newId ->
-                    if (!newId.isNullOrEmpty()) {
-                        regeneratedChannel.trySend(newId)
+        /**
+         * Filters playlist.* events to those touching this screen's id.
+         * delete → pop the screen; updated / tracks_changed → re-fetch.
+         * Other kinds (e.g. playlist.created for a different list) are
+         * ignored — the playlists-list screen handles those.
+         */
+        private fun handlePlaylistEvent(event: LiveEvent) {
+            // A system rebuild carries no playlist_id (it rebuilds all of the
+            // user's system mixes at once) — handle it before the per-id filter.
+            if (event.kind == "playlist.system_rebuilt") {
+                markStaleIfSystem()
+                return
+            }
+            val eventPlaylistId = event.data["playlist_id"]?.jsonPrimitive?.contentOrNull
+            if (eventPlaylistId != playlistId) return
+            when (event.kind) {
+                "playlist.deleted" -> deletedChannel.trySend(Unit)
+                "playlist.updated", "playlist.tracks_changed" -> refresh()
+            }
+        }
+
+        private fun markStaleIfSystem() {
+            val playlist =
+                (internal.value as? PlaylistDetailUiState.Success)
+                    ?.detail
+                    ?.playlist ?: return
+            if (playlist.systemVariant?.takeIf { playlist.refreshable } != null) {
+                staleInternal.value = true
+            }
+        }
+
+        fun toggleLikeTrack(trackId: String) {
+            viewModelScope.launch { likes.toggleTrackLike(trackId, likedTrackIds.value) }
+        }
+
+        /**
+         * Re-fetches the playlist. A list already on screen stays there while
+         * it loads, and stays if the fetch fails: a refresh after every change
+         * (the server's event for it) must not blank the list each time, and
+         * offline the list the listener just edited is the best one there is.
+         */
+        fun refresh(): Job =
+            viewModelScope.launch {
+                val shown = internal.value is PlaylistDetailUiState.Success
+                try {
+                    if (!shown) {
+                        val carried = (internal.value as? PlaylistDetailUiState.Loading)?.seed
+                        internal.value =
+                            PlaylistDetailUiState.Loading(
+                                carried ?: seedCache.peekPlaylist(playlistId),
+                            )
                     }
+                    val detail = repository.refreshDetail(playlistId)
+                    internal.value = PlaylistDetailUiState.Success(detail)
+                } catch (
+                    @Suppress("TooGenericExceptionCaught") e: Throwable,
+                ) {
+                    if (!shown) internal.value = PlaylistDetailUiState.Error(ErrorCopy.fromThrowable(e))
                 }
+            }
+
+        // ─── The owner's edits ──────────────────────────────────────────
+        //
+        // Each shows at once, then goes to the repository, which sends it or
+        // queues it for when the server is back. A change the server refuses
+        // says so and re-fetches, so the screen shows what is really there.
+
+        /** Only the owner edits a playlist, and nobody edits a mix. */
+        fun canEdit(playlist: PlaylistRef): Boolean =
+            !playlist.isSystem && playlist.userId == authController.currentUser.value?.id
+
+        fun rename(name: String) {
+            val d = shownDetail() ?: return
+            show(d.copy(playlist = d.playlist.copy(name = name)))
+            save { repository.updatePlaylist(playlistId, name = name) }
+        }
+
+        fun setPublic(isPublic: Boolean) {
+            val d = shownDetail() ?: return
+            show(d.copy(playlist = d.playlist.copy(isPublic = isPublic)))
+            save { repository.updatePlaylist(playlistId, isPublic = isPublic) }
+        }
+
+        /** Deletes the playlist and leaves the screen. */
+        fun delete() {
+            viewModelScope.launch {
+                runCatching { repository.deletePlaylist(playlistId) }
+                    .onSuccess { deletedChannel.trySend(Unit) }
+                    .onFailure { messagesChannel.trySend("Couldn't delete: ${ErrorCopy.fromThrowable(it)}") }
+            }
+        }
+
+        fun removeAt(index: Int) {
+            val d = shownDetail() ?: return
+            val row = d.tracks.getOrNull(index) ?: return
+            show(d.withoutEntry(index))
+            save { repository.removeTrack(playlistId, row.position, row.trackId) }
+        }
+
+        fun move(
+            from: Int,
+            to: Int,
+        ) {
+            val d = shownDetail() ?: return
+            val moved = d.withEntryMoved(from, to)
+            if (moved === d) return
+            show(moved)
+            save { repository.reorderTracks(playlistId, moved.trackOrder()) }
+        }
+
+        private fun shownDetail(): PlaylistDetailRef? = (internal.value as? PlaylistDetailUiState.Success)?.detail
+
+        private fun show(detail: PlaylistDetailRef) {
+            internal.value = PlaylistDetailUiState.Success(detail)
+        }
+
+        private fun save(write: suspend () -> WriteOutcome) {
+            viewModelScope.launch {
+                runCatching { write() }.onFailure {
+                    messagesChannel.trySend("Couldn't save: ${ErrorCopy.fromThrowable(it)}")
+                    refresh()
+                }
+            }
+        }
+
+        /**
+         * Server-side rebuild of this system playlist. No-op when the
+         * playlist isn't a refreshable system variant. On success the
+         * server rotates the playlist uuid; the new id arrives on
+         * [regenerated] for the screen to navigate-replace to.
+         */
+        fun regenerate() {
+            val playlist =
+                (internal.value as? PlaylistDetailUiState.Success)
+                    ?.detail
+                    ?.playlist ?: return
+            val variant =
+                playlist.systemVariant
+                    ?.takeIf { playlist.refreshable } ?: return
+            viewModelScope.launch {
+                runCatching { repository.refreshSystemPlaylist(variant) }
+                    .onSuccess { newId ->
+                        if (!newId.isNullOrEmpty()) {
+                            regeneratedChannel.trySend(newId)
+                        }
+                    }
+            }
+        }
+
+        /**
+         * User tapped Refresh on the stale-view snackbar. The rebuild
+         * already ran server-side (uuid rotated) — re-resolve the variant to the
+         * fresh playlist id and hand it to [regenerated] for navigate-replace.
+         * Unlike [regenerate] this does NOT trigger another rebuild.
+         */
+        fun reloadRebuilt() {
+            val playlist =
+                (internal.value as? PlaylistDetailUiState.Success)
+                    ?.detail
+                    ?.playlist ?: return
+            val variant = playlist.systemVariant?.takeIf { playlist.refreshable } ?: return
+            staleInternal.value = false
+            viewModelScope.launch {
+                runCatching { repository.systemShuffle(variant).playlist.id }
+                    .onSuccess { newId ->
+                        if (newId.isNotEmpty()) regeneratedChannel.trySend(newId)
+                    }
+            }
+        }
+
+        /** User dismissed the stale-view snackbar without refreshing. */
+        fun dismissStale() {
+            staleInternal.value = false
+        }
+
+        /** Play the available tracks starting at [startTrackId] (or first available). */
+        fun play(
+            tracks: List<PlaylistTrackRef>,
+            startTrackId: String?,
+        ) {
+            val refs = tracks.toPlayableTrackRefs()
+            if (refs.isEmpty()) return
+            val startIndex = refs.indexOfFirst { it.id == startTrackId }.coerceAtLeast(0)
+            // For refreshable system playlists, send the bare
+            // systemVariant string so the rotation matcher
+            // (systemPlaylistSources in playevents/writer.go) sees the
+            // play. User playlists keep the "playlist:<id>" tag for
+            // attribution but it doesn't trigger rotation (intentional —
+            // rotation only applies to system mixes).
+            val playlist = (internal.value as? PlaylistDetailUiState.Success)?.detail?.playlist
+            val source =
+                playlist?.systemVariant?.takeIf { playlist.refreshable }
+                    ?: "playlist:$playlistId"
+            player.setQueue(refs, initialIndex = startIndex, source = source)
         }
     }
-
-    /**
-     * User tapped Refresh on the stale-view snackbar. The rebuild
-     * already ran server-side (uuid rotated) — re-resolve the variant to the
-     * fresh playlist id and hand it to [regenerated] for navigate-replace.
-     * Unlike [regenerate] this does NOT trigger another rebuild.
-     */
-    fun reloadRebuilt() {
-        val playlist = (internal.value as? PlaylistDetailUiState.Success)
-            ?.detail?.playlist ?: return
-        val variant = playlist.systemVariant?.takeIf { playlist.refreshable } ?: return
-        staleInternal.value = false
-        viewModelScope.launch {
-            runCatching { repository.systemShuffle(variant).playlist.id }
-                .onSuccess { newId ->
-                    if (newId.isNotEmpty()) regeneratedChannel.trySend(newId)
-                }
-        }
-    }
-
-    /** User dismissed the stale-view snackbar without refreshing. */
-    fun dismissStale() {
-        staleInternal.value = false
-    }
-
-    /** Play the available tracks starting at [startTrackId] (or first available). */
-    fun play(tracks: List<PlaylistTrackRef>, startTrackId: String?) {
-        val refs = tracks.toPlayableTrackRefs()
-        if (refs.isEmpty()) return
-        val startIndex = refs.indexOfFirst { it.id == startTrackId }.coerceAtLeast(0)
-        // For refreshable system playlists, send the bare
-        // systemVariant string so the rotation matcher
-        // (systemPlaylistSources in playevents/writer.go) sees the
-        // play. User playlists keep the "playlist:<id>" tag for
-        // attribution but it doesn't trigger rotation (intentional —
-        // rotation only applies to system mixes).
-        val playlist = (internal.value as? PlaylistDetailUiState.Success)?.detail?.playlist
-        val source = playlist?.systemVariant?.takeIf { playlist.refreshable }
-            ?: "playlist:$playlistId"
-        player.setQueue(refs, initialIndex = startIndex, source = source)
-    }
-}
 
 // ─── Screen ──────────────────────────────────────────────────────────
 
@@ -419,13 +444,17 @@ fun PlaylistDetailScreen(
     val stale by viewModel.stale.collectAsState()
     LaunchedEffect(stale) {
         if (stale) {
-            val result = snackbarHostState.showSnackbar(
-                message = "This mix was refreshed",
-                actionLabel = "Refresh",
-                duration = SnackbarDuration.Indefinite,
-            )
-            if (result == SnackbarResult.ActionPerformed) viewModel.reloadRebuilt()
-            else viewModel.dismissStale()
+            val result =
+                snackbarHostState.showSnackbar(
+                    message = "This mix was refreshed",
+                    actionLabel = "Refresh",
+                    duration = SnackbarDuration.Indefinite,
+                )
+            if (result == SnackbarResult.ActionPerformed) {
+                viewModel.reloadRebuilt()
+            } else {
+                viewModel.dismissStale()
+            }
         }
     }
     Scaffold(
@@ -489,45 +518,49 @@ private fun PlaylistDetailContent(
     // Crossfade keyed on `state::class` so refreshes that emit a
     // fresh Success (same kind, new detail) don't re-fade the body;
     // only Loading ↔ Success ↔ Error transitions animate.
-    Crossfade(targetState = state::class, label = "playlist-detail") { _ -> when (val s = state) {
-        is PlaylistDetailUiState.Loading ->
-            s.seed?.let { SeededPlaylistLoading(it) } ?: SkeletonPlaylistTrackList()
-        is PlaylistDetailUiState.Error -> ErrorRetry(
-            title = "Couldn't load playlist",
-            message = s.message,
-            onRetry = { viewModel.refresh() },
-        )
-        is PlaylistDetailUiState.Success -> {
-            val likedTrackIds by viewModel.likedTrackIds.collectAsState()
-            val playerState by playerViewModel.uiState.collectAsState()
-            PlaylistDetailBody(
-                detail = s.detail,
-                editable = viewModel.canEdit(s.detail.playlist),
-                onRemove = viewModel::removeAt,
-                onMove = viewModel::move,
-                likedTrackIds = likedTrackIds,
-                playingTrackId = playerState.currentTrack?.id,
-                onPlayAll = { viewModel.play(s.detail.tracks, startTrackId = null) },
-                onShuffleAll = {
-                    viewModel.play(s.detail.tracks.shuffled(), startTrackId = null)
-                },
-                onRegenerate = viewModel::regenerate,
-                onTrackClick = { id ->
-                    viewModel.play(s.detail.tracks, startTrackId = id)
-                },
-                onToggleTrackLike = viewModel::toggleLikeTrack,
-                onNavigateToAlbum = { id -> navController.navigate(AlbumDetail(id)) },
-                onNavigateToArtist = { id -> navController.navigate(ArtistDetail(id)) },
-            )
+    Crossfade(targetState = state::class, label = "playlist-detail") { _ ->
+        when (val s = state) {
+            is PlaylistDetailUiState.Loading ->
+                s.seed?.let { SeededPlaylistLoading(it) } ?: SkeletonPlaylistTrackList()
+            is PlaylistDetailUiState.Error ->
+                ErrorRetry(
+                    title = "Couldn't load playlist",
+                    message = s.message,
+                    onRetry = { viewModel.refresh() },
+                )
+            is PlaylistDetailUiState.Success -> {
+                val likedTrackIds by viewModel.likedTrackIds.collectAsState()
+                val playerState by playerViewModel.uiState.collectAsState()
+                PlaylistDetailBody(
+                    detail = s.detail,
+                    editable = viewModel.canEdit(s.detail.playlist),
+                    onRemove = viewModel::removeAt,
+                    onMove = viewModel::move,
+                    likedTrackIds = likedTrackIds,
+                    playingTrackId = playerState.currentTrack?.id,
+                    onPlayAll = { viewModel.play(s.detail.tracks, startTrackId = null) },
+                    onShuffleAll = {
+                        viewModel.play(s.detail.tracks.shuffled(), startTrackId = null)
+                    },
+                    onRegenerate = viewModel::regenerate,
+                    onTrackClick = { id ->
+                        viewModel.play(s.detail.tracks, startTrackId = id)
+                    },
+                    onToggleTrackLike = viewModel::toggleLikeTrack,
+                    onNavigateToAlbum = { id -> navController.navigate(AlbumDetail(id)) },
+                    onNavigateToArtist = { id -> navController.navigate(ArtistDetail(id)) },
+                )
+            }
         }
-    } }
+    }
 }
 
-private fun currentTitle(state: PlaylistDetailUiState): String = when (state) {
-    is PlaylistDetailUiState.Success -> state.detail.playlist.name
-    is PlaylistDetailUiState.Loading -> state.seed?.name ?: "Playlist"
-    is PlaylistDetailUiState.Error -> "Playlist"
-}
+private fun currentTitle(state: PlaylistDetailUiState): String =
+    when (state) {
+        is PlaylistDetailUiState.Success -> state.detail.playlist.name
+        is PlaylistDetailUiState.Loading -> state.seed?.name ?: "Playlist"
+        is PlaylistDetailUiState.Error -> "Playlist"
+    }
 
 // ─── Body composables ────────────────────────────────────────────────
 
@@ -601,9 +634,10 @@ private fun PlaylistHeader(
     onRegenerate: () -> Unit,
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(
@@ -711,11 +745,12 @@ private fun TrackRow(
         trackId = row.trackId.orEmpty(),
         onClick = onClick,
         // An editable row is opaque: it sits on the swipe's remove colour.
-        modifier = if (handles == null) {
-            Modifier
-        } else {
-            Modifier.background(MaterialTheme.colorScheme.background).then(handles.actions)
-        },
+        modifier =
+            if (handles == null) {
+                Modifier
+            } else {
+                Modifier.background(MaterialTheme.colorScheme.background).then(handles.actions)
+            },
         nowPlaying = nowPlaying,
         enabled = enabled,
         contentAlpha = rowAlpha,
@@ -764,19 +799,31 @@ private fun PlaylistOwnerMenu(
         Icon(Lucide.EllipsisVertical, contentDescription = "Playlist options")
     }
     DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-        DropdownMenuItem(text = { Text("Rename") }, onClick = { open = false; renaming = true })
+        DropdownMenuItem(text = { Text("Rename") }, onClick = {
+            open = false
+            renaming = true
+        })
         DropdownMenuItem(
             text = { Text(if (playlist.isPublic) "Make private" else "Make public") },
-            onClick = { open = false; onSetPublic(!playlist.isPublic) },
+            onClick = {
+                open = false
+                onSetPublic(!playlist.isPublic)
+            },
         )
-        DropdownMenuItem(text = { Text("Delete") }, onClick = { open = false; deleting = true })
+        DropdownMenuItem(text = { Text("Delete") }, onClick = {
+            open = false
+            deleting = true
+        })
     }
     if (renaming) {
         NameDialog(
             title = "Rename playlist",
             confirmLabel = "Rename",
             initial = playlist.name,
-            onConfirm = { name -> renaming = false; onRename(name) },
+            onConfirm = { name ->
+                renaming = false
+                onRename(name)
+            },
             onDismiss = { renaming = false },
         )
     }
@@ -785,7 +832,10 @@ private fun PlaylistOwnerMenu(
             title = "Delete playlist?",
             text = "Delete \"${playlist.name}\"? The songs stay in your library.",
             confirmLabel = "Delete",
-            onConfirm = { deleting = false; onDelete() },
+            onConfirm = {
+                deleting = false
+                onDelete()
+            },
             onDismiss = { deleting = false },
         )
     }
@@ -855,13 +905,14 @@ private const val UNAVAILABLE_ALPHA = 0.4f
  * Lossy mapping: PlaylistTrackRef → TrackRef so the player can take it.
  * Caller must filter `isAvailable && streamUrl != null` first.
  */
-private fun PlaylistTrackRef.toTrackRef(): TrackRef = TrackRef(
-    id = trackId.orEmpty(),
-    title = title,
-    albumId = albumId.orEmpty(),
-    artistId = artistId.orEmpty(),
-    albumTitle = albumTitle,
-    artistName = artistName,
-    durationSec = durationSec,
-    streamUrl = streamUrl.orEmpty(),
-)
+private fun PlaylistTrackRef.toTrackRef(): TrackRef =
+    TrackRef(
+        id = trackId.orEmpty(),
+        title = title,
+        albumId = albumId.orEmpty(),
+        artistId = artistId.orEmpty(),
+        albumTitle = albumTitle,
+        artistName = artistName,
+        durationSec = durationSec,
+        streamUrl = streamUrl.orEmpty(),
+    )

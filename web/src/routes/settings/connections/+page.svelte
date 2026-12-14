@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { copyText } from '#lib/utils/clipboard.js';
   import SettingsLoadStatus from '#lib/components/settings/SettingsLoadStatus.svelte';
   import SettingsColumns from '#lib/components/settings/SettingsColumns.svelte';
   import { onMount } from 'svelte';
@@ -49,7 +50,7 @@
   function saveToken() {
     const t = tokenInput.trim();
     if (!t) return;
-    $tokenMutation.mutate(t, { onSuccess: () => { tokenInput = ''; } });
+    tokenMutation.mutate(t, { onSuccess: () => { tokenInput = ''; } });
   }
 
   // API token ---------------------------------------------------------------
@@ -144,12 +145,8 @@
 
   async function copy(text: string | null) {
     if (!text) return;
-    try {
-      await navigator.clipboard.writeText(text);
-      pushToast('Copied to clipboard.');
-    } catch {
-      pushToast('Copy failed.', 'error');
-    }
+    if (await copyText(text)) pushToast('Copied to clipboard.');
+    else pushToast('Copy failed. Select it and copy it yourself.', 'error');
   }
 </script>
 
@@ -175,10 +172,10 @@
 <SettingsColumns>
   {#snippet main()}
     <SettingsGroup title="ListenBrainz" hint="Sends what you play to your ListenBrainz profile.">
-      {#if $status.isPending || $status.isError}
-        <SettingsLoadStatus failed={$status.isError} what="ListenBrainz status" retry={() => $status.refetch()} />
-      {:else if $status.data}
-        {@const s = $status.data}
+      {#if status.isPending || status.isError}
+        <SettingsLoadStatus failed={status.isError} what="ListenBrainz status" retry={() => status.refetch()} />
+      {:else if status.data}
+        {@const s = status.data}
         <SettingRow label="Status">
           <span class="text-sm {s.token_set && s.enabled ? 'text-text-primary' : 'text-text-secondary'}" data-testid="lb-state"
             >{lbState(s)}</span
@@ -189,8 +186,8 @@
             <span class="text-sm text-text-secondary">Saved</span>
             <button
               type="button"
-              onclick={() => $tokenMutation.mutate('')}
-              disabled={$tokenMutation.isPending}
+              onclick={() => tokenMutation.mutate('')}
+              disabled={tokenMutation.isPending}
               class={button}>Remove</button
             >
           {:else}
@@ -204,7 +201,7 @@
             <button
               type="button"
               onclick={saveToken}
-              disabled={!tokenInput.trim() || $tokenMutation.isPending}
+              disabled={!tokenInput.trim() || tokenMutation.isPending}
               class={button}>Save</button
             >
           {/if}
@@ -220,8 +217,8 @@
             role="switch"
             aria-checked={s.enabled}
             checked={s.enabled}
-            disabled={!s.token_set || $enabledMutation.isPending}
-            onchange={() => $enabledMutation.mutate(!s.enabled)}
+            disabled={!s.token_set || enabledMutation.isPending}
+            onchange={() => enabledMutation.mutate(!s.enabled)}
             class="h-4 w-4 cursor-pointer accent-accent disabled:cursor-not-allowed"
           />
         </SettingRow>

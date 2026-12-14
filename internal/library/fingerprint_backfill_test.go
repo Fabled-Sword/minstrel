@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"log/slog"
 	"maps"
 	"path/filepath"
@@ -70,7 +69,7 @@ func TestFingerprintBackfill_Integration(t *testing.T) {
 			t.Errorf("restore fingerprint settings: %v", err)
 		}
 	})
-	w := NewFingerprintBackfillWorker(pool, slog.New(slog.NewTextHandler(io.Discard, nil)), settings)
+	w := NewFingerprintBackfillWorker(pool, slog.New(slog.DiscardHandler), settings)
 	// A batch of one forces the keyset cursor across several queries in a pass.
 	w.batch = 1
 	lengths := map[int32]int{}

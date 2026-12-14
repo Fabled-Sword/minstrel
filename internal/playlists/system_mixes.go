@@ -87,7 +87,7 @@ func produceDiscoveryMix(spec discoveryMixSpec) systemPlaylistProducer {
 		rows, err := spec.fetch(ctx, q, userID, dateStr)
 		if err != nil {
 			logger.Warn("system playlist: "+spec.variant+" query failed; skipping",
-				"user_id", uuidStringPL(userID), "err", err)
+				"user_id", userID.String(), "err", err)
 			return nil, nil
 		}
 		pool := rows
@@ -97,7 +97,7 @@ func produceDiscoveryMix(spec discoveryMixSpec) systemPlaylistProducer {
 		tracks := finishMix(pool, spec.diversify)
 		if len(tracks) < spec.minLen {
 			logger.Info("system playlist: "+spec.variant+" below minimum viable size; withholding",
-				"user_id", uuidStringPL(userID), "pool", len(tracks), "min", spec.minLen)
+				"user_id", userID.String(), "pool", len(tracks), "min", spec.minLen)
 			return nil, nil
 		}
 		return emit(spec.name, spec.variant, tracks), nil

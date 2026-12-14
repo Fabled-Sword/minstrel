@@ -33,28 +33,30 @@ import javax.inject.Singleton
  * library is opened offline with no active playback.
  */
 @Singleton
-class CachedTrackIds @Inject constructor(
-    playerController: PlayerController,
-    private val playerFactory: PlayerFactory,
-    @ApplicationScope scope: CoroutineScope,
-) {
-    private val refresh = MutableStateFlow(0L)
+class CachedTrackIds
+    @Inject
+    constructor(
+        playerController: PlayerController,
+        private val playerFactory: PlayerFactory,
+        @ApplicationScope scope: CoroutineScope,
+    ) {
+        private val refresh = MutableStateFlow(0L)
 
-    val ids: StateFlow<Set<String>> =
-        refresh
-            .map { readKeys() }
-            .flowOn(Dispatchers.IO)
-            .stateIn(scope, SharingStarted.Eagerly, emptySet())
+        val ids: StateFlow<Set<String>> =
+            refresh
+                .map { readKeys() }
+                .flowOn(Dispatchers.IO)
+                .stateIn(scope, SharingStarted.Eagerly, emptySet())
 
-    init {
-        scope.launch {
-            playerController.uiState
-                .map { it.currentTrack?.id }
-                .distinctUntilChanged()
-                .collect { refresh.value += 1 }
+        init {
+            scope.launch {
+                playerController.uiState
+                    .map { it.currentTrack?.id }
+                    .distinctUntilChanged()
+                    .collect { refresh.value += 1 }
+            }
         }
-    }
 
-    private fun readKeys(): Set<String> =
-        runCatching { playerFactory.simpleCache.keys.toSet() }.getOrDefault(emptySet())
-}
+        private fun readKeys(): Set<String> =
+            runCatching { playerFactory.simpleCache.keys.toSet() }.getOrDefault(emptySet())
+    }

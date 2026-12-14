@@ -29,21 +29,23 @@ private const val HEALTHZ_PATH = "/healthz"
  * already constructed (construct-the-singleton trick in MinstrelApplication).
  */
 @Singleton
-class ReachabilityReportingInterceptor @Inject constructor(
-    private val networkStatus: Lazy<NetworkStatusController>,
-) : Interceptor {
-    override fun intercept(chain: Interceptor.Chain): Response {
-        val request = chain.request()
-        val isMinstrel = request.url.host == PLACEHOLDER_HOST
-        val isHealthz = request.url.encodedPath.endsWith(HEALTHZ_PATH)
-        if (!isMinstrel || isHealthz) return chain.proceed(request)
-        return try {
-            val response = chain.proceed(request)
-            if (response.isSuccessful) networkStatus.get().reportSuccess()
-            response
-        } catch (e: IOException) {
-            networkStatus.get().reportFailure()
-            throw e
+class ReachabilityReportingInterceptor
+    @Inject
+    constructor(
+        private val networkStatus: Lazy<NetworkStatusController>,
+    ) : Interceptor {
+        override fun intercept(chain: Interceptor.Chain): Response {
+            val request = chain.request()
+            val isMinstrel = request.url.host == PLACEHOLDER_HOST
+            val isHealthz = request.url.encodedPath.endsWith(HEALTHZ_PATH)
+            if (!isMinstrel || isHealthz) return chain.proceed(request)
+            return try {
+                val response = chain.proceed(request)
+                if (response.isSuccessful) networkStatus.get().reportSuccess()
+                response
+            } catch (e: IOException) {
+                networkStatus.get().reportFailure()
+                throw e
+            }
         }
     }
-}

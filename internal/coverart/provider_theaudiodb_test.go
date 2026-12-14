@@ -25,17 +25,15 @@ func withTheAudioDBBaseURL(t *testing.T, mockURL string) {
 
 func newTheAudioDBProviderForTest(t *testing.T, mockURL string) *theAudioDBProvider {
 	t.Helper()
-	resetRegistryForTests()
-	t.Cleanup(resetRegistryForTests)
+	ResetRegistryForTests()
+	t.Cleanup(ResetRegistryForTests)
 	withTheAudioDBBaseURL(t, mockURL)
 
 	p := &theAudioDBProvider{
 		client: providers.NewHTTPClient(providers.HTTPOptions{Name: "theaudiodb", HTTPClient: &http.Client{Timeout: 5 * time.Second}, BaseBackoff: time.Millisecond}),
 	}
 	Register(p)
-	p.enabled.Store(true)
-	key := theAudioDBTestKey
-	p.apiKey.Store(&key)
+	_ = p.Configure(ProviderSettings{Enabled: true, APIKey: theAudioDBTestKey})
 	return p
 }
 
@@ -217,8 +215,8 @@ func TestTheAudioDB_DefaultsToTestKeyOnEmpty(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	resetRegistryForTests()
-	defer resetRegistryForTests()
+	ResetRegistryForTests()
+	defer ResetRegistryForTests()
 	withTheAudioDBBaseURL(t, srv.URL)
 
 	p := &theAudioDBProvider{client: providers.NewHTTPClient(providers.HTTPOptions{Name: "theaudiodb", HTTPClient: &http.Client{Timeout: 5 * time.Second}, BaseBackoff: time.Millisecond})}
@@ -238,7 +236,7 @@ func TestTheAudioDB_DisabledReturnsNotFound(t *testing.T) {
 	defer srv.Close()
 
 	p := newTheAudioDBProviderForTest(t, srv.URL)
-	p.enabled.Store(false)
+	_ = p.Configure(ProviderSettings{Enabled: false})
 
 	_, err := p.FetchAlbumCover(context.Background(), AlbumRef{MBID: "any"})
 	if !errors.Is(err, ErrNotFound) {

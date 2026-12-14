@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/svelte';
-import { readable } from 'svelte/store';
 import type {
   AdminDuplicatesResponse,
   ResolvedDuplicateActivity,
@@ -98,7 +97,7 @@ function response(over: Partial<AdminDuplicatesResponse> = {}): AdminDuplicatesR
 
 // The page reads only these fields of an infinite query.
 function infinite<T>(pages: T[]) {
-  return readable({
+  return ({
     data: { pages },
     isPending: false,
     isError: false,
@@ -421,10 +420,12 @@ describe('admin duplicates', () => {
       renderWith(response());
       expect(screen.getByRole('tab', { name: /needs review/i })).toHaveAttribute('aria-selected', 'true');
       expect(screen.getAllByTestId('tab-count').map(text)).toEqual(['1', '4', '2']);
-      expect(createDuplicatesQuery).toHaveBeenLastCalledWith('review');
+      // The query is made once and follows the tab through the view it reads.
+      const view = () => vi.mocked(createDuplicatesQuery).mock.lastCall?.[0]?.();
+      expect(view()).toBe('review');
 
       await fireEvent.click(screen.getByRole('tab', { name: /across releases/i }));
-      expect(createDuplicatesQuery).toHaveBeenLastCalledWith('cross_release');
+      expect(view()).toBe('cross_release');
     });
 
     // Copies across releases are linked as one song; dismissing one says they

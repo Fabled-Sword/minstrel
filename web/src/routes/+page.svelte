@@ -15,8 +15,7 @@
   import type { Playlist } from '#lib/api/types.js';
   import { assignShelfCovers, byShelfRank, shelfMeta } from '#lib/playlists/shelf.js';
 
-  const queryStore = createHomeQuery();
-  const query = $derived($queryStore);
+  const query = createHomeQuery();
   const data = $derived(query.data);
 
   const showSkeleton = useDelayed(() => query.isPending);
@@ -29,13 +28,10 @@
     return out;
   }
 
-  const systemPlaylistsStore = $derived(createPlaylistsQuery('system'));
-  const userPlaylistsStore   = $derived(createPlaylistsQuery('user'));
-  const systemStatusStore    = $derived(createSystemPlaylistsStatusQuery());
+  const systemPlaylistsQ = createPlaylistsQuery(() => 'system');
+  const userPlaylistsQ   = createPlaylistsQuery(() => 'user');
+  const systemStatusQ    = createSystemPlaylistsStatusQuery();
 
-  const systemPlaylistsQ = $derived($systemPlaylistsStore);
-  const userPlaylistsQ   = $derived($userPlaylistsStore);
-  const systemStatusQ    = $derived($systemStatusStore);
 
   const forYouPlaylist = $derived(
     (systemPlaylistsQ.data?.owned ?? []).find((p) => p.system_variant === 'for_you') ?? null

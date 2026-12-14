@@ -26,14 +26,20 @@ interface CachedTrackDao {
 
     @Query(
         "SELECT * FROM cached_tracks " +
-            "WHERE title LIKE '%' || :q || '%' COLLATE NOCASE " +
+            "WHERE title LIKE '%' || :q || '%' COLLATE NOCASE ESCAPE '\\' " +
             "ORDER BY title COLLATE NOCASE ASC " +
             "LIMIT :limit",
     )
-    suspend fun searchByTitle(q: String, limit: Int): List<CachedTrackEntity>
+    suspend fun searchByTitle(
+        q: String,
+        limit: Int,
+    ): List<CachedTrackEntity>
 
     @Query("SELECT id FROM cached_tracks WHERE fetchedAt < :before LIMIT :limit")
-    suspend fun idsStaleBefore(before: Long, limit: Int): List<String>
+    suspend fun idsStaleBefore(
+        before: Long,
+        limit: Int,
+    ): List<String>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(rows: List<CachedTrackEntity>)

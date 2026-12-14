@@ -1,7 +1,6 @@
 package com.fabledsword.minstrel.update.ui
 
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -45,12 +44,13 @@ fun BoxScope.UpdateNotices(model: UpdateViewModel) {
     LaunchedEffect(model) {
         model.tellHere()
         model.news.collect { news ->
-            val tapped = notices.showSnackbar(
-                message = toldWords(news.offer.version, news.ready),
-                actionLabel = toldAction(news.ready),
-                withDismissAction = true,
-                duration = SnackbarDuration.Long,
-            )
+            val tapped =
+                notices.showSnackbar(
+                    message = toldWords(news.offer.version, news.ready),
+                    actionLabel = toldAction(news.ready),
+                    withDismissAction = true,
+                    duration = SnackbarDuration.Long,
+                )
             if (tapped == SnackbarResult.ActionPerformed) updating = true
         }
     }
@@ -60,7 +60,10 @@ fun BoxScope.UpdateNotices(model: UpdateViewModel) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun UpdateSheet(model: UpdateViewModel, dismiss: () -> Unit) {
+private fun UpdateSheet(
+    model: UpdateViewModel,
+    dismiss: () -> Unit,
+) {
     ModalBottomSheet(onDismissRequest = dismiss) {
         AppVersionCard(
             model,

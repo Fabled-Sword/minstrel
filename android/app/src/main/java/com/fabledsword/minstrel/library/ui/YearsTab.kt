@@ -2,7 +2,6 @@ package com.fabledsword.minstrel.library.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -52,21 +51,25 @@ private fun YearIndex(viewModel: BrowseViewModel) {
     val state by viewModel.years.collectAsStateWithLifecycle()
 
     when (val s = state) {
-        UiState.Loading -> EmptyState(
-            title = "Reading release years…",
-            body = "",
-            icon = Lucide.Clock,
-        )
-        UiState.Empty -> EmptyState(
-            title = "No release years found",
-            body = "Years come from the release date on your albums. Albums " +
-                "without one don't appear on this axis at all.",
-            icon = Lucide.Clock,
-        )
-        is UiState.Error -> ErrorRetry(
-            message = s.message,
-            onRetry = viewModel::loadYears,
-        )
+        UiState.Loading ->
+            EmptyState(
+                title = "Reading release years…",
+                body = "",
+                icon = Lucide.Clock,
+            )
+        UiState.Empty ->
+            EmptyState(
+                title = "No release years found",
+                body =
+                    "Years come from the release date on your albums. Albums " +
+                        "without one don't appear on this axis at all.",
+                icon = Lucide.Clock,
+            )
+        is UiState.Error ->
+            ErrorRetry(
+                message = s.message,
+                onRetry = viewModel::loadYears,
+            )
         is UiState.Success -> {
             val decades = groupByDecade(s.data)
             LazyColumn(
@@ -96,11 +99,15 @@ private fun YearIndex(viewModel: BrowseViewModel) {
 }
 
 @Composable
-private fun DecadeHeader(decade: Int, albumCount: Int) {
+private fun DecadeHeader(
+    decade: Int,
+    albumCount: Int,
+) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -118,12 +125,17 @@ private fun DecadeHeader(decade: Int, albumCount: Int) {
 }
 
 @Composable
-private fun YearRow(year: Int, albumCount: Int, onClick: () -> Unit) {
+private fun YearRow(
+    year: Int,
+    albumCount: Int,
+    onClick: () -> Unit,
+) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(

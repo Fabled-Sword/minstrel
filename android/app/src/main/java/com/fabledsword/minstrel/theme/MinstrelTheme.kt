@@ -86,12 +86,13 @@ fun MinstrelTheme(
     ) {
         CompositionLocalProvider(
             LocalFabledSwordTheme provides fabledTheme,
-            LocalActionColors provides ActionColors(
-                primary = FabledSwordFlatTokens.moss,
-                secondary = FabledSwordFlatTokens.bronze,
-                destructive = FabledSwordFlatTokens.oxblood,
-                onAction = FabledSwordFlatTokens.onAction,
-            ),
+            LocalActionColors provides
+                ActionColors(
+                    primary = FabledSwordFlatTokens.moss,
+                    secondary = FabledSwordFlatTokens.bronze,
+                    destructive = FabledSwordFlatTokens.oxblood,
+                    onAction = FabledSwordFlatTokens.onAction,
+                ),
             content = content,
         )
     }

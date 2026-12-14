@@ -14,8 +14,9 @@ internal fun idleRevertAction(
     upnpEngaged: Boolean,
     isPlaying: Boolean,
     armed: Boolean,
-): IdleRevertAction = when {
-    upnpEngaged && !isPlaying -> if (armed) IdleRevertAction.IGNORE else IdleRevertAction.ARM
-    armed -> IdleRevertAction.CANCEL
-    else -> IdleRevertAction.IGNORE
-}
+): IdleRevertAction =
+    when {
+        upnpEngaged && !isPlaying -> if (armed) IdleRevertAction.IGNORE else IdleRevertAction.ARM
+        armed -> IdleRevertAction.CANCEL
+        else -> IdleRevertAction.IGNORE
+    }

@@ -11,6 +11,7 @@ import (
 
 	"github.com/Fabled-Sword/minstrel/internal/apierror"
 	"github.com/Fabled-Sword/minstrel/internal/auth"
+	"github.com/Fabled-Sword/minstrel/internal/db"
 	"github.com/Fabled-Sword/minstrel/internal/db/dbq"
 )
 
@@ -54,13 +55,13 @@ func hashPassword(pw string) ([]byte, error) {
 	return bcrypt.GenerateFromPassword([]byte(pw), passwordCost)
 }
 
-// requireURLUUID parses the chi URL parameter named key as a UUID. On
-// invalid input, writes a 400 envelope and returns ok=false; the caller
-// MUST return immediately on ok=false.
+// requireURLUUID parses the chi URL parameter named key as a UUID. A path
+// whose id isn't a UUID names nothing, so it gets the 404 an unknown id gets
+// and ok=false; the caller MUST return immediately on ok=false.
 func requireURLUUID(w http.ResponseWriter, r *http.Request, key string) (pgtype.UUID, bool) {
-	id, ok := parseUUID(chi.URLParam(r, key))
+	id, ok := db.ParseUUID(chi.URLParam(r, key))
 	if !ok {
-		writeErr(w, apierror.BadRequest("invalid_id", ""))
+		writeErr(w, apierror.ErrNotFound)
 		return id, false
 	}
 	return id, true

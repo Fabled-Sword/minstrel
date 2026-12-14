@@ -33,11 +33,11 @@ export function getNextPageParam(
 }
 
 export function createHistoryQuery() {
-  return createInfiniteQuery({
+  return createInfiniteQuery(() => ({
     queryKey: qk.history(),
     queryFn: ({ pageParam }) => fetchHistoryPage(pageParam as number),
     initialPageParam: 0,
     getNextPageParam: (lastPage, allPages, lastPageParam) =>
       getNextPageParam(lastPage, allPages, lastPageParam as number)
-  });
+  }));
 }

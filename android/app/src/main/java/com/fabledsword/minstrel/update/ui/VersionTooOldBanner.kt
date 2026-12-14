@@ -40,10 +40,11 @@ fun VersionTooOldBanner(viewModel: VersionTooOldViewModel = hiltViewModel()) {
         exit = shrinkVertically() + fadeOut(),
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.errorContainer)
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.errorContainer)
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -53,8 +54,9 @@ fun VersionTooOldBanner(viewModel: VersionTooOldViewModel = hiltViewModel()) {
                 tint = MaterialTheme.colorScheme.onErrorContainer,
             )
             Text(
-                text = "This app is older than the server requires. " +
-                    "Cached content still works; install an update when ready.",
+                text =
+                    "This app is older than the server requires. " +
+                        "Cached content still works; install an update when ready.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onErrorContainer,
                 modifier = Modifier.weight(1f),

@@ -110,19 +110,23 @@ private fun TrackActionMenuItems(
     Column(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
         if (!hideQueueActions) {
             MenuItem(Lucide.ListVideo, "Play next") {
-                viewModel.playNext(track); onDismiss()
+                viewModel.playNext(track)
+                onDismiss()
             }
             MenuItem(Lucide.ListMusic, "Add to queue") {
-                viewModel.enqueue(track); onDismiss()
+                viewModel.enqueue(track)
+                onDismiss()
             }
             HorizontalDivider()
         }
         MenuItem(Lucide.Heart, if (isLiked) "Unlike" else "Like") {
-            viewModel.toggleLike(track.id, isLiked); onDismiss()
+            viewModel.toggleLike(track.id, isLiked)
+            onDismiss()
         }
         MenuItem(Lucide.ListPlus, "Add to playlist…", onShowAddToPlaylist)
         MenuItem(Lucide.Radio, "Start radio") {
-            viewModel.startRadio(track.id); onDismiss()
+            viewModel.startRadio(track.id)
+            onDismiss()
         }
         HorizontalDivider()
         MenuItem(Lucide.Disc3, "Go to album") {
@@ -139,7 +143,8 @@ private fun TrackActionMenuItems(
             label = if (isHidden) "Unhide" else "Hide",
         ) {
             if (isHidden) {
-                viewModel.unflag(track.id); onDismiss()
+                viewModel.unflag(track.id)
+                onDismiss()
             } else {
                 onShowHideSheet()
             }
@@ -185,12 +190,17 @@ private fun TrackActionSubSheets(
 }
 
 @Composable
-private fun MenuItem(icon: ImageVector, label: String, onClick: () -> Unit) {
+private fun MenuItem(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 14.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(horizontal = 20.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {

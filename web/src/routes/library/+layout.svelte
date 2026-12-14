@@ -1,7 +1,7 @@
 <script lang="ts">
   import { page } from '$app/state';
 
-  let { children } = $props<{ children: import('svelte').Snippet }>();
+  let { children }: { children: import('svelte').Snippet } = $props();
 
   // Tab bar for the Library section. Mirrors Android's LibraryScreen
   // (artists / albums / liked / history / playlists) — Playlists lives

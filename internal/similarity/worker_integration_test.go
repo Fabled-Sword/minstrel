@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -96,7 +95,7 @@ func markPlayed(t *testing.T, f fixture, trackID pgtype.UUID) {
 }
 
 func newTestWorker(f fixture, lbBaseURL string) *Worker {
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logger := slog.New(slog.DiscardHandler)
 	return &Worker{
 		pool: f.pool,
 		// LabsBaseURL must point at the stub too: similarity calls hit
@@ -132,22 +131,12 @@ func stubLB(recordingsBody, artistsBody string, status int) *httptest.Server {
 
 func countTrackSim(t *testing.T, f fixture, a pgtype.UUID) int {
 	t.Helper()
-	var n int
-	if err := f.pool.QueryRow(context.Background(),
-		`SELECT count(*) FROM track_similarity WHERE track_a_id = $1`, a).Scan(&n); err != nil {
-		t.Fatalf("count: %v", err)
-	}
-	return n
+	return dbtest.On(t, f.pool).Count(`SELECT count(*) FROM track_similarity WHERE track_a_id = $1`, a)
 }
 
 func countArtistSim(t *testing.T, f fixture, a pgtype.UUID) int {
 	t.Helper()
-	var n int
-	if err := f.pool.QueryRow(context.Background(),
-		`SELECT count(*) FROM artist_similarity WHERE artist_a_id = $1`, a).Scan(&n); err != nil {
-		t.Fatalf("count: %v", err)
-	}
-	return n
+	return dbtest.On(t, f.pool).Count(`SELECT count(*) FROM artist_similarity WHERE artist_a_id = $1`, a)
 }
 
 func TestTickOnce_NoPlayedTracks_NoOp(t *testing.T) {

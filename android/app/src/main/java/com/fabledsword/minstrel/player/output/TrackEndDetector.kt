@@ -19,7 +19,6 @@ import com.fabledsword.minstrel.player.output.upnp.TransportState
  * Pure state, no SOAP: [SingleTrackLoader] feeds it each poll.
  */
 internal class TrackEndDetector {
-
     private var sawPlaying = false
     private var lastPlayingPositionMs = 0L
     private var durationMs = 0L

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { plural } from '#lib/utils/plural.js';
   import { untrack } from 'svelte';
-  import { X, Trash2, ArrowDown } from 'lucide-svelte';
+  import { X, Trash2, ArrowDown } from '@lucide/svelte';
   import { player, clearQueue } from '#lib/player/store.svelte.js';
   import QueueTrackRow from './QueueTrackRow.svelte';
 

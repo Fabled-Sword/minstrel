@@ -7,8 +7,7 @@
 
   // The Collection's overview: each health queue with something in it and
   // how long its oldest has waited, then the empty ones on one line.
-  const summaryStore = createAdminSummaryQuery();
-  const summaryQ = $derived($summaryStore);
+  const summaryQ = createAdminSummaryQuery();
   const summary = $derived(summaryQ.data);
   const waiting = $derived(QUEUES.filter((d) => countOf(summary, d.key) > 0));
   const clear = $derived(QUEUES.filter((d) => countOf(summary, d.key) === 0));

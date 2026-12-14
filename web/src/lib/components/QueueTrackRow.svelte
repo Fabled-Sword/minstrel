@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { GripVertical, X } from 'lucide-svelte';
+  import { GripVertical, X } from '@lucide/svelte';
   import type { TrackRef } from '#lib/api/types.js';
   import { playFromQueueIndex, removeFromQueue, moveQueueItem } from '#lib/player/store.svelte.js';
   import { coverUrl } from '#lib/media/covers.js';
@@ -7,11 +7,11 @@
   import { reorderDrag } from './reorder-drag';
   import LikeButton from './LikeButton.svelte';
 
-  let { track, index, isCurrent } = $props<{
+  let { track, index, isCurrent }: {
     track: TrackRef;
     index: number;
     isCurrent: boolean;
-  }>();
+  } = $props();
 
   function handleBodyClick() {
     if (isCurrent) return;

@@ -25,72 +25,73 @@ data class AdminInvitesUiState(
 )
 
 @HiltViewModel
-class AdminInvitesViewModel @Inject constructor(
-    private val repository: AdminInvitesRepository,
-    networkStatus: NetworkStatusController,
-) : ViewModel() {
+class AdminInvitesViewModel
+    @Inject
+    constructor(
+        private val repository: AdminInvitesRepository,
+        networkStatus: NetworkStatusController,
+    ) : ViewModel() {
+        private val internal = MutableStateFlow(AdminInvitesUiState())
+        val state: StateFlow<AdminInvitesUiState> = internal.asStateFlow()
 
-    private val internal = MutableStateFlow(AdminInvitesUiState())
-    val state: StateFlow<AdminInvitesUiState> = internal.asStateFlow()
+        /** One-shot signal for screens to show the generated token + copy UI. */
+        private val createdChannel = Channel<Invite>(Channel.BUFFERED)
+        val created: Flow<Invite> = createdChannel.receiveAsFlow()
 
-    /** One-shot signal for screens to show the generated token + copy UI. */
-    private val createdChannel = Channel<Invite>(Channel.BUFFERED)
-    val created: Flow<Invite> = createdChannel.receiveAsFlow()
-
-    init {
-        refresh()
-        // Screen-level auto-recovery: reload a failed list
-        // when server health returns instead of waiting for a manual pull.
-        viewModelScope.launch {
-            networkStatus.recoveries().collect {
-                if (internal.value.message != null) refresh()
-            }
-        }
-    }
-
-    fun refresh() {
-        viewModelScope.launch {
-            internal.update { it.copy(isLoading = true, message = null) }
-            try {
-                val rows = repository.list()
-                internal.update { it.copy(isLoading = false, invites = rows) }
-            } catch (
-                @Suppress("TooGenericExceptionCaught") e: Throwable,
-            ) {
-                internal.update {
-                    it.copy(
-                        isLoading = false,
-                        message = ErrorCopy.fromThrowable(e),
-                    )
+        init {
+            refresh()
+            // Screen-level auto-recovery: reload a failed list
+            // when server health returns instead of waiting for a manual pull.
+            viewModelScope.launch {
+                networkStatus.recoveries().collect {
+                    if (internal.value.message != null) refresh()
                 }
             }
         }
-    }
 
-    fun generate(note: String?) {
-        viewModelScope.launch {
-            try {
-                val invite = repository.create(note)
-                createdChannel.trySend(invite)
-                // Optimistically prepend; next refresh reconciles.
-                internal.update { it.copy(invites = listOf(invite) + it.invites) }
-            } catch (
-                @Suppress("TooGenericExceptionCaught") e: Throwable,
-            ) {
-                internal.update {
-                    it.copy(message = ErrorCopy.fromThrowable(e))
+        fun refresh() {
+            viewModelScope.launch {
+                internal.update { it.copy(isLoading = true, message = null) }
+                try {
+                    val rows = repository.list()
+                    internal.update { it.copy(isLoading = false, invites = rows) }
+                } catch (
+                    @Suppress("TooGenericExceptionCaught") e: Throwable,
+                ) {
+                    internal.update {
+                        it.copy(
+                            isLoading = false,
+                            message = ErrorCopy.fromThrowable(e),
+                        )
+                    }
                 }
             }
         }
-    }
 
-    fun revoke(token: String) {
-        val before = internal.value.invites
-        // Optimistic removal.
-        internal.update { it.copy(invites = before.filterNot { i -> i.token == token }) }
-        viewModelScope.launch {
-            runCatching { repository.revoke(token) }
-                .onFailure { refresh() }
+        fun generate(note: String?) {
+            viewModelScope.launch {
+                try {
+                    val invite = repository.create(note)
+                    createdChannel.trySend(invite)
+                    // Optimistically prepend; next refresh reconciles.
+                    internal.update { it.copy(invites = listOf(invite) + it.invites) }
+                } catch (
+                    @Suppress("TooGenericExceptionCaught") e: Throwable,
+                ) {
+                    internal.update {
+                        it.copy(message = ErrorCopy.fromThrowable(e))
+                    }
+                }
+            }
+        }
+
+        fun revoke(token: String) {
+            val before = internal.value.invites
+            // Optimistic removal.
+            internal.update { it.copy(invites = before.filterNot { i -> i.token == token }) }
+            viewModelScope.launch {
+                runCatching { repository.revoke(token) }
+                    .onFailure { refresh() }
+            }
         }
     }
-}

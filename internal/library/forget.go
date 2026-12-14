@@ -77,14 +77,14 @@ func ForgetMissingTracks(
 	// unlogged change leaves the track in offline clients' caches until the
 	// next scan, and leftover art is only disk.
 	for _, t := range gone {
-		if err := syncpkg.LogChange(ctx, pool, syncpkg.EntityTrack, syncpkg.FormatUUID(t.ID), syncpkg.OpDelete); err != nil {
-			logger.Warn("forget: LogChange failed", "track_id", syncpkg.FormatUUID(t.ID), "err", err)
+		if err := syncpkg.LogChange(ctx, pool, syncpkg.EntityTrack, t.ID.String(), syncpkg.OpDelete); err != nil {
+			logger.Warn("forget: LogChange failed", "track_id", t.ID.String(), "err", err)
 		}
 	}
 	if dataDir != "" {
 		for _, a := range emptiedArtists {
 			if err := coverart.CleanupArtistArt(dataDir, a); err != nil {
-				logger.Warn("forget: artist-art cleanup failed", "artist_id", syncpkg.FormatUUID(a), "err", err)
+				logger.Warn("forget: artist-art cleanup failed", "artist_id", a.String(), "err", err)
 			}
 		}
 	}

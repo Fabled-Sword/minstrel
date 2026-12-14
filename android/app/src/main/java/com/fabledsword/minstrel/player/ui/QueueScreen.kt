@@ -112,9 +112,10 @@ private fun QueueList(
     onMove: (Int, Int) -> Unit,
     onRemove: (Int) -> Unit,
 ) {
-    val listState = rememberLazyListState(
-        initialFirstVisibleItemIndex = currentIndex.coerceIn(0, tracks.lastIndex),
-    )
+    val listState =
+        rememberLazyListState(
+            initialFirstVisibleItemIndex = currentIndex.coerceIn(0, tracks.lastIndex),
+        )
     val scope = rememberCoroutineScope()
 
     // Follow the now-playing row as the track auto-advances, but only while it's
@@ -178,15 +179,15 @@ private fun JumpToCurrentPill(
     }
 }
 
-
 /** "N tracks · 12 min" header summary. */
 private fun queueSummary(tracks: List<TrackRef>): String {
     val minutes = tracks.sumOf { it.durationSec } / SECONDS_PER_MINUTE
-    val length = if (minutes >= MINUTES_PER_HOUR) {
-        "${minutes / MINUTES_PER_HOUR}h ${minutes % MINUTES_PER_HOUR}m"
-    } else {
-        "$minutes min"
-    }
+    val length =
+        if (minutes >= MINUTES_PER_HOUR) {
+            "${minutes / MINUTES_PER_HOUR}h ${minutes % MINUTES_PER_HOUR}m"
+        } else {
+            "$minutes min"
+        }
     return "${plural(tracks.size, "track", "tracks")} · $length"
 }
 

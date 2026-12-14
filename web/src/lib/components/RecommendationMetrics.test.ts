@@ -11,9 +11,10 @@ const metricsMock = vi.hoisted(() => ({
 
 vi.mock('#lib/api/metrics.js', () => ({
   createRecommendationMetricsQuery: () => ({
-    subscribe: (run: (v: unknown) => void) => {
-      run({ isPending: false, isError: false, data: metricsMock.data });
-      return () => {};
+    isPending: false,
+    isError: false,
+    get data() {
+      return metricsMock.data;
     }
   })
 }));

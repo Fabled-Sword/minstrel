@@ -3,7 +3,6 @@ package library
 import (
 	"context"
 	"errors"
-	"io"
 	"log/slog"
 	"math"
 	"os"
@@ -118,7 +117,7 @@ func testRenderer(t *testing.T, cacheMB int32, size int) (*LeveledRenderer, *ato
 	t.Helper()
 	settings := &LoudnessSettingsService{cur: DefaultLoudnessSettings}
 	settings.cur.LeveledCacheMB = cacheMB
-	r, err := NewLeveledRenderer(t.TempDir(), settings, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	r, err := NewLeveledRenderer(t.TempDir(), settings, slog.New(slog.DiscardHandler))
 	if err != nil {
 		t.Fatal(err)
 	}

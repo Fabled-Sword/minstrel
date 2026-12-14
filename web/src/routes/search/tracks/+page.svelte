@@ -13,8 +13,8 @@
   import { radioFromRow } from '#lib/player/radioFromRow.js';
 
   const q = $derived((page.url.searchParams.get('q') ?? '').trim());
-  const queryStore = $derived(q ? createSearchTracksInfiniteQuery(q) : null);
-  const query = $derived(queryStore ? $queryStore : null);
+  const tracksQ = createSearchTracksInfiniteQuery(() => q);
+  const query = $derived(q ? tracksQ : null);
 
   const tracks = $derived(query?.data?.pages?.flatMap((p) => p.items) ?? []);
   const total = $derived(query?.data?.pages?.[0]?.total ?? 0);

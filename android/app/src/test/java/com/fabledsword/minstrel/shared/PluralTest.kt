@@ -26,12 +26,13 @@ class PluralTest {
     //   - the number beside a choice of noun: `"${n} ${if (n == 1) ...}"`;
     //   - a choice of noun alone: `if (n == 1) "track" else "tracks"`;
     //   - a count with a fixed plural, which reads "1 tracks": `"${x.trackCount} tracks"`.
-    private val handRolled = listOf(
-        Regex("""== 1\) "1 """),
-        Regex("""\$\{?([\w.]+)\}? \$\{if \(\1 == 1\)"""),
-        Regex("""== 1\) "[a-z]+" else "[a-z]+s""""),
-        Regex("""\$\{[\w.]+(?:Count|\.size)\} (?:tracks|albums|songs|artists|playlists|files|users)\b"""),
-    )
+    private val handRolled =
+        listOf(
+            Regex("""== 1\) "1 """),
+            Regex("""\$\{?([\w.]+)\}? \$\{if \(\1 == 1\)"""),
+            Regex("""== 1\) "[a-z]+" else "[a-z]+s""""),
+            Regex("""\$\{[\w.]+(?:Count|\.size)\} (?:tracks|albums|songs|artists|playlists|files|users)\b"""),
+        )
 
     /** Comments describe the forbidden shape; strip them before asserting its absence. */
     private fun stripComments(s: String) = s.replace(Regex("""^\s*(//|\*|/\*).*$""", RegexOption.MULTILINE), "")
@@ -41,10 +42,12 @@ class PluralTest {
         val root = File("src/main/java")
         val sources = root.walkTopDown().filter { it.extension == "kt" }.toList()
         assertTrue(sources.size > 100, "expected the app's sources under ${root.absolutePath}")
-        val offenders = sources.filter { f ->
-            val text = stripComments(f.readText())
-            handRolled.any { it.containsMatchIn(text) }
-        }.map { it.relativeTo(root).path }
+        val offenders =
+            sources
+                .filter { f ->
+                    val text = stripComments(f.readText())
+                    handRolled.any { it.containsMatchIn(text) }
+                }.map { it.relativeTo(root).path }
         assertEquals(emptyList(), offenders)
     }
 }

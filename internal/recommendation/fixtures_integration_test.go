@@ -11,20 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/Fabled-Sword/minstrel/internal/db/dbq"
-	"github.com/Fabled-Sword/minstrel/internal/dbtest"
 )
-
-func seedUser(t *testing.T, pool *pgxpool.Pool, name string) dbq.User {
-	t.Helper()
-	u, err := dbq.New(pool).CreateUser(context.Background(), dbq.CreateUserParams{
-		Username: dbtest.TestUserPrefix + name, PasswordHash: "x",
-		ApiTokenHash: name + "-token", IsAdmin: false,
-	})
-	if err != nil {
-		t.Fatalf("seed user: %v", err)
-	}
-	return u
-}
 
 func seedArtist(t *testing.T, pool *pgxpool.Pool, name, mbid string) dbq.Artist {
 	t.Helper()

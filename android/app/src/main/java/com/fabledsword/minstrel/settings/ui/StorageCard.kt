@@ -19,13 +19,14 @@ private const val GIB: Long = 1024L * 1024 * 1024
 private const val MIB: Long = 1024L * 1024
 private const val KIB: Long = 1024L
 
-private val CAP_OPTIONS: List<Pair<Long, String>> = listOf(
-    1L * GIB to "1 GB",
-    5L * GIB to "5 GB",
-    10L * GIB to "10 GB",
-    25L * GIB to "25 GB",
-    0L to "Unlimited",
-)
+private val CAP_OPTIONS: List<Pair<Long, String>> =
+    listOf(
+        1L * GIB to "1 GB",
+        5L * GIB to "5 GB",
+        10L * GIB to "10 GB",
+        25L * GIB to "25 GB",
+        0L to "Unlimited",
+    )
 
 @Composable
 fun StorageCard(viewModel: StorageViewModel = hiltViewModel()) {
@@ -78,7 +79,12 @@ fun StorageCard(viewModel: StorageViewModel = hiltViewModel()) {
 
 /** A storage budget: how much it holds now, and the cap it may grow to. */
 @Composable
-private fun CapRow(title: String, used: Long, value: Long, onSet: (Long) -> Unit) {
+private fun CapRow(
+    title: String,
+    used: Long,
+    value: Long,
+    onSet: (Long) -> Unit,
+) {
     ChoiceRow(
         title = title,
         summary = "${formatBytes(used)} used",
@@ -90,11 +96,15 @@ private fun CapRow(title: String, used: Long, value: Long, onSet: (Long) -> Unit
 }
 
 @Composable
-private fun ClearCacheConfirmDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+private fun ClearCacheConfirmDialog(
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
     ConfirmDestructiveDialog(
         title = "Clear cache?",
-        text = "This deletes all cached audio. The next play of any track " +
-            "re-downloads from the server.",
+        text =
+            "This deletes all cached audio. The next play of any track " +
+                "re-downloads from the server.",
         confirmLabel = "Clear",
         onConfirm = onConfirm,
         onDismiss = onDismiss,

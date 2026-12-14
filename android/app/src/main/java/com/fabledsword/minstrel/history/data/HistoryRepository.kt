@@ -49,29 +49,33 @@ data class HistoryPage(
  * ordering/paging bookkeeping for no UX gain.
  */
 @Singleton
-class HistoryRepository @Inject constructor(
-    private val snapshotDao: CachedHistorySnapshotDao,
-    private val json: Json,
-    retrofit: Retrofit,
-) {
-    private val api: HistoryApi = retrofit.create()
+class HistoryRepository
+    @Inject
+    constructor(
+        private val snapshotDao: CachedHistorySnapshotDao,
+        private val json: Json,
+        retrofit: Retrofit,
+    ) {
+        private val api: HistoryApi = retrofit.create()
 
-    fun observeHistory(): Flow<HistoryPage?> =
-        snapshotDao.observe().map { row ->
-            row?.let { json.decodeFromString<HistoryPageWire>(it.json).toDomain() }
+        fun observeHistory(): Flow<HistoryPage?> =
+            snapshotDao.observe().map { row ->
+                row?.let { json.decodeFromString<HistoryPageWire>(it.json).toDomain() }
+            }
+
+        /** Fetch the latest history and overwrite the cached snapshot. */
+        suspend fun refresh() {
+            val wire = api.getHistory()
+            val blob = json.encodeToString(HistoryPageWire.serializer(), wire)
+            snapshotDao.upsert(CachedHistorySnapshotEntity(json = blob))
         }
-
-    /** Fetch the latest history and overwrite the cached snapshot. */
-    suspend fun refresh() {
-        val wire = api.getHistory()
-        val blob = json.encodeToString(HistoryPageWire.serializer(), wire)
-        snapshotDao.upsert(CachedHistorySnapshotEntity(json = blob))
     }
-}
 
-private fun HistoryPageWire.toDomain(): HistoryPage = HistoryPage(
-    entries = events.map {
-        HistoryEntry(id = it.id, playedAt = it.playedAt, track = it.track.toDomain())
-    },
-    hasMore = hasMore,
-)
+private fun HistoryPageWire.toDomain(): HistoryPage =
+    HistoryPage(
+        entries =
+            events.map {
+                HistoryEntry(id = it.id, playedAt = it.playedAt, track = it.track.toDomain())
+            },
+        hasMore = hasMore,
+    )

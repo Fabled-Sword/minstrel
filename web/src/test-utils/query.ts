@@ -1,12 +1,11 @@
-import { readable } from 'svelte/store';
 import type { Page } from '#lib/api/types.js';
 
 // Synthetic infinite-query object shape matching what the SPA reads from
 // @tanstack/svelte-query. Enough surface area for component tests;
 // real behavior is covered by the TanStack library's own tests.
 //
-// Returns a Svelte readable store (matching CreateInfiniteQueryResult) so
-// the component can subscribe with the $store rune.
+// Returns a plain object, as svelte-query's createInfiniteQuery returns a
+// reactive one that components read directly (query.data).
 export function mockInfiniteQuery<T>(opts: {
   pages?: Page<T>[];
   isPending?: boolean;
@@ -18,7 +17,7 @@ export function mockInfiniteQuery<T>(opts: {
   fetchNextPage?: () => void;
   refetch?: () => void;
 } = {}) {
-  return readable({
+  return {
     data: { pages: opts.pages ?? [] },
     isPending: opts.isPending ?? false,
     isError: opts.isError ?? false,
@@ -28,7 +27,7 @@ export function mockInfiniteQuery<T>(opts: {
     isFetchNextPageError: opts.isFetchNextPageError ?? false,
     fetchNextPage: opts.fetchNextPage ?? (() => {}),
     refetch: opts.refetch ?? (() => {})
-  });
+  };
 }
 
 export function mockQuery<T>(opts: {
@@ -38,11 +37,11 @@ export function mockQuery<T>(opts: {
   error?: unknown;
   refetch?: () => void;
 } = {}) {
-  return readable({
+  return {
     data: opts.data,
     isPending: opts.isPending ?? false,
     isError: opts.isError ?? false,
     error: opts.error,
     refetch: opts.refetch ?? (() => {})
-  });
+  };
 }

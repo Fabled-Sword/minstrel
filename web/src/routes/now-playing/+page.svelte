@@ -4,7 +4,7 @@
     ArrowLeft, SkipBack, SkipForward, Play, Pause, Loader2,
     Shuffle, Repeat, Repeat1,
     ListMusic
-  } from 'lucide-svelte';
+  } from '@lucide/svelte';
   import { goto } from '$app/navigation';
   import {
     player,

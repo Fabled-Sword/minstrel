@@ -17,28 +17,29 @@ import javax.inject.Inject
  * here too.
  */
 @HiltViewModel
-class NormalizationViewModel @Inject constructor(
-    private val repository: NormalizationRepository,
-) : ViewModel() {
+class NormalizationViewModel
+    @Inject
+    constructor(
+        private val repository: NormalizationRepository,
+    ) : ViewModel() {
+        val prefs: StateFlow<NormalizationPrefs> = repository.prefs
 
-    val prefs: StateFlow<NormalizationPrefs> = repository.prefs
-
-    init {
-        viewModelScope.launch {
-            try {
-                repository.refresh()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (
-                @Suppress("TooGenericExceptionCaught") e: Throwable,
-            ) {
-                // Offline: the device's copy stands.
-                Timber.i(e, "normalization: refresh failed")
+        init {
+            viewModelScope.launch {
+                try {
+                    repository.refresh()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (
+                    @Suppress("TooGenericExceptionCaught") e: Throwable,
+                ) {
+                    // Offline: the device's copy stands.
+                    Timber.i(e, "normalization: refresh failed")
+                }
             }
         }
-    }
 
-    fun update(next: NormalizationPrefs) {
-        viewModelScope.launch { repository.set(next) }
+        fun update(next: NormalizationPrefs) {
+            viewModelScope.launch { repository.set(next) }
+        }
     }
-}

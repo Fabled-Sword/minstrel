@@ -68,6 +68,40 @@ func TestHandleSearch_NoMatches(t *testing.T) {
 	}
 }
 
+// % and _ in a search match only themselves: "_" finds the one title with an
+// underscore rather than every title, and "%" the one with a percent sign.
+func TestHandleSearch_WildcardCharactersMatchLiterally(t *testing.T) {
+	h, pool := testHandlers(t)
+	truncateLibrary(t, pool)
+	plain := seedArtist(t, pool, "Copper Lanterns")
+	plainAlbum := seedAlbum(t, pool, plain.ID, "Copper Lanterns Live", 1982)
+	seedTrack(t, pool, plainAlbum.ID, plain.ID, "Copper Lanterns Jam", 1, 60_000)
+	marked := seedArtist(t, pool, "100%_Club")
+	markedAlbum := seedAlbum(t, pool, marked.ID, "100%_Club Live", 1990)
+	seedTrack(t, pool, markedAlbum.ID, marked.ID, "100%_Club Jam", 1, 60_000)
+
+	for _, q := range []string{"_", "%25"} {
+		w := httptest.NewRecorder()
+		newLibraryRouter(h).ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/search?q="+q, nil))
+		if w.Code != http.StatusOK {
+			t.Fatalf("q=%s: status = %d body = %s", q, w.Code, w.Body.String())
+		}
+		var got SearchResponse
+		if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil {
+			t.Fatalf("q=%s: decode: %v", q, err)
+		}
+		if got.Artists.Total != 1 || len(got.Artists.Items) != 1 || got.Artists.Items[0].Name != "100%_Club" {
+			t.Errorf("q=%s: artists = %+v, want only 100%%_Club", q, got.Artists)
+		}
+		if got.Albums.Total != 1 || len(got.Albums.Items) != 1 {
+			t.Errorf("q=%s: albums = %+v, want only 100%%_Club Live", q, got.Albums)
+		}
+		if got.Tracks.Total != 1 || len(got.Tracks.Items) != 1 {
+			t.Errorf("q=%s: tracks = %+v, want only 100%%_Club Jam", q, got.Tracks)
+		}
+	}
+}
+
 // A search with no query, or only spaces, is a 400.
 func TestHandleSearch_AnEmptyQueryIs400(t *testing.T) {
 	h, _ := testHandlers(t)

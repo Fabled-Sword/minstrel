@@ -13,7 +13,6 @@ import (
 	"github.com/Fabled-Sword/minstrel/internal/apierror"
 	"github.com/Fabled-Sword/minstrel/internal/audit"
 	"github.com/Fabled-Sword/minstrel/internal/library"
-	syncpkg "github.com/Fabled-Sword/minstrel/internal/sync"
 )
 
 // ErrNotFound is returned when the track id doesn't resolve. Aliased
@@ -55,7 +54,7 @@ func (s *Service) ForgetTracks(ctx context.Context, ids []pgtype.UUID, adminID p
 	named := make([]map[string]string, 0, len(gone))
 	for _, t := range gone {
 		named = append(named, map[string]string{
-			"track_id": syncpkg.FormatUUID(t.ID), "title": t.Title, "file_path": t.FilePath,
+			"track_id": t.ID.String(), "title": t.Title, "file_path": t.FilePath,
 		})
 	}
 	audit.WriteOrLog(ctx, s.pool, s.logger, adminID, pgtype.UUID{}, audit.ActionTrackForget, map[string]any{"tracks": named})
@@ -74,12 +73,12 @@ func (s *Service) MergeDuplicates(
 
 	removed := make([]map[string]string, 0, len(res.Removed))
 	for _, c := range res.Removed {
-		removed = append(removed, map[string]string{"track_id": syncpkg.FormatUUID(c.TrackID), "file_path": c.FilePath})
+		removed = append(removed, map[string]string{"track_id": c.TrackID.String(), "file_path": c.FilePath})
 	}
 	audit.WriteOrLog(ctx, s.pool, s.logger, actorID, pgtype.UUID{}, audit.ActionDuplicateMerge, map[string]any{
-		"group_id":          syncpkg.FormatUUID(groupID),
+		"group_id":          groupID.String(),
 		"tier":              res.Tier,
-		"survivor_track_id": syncpkg.FormatUUID(res.Survivor.TrackID),
+		"survivor_track_id": res.Survivor.TrackID.String(),
 		"survivor_path":     res.Survivor.FilePath,
 		"removed":           removed,
 		"moved": map[string]any{

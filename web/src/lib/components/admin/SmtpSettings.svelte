@@ -1,4 +1,5 @@
 <script lang="ts">
+  import SecretField from '#lib/components/settings/SecretField.svelte';
   import { useQueryClient } from '@tanstack/svelte-query';
   import { createSMTPConfigQuery, updateSMTPConfig, testSMTPConfig, type SMTPConfig } from '#lib/api/admin.js';
   import { qk } from '#lib/api/queries.js';
@@ -11,8 +12,7 @@
   // notifications go out through. Send test mails the signed-in admin.
 
   const client = useQueryClient();
-  const smtpStore = createSMTPConfigQuery();
-  const smtpQ = $derived($smtpStore);
+  const smtpQ = createSMTPConfigQuery();
 
   const button =
     'rounded-md border border-border px-3 py-1.5 text-sm text-text-secondary hover:bg-surface-hover hover:text-text-primary disabled:opacity-50';
@@ -44,6 +44,19 @@
       loaded = true;
     }
   });
+
+  // Removes only the password: the saved settings go back as they are, so
+  // unsaved edits elsewhere on the card stay unsaved.
+  async function onRemovePassword() {
+    if (!smtpQ.data) return;
+    try {
+      await updateSMTPConfig({ ...smtpQ.data, password: '', clear_password: true });
+      await client.invalidateQueries({ queryKey: qk.smtpConfig() });
+      pushToast('Email password removed.');
+    } catch (e: unknown) {
+      pushToast(`Not removed: ${errMessage(e)}`, 'error');
+    }
+  }
 
   async function onSave() {
     saving = true;
@@ -116,12 +129,14 @@
     <input id="smtp-username" type="text" bind:value={form.username} class={field} />
   </SettingRow>
   <SettingRow label="Password" for="smtp-password">
-    <input
+    <SecretField
       id="smtp-password"
-      type="password"
-      placeholder={form.password === '***' ? 'Saved · leave empty to keep it' : ''}
+      noun="password"
+      has={smtpQ.data?.password === '***'}
       bind:value={passwordInput}
-      class={field}
+      remove={onRemovePassword}
+      disabled={!loaded || saving}
+      class="w-64"
     />
   </SettingRow>
   <SettingRow label="From address" for="smtp-from">

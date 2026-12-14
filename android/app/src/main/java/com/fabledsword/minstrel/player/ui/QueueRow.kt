@@ -49,11 +49,12 @@ internal fun QueueRow(
     onRemove: () -> Unit,
     onMove: (Int, Int) -> Unit,
 ) {
-    val highlight = if (isCurrent) {
-        MaterialTheme.colorScheme.primary.copy(alpha = HIGHLIGHT_ALPHA)
-    } else {
-        Color.Transparent
-    }
+    val highlight =
+        if (isCurrent) {
+            MaterialTheme.colorScheme.primary.copy(alpha = HIGHLIGHT_ALPHA)
+        } else {
+            Color.Transparent
+        }
     ReorderableRemovableRow(
         index = index,
         count = queueSize,
@@ -62,15 +63,16 @@ internal fun QueueRow(
         onMove = onMove,
     ) { handles ->
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                // Opaque: this sits ON TOP of the red remove background, so a
-                // transparent row would show the fill through it at rest.
-                .background(MaterialTheme.colorScheme.surface)
-                .background(highlight)
-                .clickable(onClick = onClick)
-                .then(handles.actions)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    // Opaque: this sits ON TOP of the red remove background, so a
+                    // transparent row would show the fill through it at rest.
+                    .background(MaterialTheme.colorScheme.surface)
+                    .background(highlight)
+                    .clickable(onClick = onClick)
+                    .then(handles.actions)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -99,13 +101,17 @@ internal fun QueueRow(
 }
 
 @Composable
-private fun QueueRowThumbnail(track: TrackRef, dragModifier: Modifier = Modifier) {
+private fun QueueRowThumbnail(
+    track: TrackRef,
+    dragModifier: Modifier = Modifier,
+) {
     Box(
-        modifier = Modifier
-            .size(48.dp)
-            .clip(RoundedCornerShape(4.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .then(dragModifier),
+        modifier =
+            Modifier
+                .size(48.dp)
+                .clip(RoundedCornerShape(4.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .then(dragModifier),
         contentAlignment = Alignment.Center,
     ) {
         ServerImage(
@@ -123,7 +129,11 @@ private fun QueueRowThumbnail(track: TrackRef, dragModifier: Modifier = Modifier
 }
 
 @Composable
-private fun QueueRowText(track: TrackRef, isCurrent: Boolean, modifier: Modifier = Modifier) {
+private fun QueueRowText(
+    track: TrackRef,
+    isCurrent: Boolean,
+    modifier: Modifier = Modifier,
+) {
     Column(modifier = modifier) {
         Text(
             text = track.title,
@@ -147,8 +157,9 @@ private fun QueueRowText(track: TrackRef, isCurrent: Boolean, modifier: Modifier
 }
 
 /** "Artist · Album" — collapses gracefully when either is missing. */
-private fun queueSubtitle(track: TrackRef): String = listOf(track.artistName, track.albumTitle)
-    .filter { it.isNotEmpty() }
-    .joinToString(" · ")
+private fun queueSubtitle(track: TrackRef): String =
+    listOf(track.artistName, track.albumTitle)
+        .filter { it.isNotEmpty() }
+        .joinToString(" · ")
 
 private const val HIGHLIGHT_ALPHA = 0.12f

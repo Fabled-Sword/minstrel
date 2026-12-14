@@ -130,7 +130,7 @@ func (h *handlers) handleDeleteInvite(w http.ResponseWriter, r *http.Request) {
 func inviteFromRow(row dbq.UserInvite) inviteResp {
 	resp := inviteResp{
 		Token:     row.Token,
-		InvitedBy: uuidToString(row.InvitedBy),
+		InvitedBy: row.InvitedBy.String(),
 		Note:      row.Note,
 		CreatedAt: row.CreatedAt.Time.UTC().Format(time.RFC3339),
 		ExpiresAt: row.ExpiresAt.Time.UTC().Format(time.RFC3339),
@@ -140,7 +140,7 @@ func inviteFromRow(row dbq.UserInvite) inviteResp {
 		resp.RedeemedAt = &s
 	}
 	if row.RedeemedBy.Valid {
-		s := uuidToString(row.RedeemedBy)
+		s := row.RedeemedBy.String()
 		resp.RedeemedBy = &s
 	}
 	return resp

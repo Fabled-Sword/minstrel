@@ -11,8 +11,7 @@
   import QuickFilter from '#lib/components/QuickFilter.svelte';
   import EmptyState from '#lib/components/EmptyState.svelte';
 
-  const queryStore = createHistoryQuery();
-  const query = $derived($queryStore);
+  const query = createHistoryQuery();
   const flatEvents = $derived(query.data?.pages?.flatMap((p) => p.events) ?? []);
 
   let filter = $state('');

@@ -153,13 +153,13 @@ func DeleteTrackFile(
 	// in offline clients' caches until the next scan touches its album; a
 	// leftover art directory is only disk.
 	if err := syncpkg.LogChange(ctx, pool, syncpkg.EntityTrack,
-		syncpkg.FormatUUID(trackID), syncpkg.OpDelete); err != nil {
-		logger.Warn("track delete: LogChange failed", "track_id", syncpkg.FormatUUID(trackID), "err", err)
+		trackID.String(), syncpkg.OpDelete); err != nil {
+		logger.Warn("track delete: LogChange failed", "track_id", trackID.String(), "err", err)
 	}
 	if out.ArtistID != nil && dataDir != "" {
 		if err := coverart.CleanupArtistArt(dataDir, *out.ArtistID); err != nil {
 			logger.Warn("track delete: artist-art cleanup failed",
-				"artist_id", syncpkg.FormatUUID(*out.ArtistID), "err", err)
+				"artist_id", (*out.ArtistID).String(), "err", err)
 		}
 	}
 	return out, nil

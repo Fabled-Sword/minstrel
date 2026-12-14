@@ -191,7 +191,7 @@ func (q *Queries) CountTracksByAlbum(ctx context.Context, albumID pgtype.UUID) (
 
 const countTracksMatching = `-- name: CountTracksMatching :one
 SELECT COUNT(*) FROM tracks
-WHERE title ILIKE '%' || $1::text || '%'
+WHERE title ILIKE '%' || like_literal($1::text) || '%'
   AND NOT EXISTS (
     SELECT 1 FROM quarantine q
     WHERE q.user_id = $2 AND q.track_id = tracks.id
@@ -1293,7 +1293,7 @@ func (q *Queries) MarkTracksRemoved(ctx context.Context, arg MarkTracksRemovedPa
 
 const searchPlayableTracks = `-- name: SearchPlayableTracks :many
 SELECT id, title, album_id, artist_id, track_number, disc_number, duration_ms, file_path, file_size, file_format, bitrate, mbid, genre, added_at, updated_at, tag_source, tag_sources_version, tag_read_version, missing_since, mbid_source, song_id, song_key, source_verdict, source_verdict_at, emptied_at, removed_reason, removed_by, artist_credit FROM tracks
-WHERE title ILIKE '%' || $1::text || '%'
+WHERE title ILIKE '%' || like_literal($1::text) || '%'
   AND missing_since IS NULL
   AND NOT EXISTS (
     SELECT 1 FROM quarantine q
@@ -1371,7 +1371,7 @@ func (q *Queries) SearchPlayableTracks(ctx context.Context, arg SearchPlayableTr
 
 const searchTracks = `-- name: SearchTracks :many
 SELECT id, title, album_id, artist_id, track_number, disc_number, duration_ms, file_path, file_size, file_format, bitrate, mbid, genre, added_at, updated_at, tag_source, tag_sources_version, tag_read_version, missing_since, mbid_source, song_id, song_key, source_verdict, source_verdict_at, emptied_at, removed_reason, removed_by, artist_credit FROM tracks
-WHERE title ILIKE '%' || $1::text || '%'
+WHERE title ILIKE '%' || like_literal($1::text) || '%'
   AND NOT EXISTS (
     SELECT 1 FROM quarantine q
     WHERE q.user_id = $2 AND q.track_id = tracks.id

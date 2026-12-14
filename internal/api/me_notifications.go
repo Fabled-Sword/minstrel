@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/Fabled-Sword/minstrel/internal/apierror"
+	"github.com/Fabled-Sword/minstrel/internal/db"
 	"github.com/Fabled-Sword/minstrel/internal/db/dbq"
 	"github.com/Fabled-Sword/minstrel/internal/mailer"
 	"github.com/Fabled-Sword/minstrel/internal/notifications"
@@ -105,7 +106,7 @@ func (h *handlers) handleListMyNotifications(w http.ResponseWriter, r *http.Requ
 	for _, row := range rows {
 		rendered := notifications.Render(notifications.Kind(row.Kind), row.Payload)
 		item := notificationResp{
-			ID:        uuidToString(row.ID),
+			ID:        row.ID.String(),
 			Kind:      row.Kind,
 			Title:     rendered.Title,
 			Body:      rendered.Body,
@@ -148,7 +149,7 @@ func (h *handlers) handleMarkMyNotificationRead(w http.ResponseWriter, r *http.R
 	if !ok {
 		return
 	}
-	id, ok := parseUUID(chi.URLParam(r, "id"))
+	id, ok := db.ParseUUID(chi.URLParam(r, "id"))
 	if !ok {
 		writeErr(w, apierror.NotFound("notification"))
 		return
@@ -253,7 +254,7 @@ func (h *handlers) writeNotificationSettings(w http.ResponseWriter, r *http.Requ
 
 // The cursor is the last row's (created_at, id), opaque to clients.
 func formatNotificationCursor(at pgtype.Timestamptz, id pgtype.UUID) string {
-	return at.Time.UTC().Format(time.RFC3339Nano) + "_" + uuidToString(id)
+	return at.Time.UTC().Format(time.RFC3339Nano) + "_" + id.String()
 }
 
 func parseNotificationCursor(raw string) (pgtype.Timestamptz, pgtype.UUID, bool) {
@@ -265,7 +266,7 @@ func parseNotificationCursor(raw string) (pgtype.Timestamptz, pgtype.UUID, bool)
 	if err != nil {
 		return pgtype.Timestamptz{}, pgtype.UUID{}, false
 	}
-	id, ok := parseUUID(idStr)
+	id, ok := db.ParseUUID(idStr)
 	if !ok {
 		return pgtype.Timestamptz{}, pgtype.UUID{}, false
 	}

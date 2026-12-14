@@ -104,7 +104,7 @@ func TestGetLyrics_ReadsTheSongsLrcByIdOrByName(t *testing.T) {
 	var byID struct {
 		LyricsList LyricsList `json:"lyricsList"`
 	}
-	if code := call(t, f.browse().getLyricsBySongID, f.user, "id="+uuidToID(f.tracks["Dusk"].ID), &byID); code != 0 {
+	if code := call(t, f.browse().getLyricsBySongID, f.user, "id="+f.tracks["Dusk"].ID.String(), &byID); code != 0 {
 		t.Fatalf("getLyricsBySongId: error %d", code)
 	}
 	if n := len(byID.LyricsList.StructuredLyrics); n != 1 {
@@ -116,7 +116,7 @@ func TestGetLyrics_ReadsTheSongsLrcByIdOrByName(t *testing.T) {
 		t.Errorf("Dusk's lyrics = %+v, want its two timed lines", got)
 	}
 
-	if code := call(t, f.browse().getLyricsBySongID, f.user, "id="+uuidToID(f.tracks["Harbour"].ID), &byID); code != 0 {
+	if code := call(t, f.browse().getLyricsBySongID, f.user, "id="+f.tracks["Harbour"].ID.String(), &byID); code != 0 {
 		t.Fatalf("getLyricsBySongId: error %d", code)
 	}
 	if byID.LyricsList.StructuredLyrics == nil || len(byID.LyricsList.StructuredLyrics) != 0 {
@@ -187,14 +187,14 @@ func TestGetArtistInfo_IsTheMBIDAndSimilarArtistsInTheLibrary(t *testing.T) {
 	f.exec(t, `INSERT INTO artist_similarity (artist_a_id, artist_b_id, score, source) VALUES ($1, $2, 0.8, 'listenbrainz')`,
 		f.artist.ID, other.ID)
 
-	for _, id := range []string{uuidToID(f.artist.ID), uuidToID(f.albums["Paper Boats"].ID), uuidToID(f.tracks["Gale"].ID)} {
+	for _, id := range []string{f.artist.ID.String(), f.albums["Paper Boats"].ID.String(), f.tracks["Gale"].ID.String()} {
 		var got struct {
 			ArtistInfo2 ArtistInfo `json:"artistInfo2"`
 		}
 		if code := call(t, f.browse().getArtistInfo2, f.user, "id="+id, &got); code != 0 {
 			t.Fatalf("getArtistInfo2 %s: error %d", id, code)
 		}
-		want := ArtistInfo{MusicBrainzID: mbid, SimilarArtists: []ArtistRef{{ID: uuidToID(other.ID), Name: "Quiet Harbour", CoverArt: uuidToID(other.ID), AlbumCount: 1}}}
+		want := ArtistInfo{MusicBrainzID: mbid, SimilarArtists: []ArtistRef{{ID: other.ID.String(), Name: "Quiet Harbour", CoverArt: other.ID.String(), AlbumCount: 1}}}
 		if got.ArtistInfo2.MusicBrainzID != want.MusicBrainzID || !slices.Equal(got.ArtistInfo2.SimilarArtists, want.SimilarArtists) {
 			t.Errorf("getArtistInfo2 %s = %+v, want %+v", id, got.ArtistInfo2, want)
 		}
@@ -203,7 +203,7 @@ func TestGetArtistInfo_IsTheMBIDAndSimilarArtistsInTheLibrary(t *testing.T) {
 	var folder struct {
 		ArtistInfo ArtistInfo `json:"artistInfo"`
 	}
-	if code := call(t, f.browse().getArtistInfo, f.user, "id="+uuidToID(f.artist.ID)+"&count=0", &folder); code != 0 {
+	if code := call(t, f.browse().getArtistInfo, f.user, "id="+f.artist.ID.String()+"&count=0", &folder); code != 0 {
 		t.Fatalf("getArtistInfo: error %d", code)
 	}
 	if folder.ArtistInfo.SimilarArtists == nil || len(folder.ArtistInfo.SimilarArtists) != 0 {
@@ -218,7 +218,7 @@ func TestGetArtistInfo_IsTheMBIDAndSimilarArtistsInTheLibrary(t *testing.T) {
 	var album struct {
 		AlbumInfo AlbumInfo `json:"albumInfo"`
 	}
-	if code := call(t, f.browse().getAlbumInfo, f.user, "id="+uuidToID(f.albums["Paper Boats"].ID), &album); code != 0 {
+	if code := call(t, f.browse().getAlbumInfo, f.user, "id="+f.albums["Paper Boats"].ID.String(), &album); code != 0 {
 		t.Fatalf("getAlbumInfo: error %d", code)
 	}
 	if album.AlbumInfo.MusicBrainzID != albumMBID {

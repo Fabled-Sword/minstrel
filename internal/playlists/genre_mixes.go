@@ -104,7 +104,7 @@ func produceGenreMixes(
 		})
 		if terr != nil {
 			logger.Warn("system playlist: genre mix tracks query failed; skipping genre",
-				"user_id", uuidStringPL(userID), "genre", c.Label, "err", terr)
+				"user_id", userID.String(), "genre", c.Label, "err", terr)
 			return nil
 		}
 		tracks := make([]genreTrack, len(trackRows))

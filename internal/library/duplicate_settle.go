@@ -15,7 +15,6 @@ import (
 	"github.com/Fabled-Sword/minstrel/internal/db/dbq"
 	"github.com/Fabled-Sword/minstrel/internal/musicbrainz"
 	"github.com/Fabled-Sword/minstrel/internal/notifications"
-	syncpkg "github.com/Fabled-Sword/minstrel/internal/sync"
 )
 
 // Duplicates that settle without a merge, so they do not wait on an admin.
@@ -141,7 +140,7 @@ func dismissDistinct(
 			ID: g.id, Status: "dismissed",
 		})
 		if err != nil {
-			logger.Warn("duplicate resolve: dismiss failed", "group_id", syncpkg.FormatUUID(g.id), "err", err)
+			logger.Warn("duplicate resolve: dismiss failed", "group_id", g.id.String(), "err", err)
 			continue
 		}
 		if rows == 0 {
@@ -155,7 +154,7 @@ func dismissDistinct(
 		}
 		audit.WriteOrLog(ctx, pool, logger, pgtype.UUID{}, pgtype.UUID{}, audit.ActionDuplicateDismiss, map[string]any{
 			"automatic": true,
-			"group_id":  syncpkg.FormatUUID(g.id),
+			"group_id":  g.id.String(),
 			"artist":    g.members[0].ArtistName,
 			"titles":    titles,
 		})
@@ -224,7 +223,7 @@ func nameWrongSlots(
 			source = "AcoustID says"
 			if keep, _, ok = namedCopies(copies, tracks, recordings); !ok {
 				logger.Info("duplicate resolve: AcoustID's answer does not place the recording in one slot; left for review",
-					"group_id", syncpkg.FormatUUID(g.id), "recordings", recordings)
+					"group_id", g.id.String(), "recordings", recordings)
 			}
 		}
 		if !ok {
@@ -418,7 +417,7 @@ func groupRecordings(
 			*left = 0
 		}
 		logger.Info("duplicate resolve: asking AcoustID which song a recording is failed",
-			"group_id", syncpkg.FormatUUID(g.id), "err", err)
+			"group_id", g.id.String(), "err", err)
 		return nil, false
 	}
 	return ids, true
@@ -435,7 +434,7 @@ func emptiedSlots(
 ) []pgtype.UUID {
 	held, err := q.ListTracksByAlbum(ctx, dbq.ListTracksByAlbumParams{AlbumID: g.members[0].AlbumID})
 	if err != nil {
-		logger.Warn("duplicate resolve: reading the album's tracks failed", "group_id", syncpkg.FormatUUID(g.id), "err", err)
+		logger.Warn("duplicate resolve: reading the album's tracks failed", "group_id", g.id.String(), "err", err)
 	}
 	inGroup := map[pgtype.UUID]bool{}
 	for _, m := range g.members {
@@ -496,7 +495,7 @@ func removeWrongSlots(
 		}
 		gone = append(gone, m.TrackID)
 		removedFiles = append(removedFiles, map[string]string{
-			"track_id": syncpkg.FormatUUID(m.TrackID), "file_path": m.FilePath, "title": m.Title,
+			"track_id": m.TrackID.String(), "file_path": m.FilePath, "title": m.Title,
 		})
 	}
 	if len(gone) == 0 {
@@ -530,7 +529,7 @@ func removeWrongSlots(
 	}
 	details := map[string]any{
 		"automatic": !actorID.Valid,
-		"group_id":  syncpkg.FormatUUID(g.id),
+		"group_id":  g.id.String(),
 		"artist":    g.members[0].ArtistName,
 		"removed":   removedFiles,
 	}
@@ -542,7 +541,7 @@ func removeWrongSlots(
 	}
 	audit.WriteOrLog(ctx, pool, logger, actorID, pgtype.UUID{}, audit.ActionDuplicateWrongFile, details)
 	logger.Info("duplicate resolve: removed copies from slots that were not theirs",
-		"group_id", syncpkg.FormatUUID(g.id), "kept", keptPath, "removed", len(gone))
+		"group_id", g.id.String(), "kept", keptPath, "removed", len(gone))
 	return len(gone), removeErr
 }
 

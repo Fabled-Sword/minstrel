@@ -37,7 +37,8 @@ class ReplayGainStore internal constructor(
     private val serverHealth: () -> ServerHealth,
     private val clock: () -> Long,
 ) {
-    @Inject constructor(
+    @Inject
+    constructor(
         @ApplicationScope scope: CoroutineScope,
         trackDao: CachedTrackDao,
         retrofit: Retrofit,
@@ -63,11 +64,12 @@ class ReplayGainStore internal constructor(
     /** Starts loading gains for any of [trackIds] not already known or loading. */
     fun request(trackIds: Collection<String>) {
         val now = clock()
-        val wanted = trackIds.filter { id ->
-            !gains.containsKey(id) &&
-                (missedAt[id]?.let { now - it > MISS_RETRY_MS } ?: true) &&
-                inflight.add(id)
-        }
+        val wanted =
+            trackIds.filter { id ->
+                !gains.containsKey(id) &&
+                    (missedAt[id]?.let { now - it > MISS_RETRY_MS } ?: true) &&
+                    inflight.add(id)
+            }
         if (wanted.isEmpty()) return
         scope.launch {
             try {
@@ -90,16 +92,17 @@ class ReplayGainStore internal constructor(
     }
 
     private suspend fun fromCache(ids: List<String>) {
-        val rows = try {
-            trackDao.replayGains(ids)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (
-            @Suppress("TooGenericExceptionCaught") e: Throwable,
-        ) {
-            Timber.w(e, "replay gain: cache read failed")
-            emptyList()
-        }
+        val rows =
+            try {
+                trackDao.replayGains(ids)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (
+                @Suppress("TooGenericExceptionCaught") e: Throwable,
+            ) {
+                Timber.w(e, "replay gain: cache read failed")
+                emptyList()
+            }
         for (row in rows) {
             // A cached row without a track gain is not an answer: the server
             // may have measured the track since this device last synced.
@@ -110,16 +113,17 @@ class ReplayGainStore internal constructor(
 
     /** Asks the server about [batch]; false when it could not be asked. */
     private suspend fun fromServer(batch: List<String>): Boolean {
-        val res = try {
-            withTimeoutOrNull(REQUEST_TIMEOUT_MS) { api.getReplayGain(batch.joinToString(",")) }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (
-            @Suppress("TooGenericExceptionCaught") e: Throwable,
-        ) {
-            Timber.w(e, "replay gain: lookup failed")
-            null
-        } ?: return false
+        val res =
+            try {
+                withTimeoutOrNull(REQUEST_TIMEOUT_MS) { api.getReplayGain(batch.joinToString(",")) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (
+                @Suppress("TooGenericExceptionCaught") e: Throwable,
+            ) {
+                Timber.w(e, "replay gain: lookup failed")
+                null
+            } ?: return false
         val now = clock()
         for (id in batch) {
             val w = res.items[id]

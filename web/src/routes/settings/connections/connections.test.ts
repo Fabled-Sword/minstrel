@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/svelte';
-import { readable } from 'svelte/store';
 import type { LBStatus } from '#lib/api/listenbrainz.js';
 
 vi.mock('#lib/api/listenbrainz.js', () => ({
@@ -29,10 +28,10 @@ const HOUR = 3_600_000;
 
 function setup(lb: LBStatus = { enabled: false, token_set: false, last_scrobbled_at: null }, mutate = vi.fn()) {
   vi.mocked(createLBStatusQuery).mockReturnValue(
-    readable({ data: lb, isPending: false, isError: false }) as unknown as ReturnType<typeof createLBStatusQuery>
+    ({ data: lb, isPending: false, isError: false }) as unknown as ReturnType<typeof createLBStatusQuery>
   );
   const mutation = () =>
-    readable({ isPending: false, mutate, mutateAsync: vi.fn() }) as unknown as ReturnType<typeof createTokenMutation>;
+    ({ isPending: false, mutate, mutateAsync: vi.fn() }) as unknown as ReturnType<typeof createTokenMutation>;
   vi.mocked(createTokenMutation).mockReturnValue(mutation());
   vi.mocked(createEnabledMutation).mockReturnValue(mutation() as unknown as ReturnType<typeof createEnabledMutation>);
   return render(ConnectionsPage);

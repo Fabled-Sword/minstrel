@@ -27,14 +27,18 @@ interface MeApi {
      * state without an extra GET.
      */
     @PUT("api/me/profile")
-    suspend fun updateProfile(@Body body: UpdateProfileRequest): MyProfileWire
+    suspend fun updateProfile(
+        @Body body: UpdateProfileRequest,
+    ): MyProfileWire
 
     /**
      * Change the caller's password. Server validates `current_password`
      * before accepting `new_password`. No body on success (204).
      */
     @PUT("api/me/password")
-    suspend fun changePassword(@Body body: ChangePasswordRequest)
+    suspend fun changePassword(
+        @Body body: ChangePasswordRequest,
+    )
 
     /**
      * Caller's ListenBrainz state — never returns the token itself,
@@ -59,7 +63,9 @@ interface MeApi {
      * post-write status so callers refresh without a separate GET.
      */
     @PUT("api/me/listenbrainz")
-    suspend fun setListenBrainz(@Body body: ListenBrainzPutBody): ListenBrainzStatusWire
+    suspend fun setListenBrainz(
+        @Body body: ListenBrainzPutBody,
+    ): ListenBrainzStatusWire
 
     /** The caller's loudness-normalization preference, or the defaults if never set. */
     @GET("api/me/normalization")
@@ -67,7 +73,9 @@ interface MeApi {
 
     /** Replaces the whole preference; returns what the server stored. */
     @PUT("api/me/normalization")
-    suspend fun putNormalization(@Body body: NormalizationPrefs): NormalizationPrefs
+    suspend fun putNormalization(
+        @Body body: NormalizationPrefs,
+    ): NormalizationPrefs
 }
 
 /**

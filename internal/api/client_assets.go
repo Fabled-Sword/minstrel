@@ -31,7 +31,6 @@ import (
 
 	"github.com/Fabled-Sword/minstrel/internal/apierror"
 	"github.com/Fabled-Sword/minstrel/internal/auth"
-	syncpkg "github.com/Fabled-Sword/minstrel/internal/sync"
 )
 
 const (
@@ -231,7 +230,7 @@ func (h *handlers) handleClientAPK(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, apierror.Unauthorized("unauthenticated", "sign in to continue"))
 		return
 	}
-	userID := syncpkg.FormatUUID(user.ID)
+	userID := user.ID.String()
 	if wait := clientAPKAllowDownload(userID, time.Now()); wait > 0 {
 		writeRateLimited(w, wait)
 		return

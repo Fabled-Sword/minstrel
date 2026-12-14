@@ -32,85 +32,86 @@ data class ListenBrainzUiState(
  * acts as a write-only entry.
  */
 @HiltViewModel
-class ListenBrainzViewModel @Inject constructor(
-    private val repository: MeRepository,
-) : ViewModel() {
+class ListenBrainzViewModel
+    @Inject
+    constructor(
+        private val repository: MeRepository,
+    ) : ViewModel() {
+        private val internal = MutableStateFlow(ListenBrainzUiState())
+        val state: StateFlow<ListenBrainzUiState> = internal.asStateFlow()
 
-    private val internal = MutableStateFlow(ListenBrainzUiState())
-    val state: StateFlow<ListenBrainzUiState> = internal.asStateFlow()
+        init {
+            refresh()
+        }
 
-    init {
-        refresh()
-    }
+        fun setTokenInput(value: String) {
+            internal.update { it.copy(tokenInput = value) }
+        }
 
-    fun setTokenInput(value: String) {
-        internal.update { it.copy(tokenInput = value) }
-    }
+        fun refresh() {
+            viewModelScope.launch {
+                internal.update { it.copy(isLoading = true, message = null, loadError = null) }
+                try {
+                    val s = repository.getListenBrainz()
+                    internal.update { it.copy(isLoading = false, status = s) }
+                } catch (
+                    @Suppress("TooGenericExceptionCaught") e: Throwable,
+                ) {
+                    internal.update {
+                        it.copy(
+                            isLoading = false,
+                            loadError = ErrorCopy.fromThrowable(e),
+                        )
+                    }
+                }
+            }
+        }
 
-    fun refresh() {
-        viewModelScope.launch {
-            internal.update { it.copy(isLoading = true, message = null, loadError = null) }
-            try {
-                val s = repository.getListenBrainz()
-                internal.update { it.copy(isLoading = false, status = s) }
-            } catch (
-                @Suppress("TooGenericExceptionCaught") e: Throwable,
-            ) {
-                internal.update {
-                    it.copy(
-                        isLoading = false,
-                        loadError = ErrorCopy.fromThrowable(e),
-                    )
+        fun saveToken() {
+            val token = internal.value.tokenInput.trim()
+            if (token.isEmpty() || internal.value.isSaving) return
+            viewModelScope.launch {
+                internal.update { it.copy(isSaving = true, message = null) }
+                try {
+                    val s = repository.setListenBrainzToken(token)
+                    internal.update {
+                        it.copy(
+                            isSaving = false,
+                            status = s,
+                            tokenInput = "",
+                            message = "Token saved.",
+                        )
+                    }
+                } catch (
+                    @Suppress("TooGenericExceptionCaught") e: Throwable,
+                ) {
+                    internal.update {
+                        it.copy(
+                            isSaving = false,
+                            message = ErrorCopy.fromThrowable(e),
+                        )
+                    }
+                }
+            }
+        }
+
+        fun setEnabled(enabled: Boolean) {
+            if (internal.value.isSaving) return
+            viewModelScope.launch {
+                internal.update { it.copy(isSaving = true, message = null) }
+                try {
+                    val s = repository.setListenBrainzEnabled(enabled)
+                    internal.update { it.copy(isSaving = false, status = s) }
+                } catch (
+                    @Suppress("TooGenericExceptionCaught") e: Throwable,
+                ) {
+                    internal.update {
+                        it.copy(
+                            isSaving = false,
+                            message = ErrorCopy.fromThrowable(e),
+                        )
+                    }
                 }
             }
         }
     }
-
-    fun saveToken() {
-        val token = internal.value.tokenInput.trim()
-        if (token.isEmpty() || internal.value.isSaving) return
-        viewModelScope.launch {
-            internal.update { it.copy(isSaving = true, message = null) }
-            try {
-                val s = repository.setListenBrainzToken(token)
-                internal.update {
-                    it.copy(
-                        isSaving = false,
-                        status = s,
-                        tokenInput = "",
-                        message = "Token saved.",
-                    )
-                }
-            } catch (
-                @Suppress("TooGenericExceptionCaught") e: Throwable,
-            ) {
-                internal.update {
-                    it.copy(
-                        isSaving = false,
-                        message = ErrorCopy.fromThrowable(e),
-                    )
-                }
-            }
-        }
-    }
-
-    fun setEnabled(enabled: Boolean) {
-        if (internal.value.isSaving) return
-        viewModelScope.launch {
-            internal.update { it.copy(isSaving = true, message = null) }
-            try {
-                val s = repository.setListenBrainzEnabled(enabled)
-                internal.update { it.copy(isSaving = false, status = s) }
-            } catch (
-                @Suppress("TooGenericExceptionCaught") e: Throwable,
-            ) {
-                internal.update {
-                    it.copy(
-                        isSaving = false,
-                        message = ErrorCopy.fromThrowable(e),
-                    )
-                }
-            }
-        }
-    }
-}

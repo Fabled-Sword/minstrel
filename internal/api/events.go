@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/Fabled-Sword/minstrel/internal/apierror"
+	"github.com/Fabled-Sword/minstrel/internal/db"
 	"github.com/Fabled-Sword/minstrel/internal/db/dbq"
 	"github.com/Fabled-Sword/minstrel/internal/playevents"
 )
@@ -105,18 +106,12 @@ func (h *handlers) handleEventPlayStarted(
 	w http.ResponseWriter, r *http.Request,
 	user dbq.User, req eventRequest, at time.Time, clientID string,
 ) {
-	trackID, ok := parseUUID(req.TrackID)
+	trackID, ok := db.ParseUUID(req.TrackID)
 	if !ok {
 		writeErr(w, apierror.BadRequest("bad_request", "invalid track_id"))
 		return
 	}
-	if _, err := dbq.New(h.pool).GetTrackByID(r.Context(), trackID); err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			writeErr(w, &apierror.Error{Status: 404, Code: "not_found", Message: "track not found"})
-			return
-		}
-		h.logger.Error("api: events: lookup track", "err", err)
-		writeErr(w, apierror.InternalMsg("lookup failed", err))
+	if !h.trackExists(w, r, trackID) {
 		return
 	}
 	source := ""
@@ -132,8 +127,8 @@ func (h *handlers) handleEventPlayStarted(
 		return
 	}
 	writeJSON(w, http.StatusOK, playStartedResponse{
-		PlayEventID: uuidToString(res.PlayEventID),
-		SessionID:   uuidToString(res.SessionID),
+		PlayEventID: res.PlayEventID.String(),
+		SessionID:   res.SessionID.String(),
 	})
 }
 
@@ -147,7 +142,7 @@ func (h *handlers) handleEventPlayOffline(
 	w http.ResponseWriter, r *http.Request,
 	user dbq.User, req eventRequest, at time.Time, clientID string,
 ) {
-	trackID, ok := parseUUID(req.TrackID)
+	trackID, ok := db.ParseUUID(req.TrackID)
 	if !ok {
 		writeErr(w, apierror.BadRequest("bad_request", "invalid track_id"))
 		return
@@ -156,13 +151,7 @@ func (h *handlers) handleEventPlayOffline(
 		writeErr(w, apierror.BadRequest("bad_request", "duration_played_ms required and must be >= 0"))
 		return
 	}
-	if _, err := dbq.New(h.pool).GetTrackByID(r.Context(), trackID); err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			writeErr(w, &apierror.Error{Status: 404, Code: "not_found", Message: "track not found"})
-			return
-		}
-		h.logger.Error("api: events: offline lookup track", "err", err)
-		writeErr(w, apierror.InternalMsg("lookup failed", err))
+	if !h.trackExists(w, r, trackID) {
 		return
 	}
 	source := ""
@@ -184,7 +173,7 @@ func (h *handlers) handleEventPlayEnded(
 	w http.ResponseWriter, r *http.Request,
 	user dbq.User, req eventRequest, at time.Time,
 ) {
-	playEventID, ok := parseUUID(req.PlayEventID)
+	playEventID, ok := db.ParseUUID(req.PlayEventID)
 	if !ok {
 		writeErr(w, apierror.BadRequest("bad_request", "invalid play_event_id"))
 		return
@@ -219,7 +208,7 @@ func (h *handlers) handleEventPlaySkipped(
 	w http.ResponseWriter, r *http.Request,
 	user dbq.User, req eventRequest, at time.Time,
 ) {
-	playEventID, ok := parseUUID(req.PlayEventID)
+	playEventID, ok := db.ParseUUID(req.PlayEventID)
 	if !ok {
 		writeErr(w, apierror.BadRequest("bad_request", "invalid play_event_id"))
 		return

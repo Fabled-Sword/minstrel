@@ -38,8 +38,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.ChevronDown
+import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
 
 /**
@@ -85,7 +85,11 @@ fun Section(
 
 /** The quiet line: a caption, a count, a consequence. */
 @Composable
-fun Muted(said: String, modifier: Modifier = Modifier, tone: Color = Color.Unspecified) {
+fun Muted(
+    said: String,
+    modifier: Modifier = Modifier,
+    tone: Color = Color.Unspecified,
+) {
     Text(
         said,
         style = MaterialTheme.typography.bodySmall,
@@ -114,19 +118,21 @@ fun SettingRow(
     onClick: (() -> Unit)? = null,
     trailing: @Composable (RowScope.() -> Unit)? = null,
 ) {
-    val tappable = if (onClick != null) {
-        Modifier
-            .clip(RoundedCornerShape(FabledSwordFlatTokens.radiusMd))
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-    } else {
-        Modifier
-    }
+    val tappable =
+        if (onClick != null) {
+            Modifier
+                .clip(RoundedCornerShape(FabledSwordFlatTokens.radiusMd))
+                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+        } else {
+            Modifier
+        }
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = ROW_HEIGHT)
-            .then(tappable)
-            .alpha(if (enabled) 1f else DISABLED_ALPHA),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .heightIn(min = ROW_HEIGHT)
+                .then(tappable)
+                .alpha(if (enabled) 1f else DISABLED_ALPHA),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
@@ -169,9 +175,10 @@ fun SwitchRow(
         title = title,
         summary = summary,
         enabled = enabled,
-        modifier = modifier
-            .clip(RoundedCornerShape(FabledSwordFlatTokens.radiusMd))
-            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange),
+        modifier =
+            modifier
+                .clip(RoundedCornerShape(FabledSwordFlatTokens.radiusMd))
+                .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange),
     ) {
         Switch(checked = checked, onCheckedChange = null, enabled = enabled)
     }

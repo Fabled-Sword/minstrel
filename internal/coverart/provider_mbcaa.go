@@ -7,8 +7,10 @@ import (
 	"io"
 	"net/http"
 	"sync"
-	"sync/atomic"
 	"time"
+
+	"github.com/Fabled-Sword/minstrel/internal/periodic"
+	"github.com/Fabled-Sword/minstrel/internal/providers"
 )
 
 // FetcherConfig assembles the tunable knobs for the MBCAA
@@ -30,8 +32,8 @@ const mbcaaTestSampleMBID = "f4b3df80-8a6c-3e87-b51e-5c1ee70a78ee"
 // Safe for concurrent use; the internal mutex serialises HTTP
 // requests so the rate limit is respected.
 type mbcaaProvider struct {
-	cfg      FetcherConfig
-	enabled  atomic.Bool
+	cfg FetcherConfig
+	providers.Configured
 	mu       sync.Mutex
 	lastCall time.Time
 	client   *http.Client
@@ -84,11 +86,6 @@ func (p *mbcaaProvider) DisplayName() string  { return "Cover Art Archive" }
 func (p *mbcaaProvider) RequiresAPIKey() bool { return false }
 func (p *mbcaaProvider) DefaultEnabled() bool { return true }
 
-func (p *mbcaaProvider) Configure(s ProviderSettings) error {
-	p.enabled.Store(s.Enabled)
-	return nil
-}
-
 // FetchAlbumCover retrieves the 500px front cover for the given
 // release MBID. MBCAA is MBID-only; returns ErrNotFound when
 // ref.MBID is empty. Returns ErrNotFound on 404 or ErrTransient otherwise.
@@ -98,7 +95,7 @@ func (p *mbcaaProvider) FetchAlbumCover(ctx context.Context, ref AlbumRef) ([]by
 
 // fetchFront fetches /{entity}/{mbid}/front-500, honouring the rate limit.
 func (p *mbcaaProvider) fetchFront(ctx context.Context, entity, mbid string) ([]byte, error) {
-	if !p.enabled.Load() {
+	if !p.Enabled() {
 		return nil, ErrNotFound // defensive; enricher already filters on enabled
 	}
 	if mbid == "" {
@@ -111,13 +108,9 @@ func (p *mbcaaProvider) fetchFront(ctx context.Context, entity, mbid string) ([]
 	if cfg.MinPeriod > 0 {
 		wait := time.Until(p.lastCall.Add(cfg.MinPeriod))
 		if wait > 0 {
-			timer := time.NewTimer(wait)
 			p.mu.Unlock()
-			select {
-			case <-ctx.Done():
-				timer.Stop()
-				return nil, ctx.Err()
-			case <-timer.C:
+			if err := periodic.Sleep(ctx, wait); err != nil {
+				return nil, err
 			}
 			p.mu.Lock()
 		}

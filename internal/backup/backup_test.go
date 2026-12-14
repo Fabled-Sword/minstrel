@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/Fabled-Sword/minstrel/internal/backup"
 	"github.com/Fabled-Sword/minstrel/internal/dbtest"
@@ -93,44 +92,29 @@ func TestOmittedColumnsExist_Integration(t *testing.T) {
 	}
 }
 
-func mustExec(t *testing.T, pool *pgxpool.Pool, sql string, args ...any) {
-	t.Helper()
-	if _, err := pool.Exec(context.Background(), sql, args...); err != nil {
-		t.Fatalf("%s: %v", sql, err)
-	}
-}
-
-func mustID(t *testing.T, pool *pgxpool.Pool, sql string, args ...any) string {
-	t.Helper()
-	var id string
-	if err := pool.QueryRow(context.Background(), sql, args...).Scan(&id); err != nil {
-		t.Fatalf("%s: %v", sql, err)
-	}
-	return id
-}
-
 // A backup restored into an emptied instance gives back the same rows, byte
 // for byte, without the credentials and markers it leaves out.
 func TestARestoredInstanceHoldsWhatTheBackupHeld_Integration(t *testing.T) {
 	pool := dbtest.Pool(t)
+	fx := dbtest.On(t, pool)
 	ctx := context.Background()
 
-	user := mustID(t, pool, `INSERT INTO users (username, password_hash, api_token_hash, listenbrainz_token, listenbrainz_enabled)
-		VALUES ($1, 'hash', 'backup-token', 'lb-token', true) RETURNING id::text`, dbtest.TestUserPrefix+"backup")
-	artist := mustID(t, pool, `INSERT INTO artists (name, sort_name, artist_art_source) VALUES ('Artist', 'artist', 'none') RETURNING id::text`)
-	album := mustID(t, pool, `INSERT INTO albums (title, sort_title, artist_id, cover_art_source, cover_art_path)
-		VALUES ('Album', 'album', $1, 'mbcaa', '/data/covers/a.jpg') RETURNING id::text`, artist)
-	track := mustID(t, pool, `INSERT INTO tracks (title, album_id, artist_id, duration_ms, file_path, file_size, file_format, tag_source)
-		VALUES ('Track', $1, $2, 180000, '/music/a.flac', 1000, 'flac', 'musicbrainz') RETURNING id::text`, album, artist)
-	session := mustID(t, pool, `INSERT INTO play_sessions (user_id, started_at, last_event_at) VALUES ($1, now(), now()) RETURNING id::text`, user)
-	mustExec(t, pool, `INSERT INTO play_events (user_id, track_id, session_id, started_at) VALUES ($1, $2, $3, now())`, user, track, session)
-	mustExec(t, pool, `INSERT INTO general_likes (user_id, track_id) VALUES ($1, $2)`, user, track)
-	mustExec(t, pool, `INSERT INTO play_queues (user_id, track_ids, current_track_id, position_ms, changed_by)
+	user := fx.One(`INSERT INTO users (username, password_hash, api_token_hash, listenbrainz_token, listenbrainz_enabled)
+		VALUES ($1, 'hash', 'backup-token', 'lb-token', true) RETURNING id`, dbtest.TestUserPrefix+"backup")
+	artist := fx.One(`INSERT INTO artists (name, sort_name, artist_art_source) VALUES ('Artist', 'artist', 'none') RETURNING id`)
+	album := fx.One(`INSERT INTO albums (title, sort_title, artist_id, cover_art_source, cover_art_path)
+		VALUES ('Album', 'album', $1, 'mbcaa', '/data/covers/a.jpg') RETURNING id`, artist)
+	track := fx.One(`INSERT INTO tracks (title, album_id, artist_id, duration_ms, file_path, file_size, file_format, tag_source)
+		VALUES ('Track', $1, $2, 180000, '/music/a.flac', 1000, 'flac', 'musicbrainz') RETURNING id`, album, artist)
+	session := fx.One(`INSERT INTO play_sessions (user_id, started_at, last_event_at) VALUES ($1, now(), now()) RETURNING id`, user)
+	fx.Exec(`INSERT INTO play_events (user_id, track_id, session_id, started_at) VALUES ($1, $2, $3, now())`, user, track, session)
+	fx.Exec(`INSERT INTO general_likes (user_id, track_id) VALUES ($1, $2)`, user, track)
+	fx.Exec(`INSERT INTO play_queues (user_id, track_ids, current_track_id, position_ms, changed_by)
 		VALUES ($1, ARRAY[$2::uuid, $2::uuid], $2, 61000, 'an app')`, user, track)
-	playlist := mustID(t, pool, `INSERT INTO playlists (user_id, name) VALUES ($1, 'Mine') RETURNING id::text`, user)
-	mustExec(t, pool, `INSERT INTO playlist_tracks (playlist_id, position, track_id, title, artist_name, album_title, duration_sec)
+	playlist := fx.One(`INSERT INTO playlists (user_id, name) VALUES ($1, 'Mine') RETURNING id`, user)
+	fx.Exec(`INSERT INTO playlist_tracks (playlist_id, position, track_id, title, artist_name, album_title, duration_sec)
 		VALUES ($1, 0, $2, 'Track', 'Artist', 'Album', 180)`, playlist, track)
-	mustExec(t, pool, `INSERT INTO library_changes (entity_type, entity_id, op) VALUES ('track', $1, 'upsert')`, track)
+	fx.Exec(`INSERT INTO library_changes (entity_type, entity_id, op) VALUES ('track', $1, 'upsert')`, track)
 
 	first, err := backup.Snapshot(ctx, pool)
 	if err != nil {
@@ -168,12 +152,12 @@ func TestARestoredInstanceHoldsWhatTheBackupHeld_Integration(t *testing.T) {
 	// a library, here with a track the backup doesn't know. It still takes
 	// the backup: the backup's library replaces what the scan found, which the
 	// next scan finds again under the backup's ids.
-	mustExec(t, pool, "TRUNCATE users CASCADE")
-	scannedArtist := mustID(t, pool, `INSERT INTO artists (name, sort_name) VALUES ('Scanned', 'scanned') RETURNING id::text`)
-	scannedAlbum := mustID(t, pool, `INSERT INTO albums (title, sort_title, artist_id) VALUES ('Scanned', 'scanned', $1) RETURNING id::text`, scannedArtist)
-	scanned := mustID(t, pool, `INSERT INTO tracks (title, album_id, artist_id, duration_ms, file_path, file_size, file_format)
-		VALUES ('Scanned', $1, $2, 1000, '/music/b.flac', 10, 'flac') RETURNING id::text`, scannedAlbum, scannedArtist)
-	mustExec(t, pool, `INSERT INTO library_changes (entity_type, entity_id, op) VALUES ('track', $1, 'upsert')`, scanned)
+	fx.Exec("TRUNCATE users CASCADE")
+	scannedArtist := fx.One(`INSERT INTO artists (name, sort_name) VALUES ('Scanned', 'scanned') RETURNING id`)
+	scannedAlbum := fx.One(`INSERT INTO albums (title, sort_title, artist_id) VALUES ('Scanned', 'scanned', $1) RETURNING id`, scannedArtist)
+	scanned := fx.One(`INSERT INTO tracks (title, album_id, artist_id, duration_ms, file_path, file_size, file_format)
+		VALUES ('Scanned', $1, $2, 1000, '/music/b.flac', 10, 'flac') RETURNING id`, scannedAlbum, scannedArtist)
+	fx.Exec(`INSERT INTO library_changes (entity_type, entity_id, op) VALUES ('track', $1, 'upsert')`, scanned)
 	if err := backup.Restore(ctx, pool, first); err != nil {
 		t.Fatalf("restore: %v", err)
 	}

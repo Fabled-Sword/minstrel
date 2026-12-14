@@ -2,7 +2,6 @@ package scrobble
 
 import (
 	"context"
-	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -56,7 +55,7 @@ func helperPlayEventScrobbledAt(t *testing.T, s setup) bool {
 	return v != nil
 }
 
-func helperLogger() *slog.Logger { return slog.New(slog.NewTextHandler(io.Discard, nil)) }
+func helperLogger() *slog.Logger { return slog.New(slog.DiscardHandler) }
 
 func newTestWorker(s setup, lb *listenbrainz.Client) *Worker {
 	return NewWorker(s.pool, lb, helperLogger())

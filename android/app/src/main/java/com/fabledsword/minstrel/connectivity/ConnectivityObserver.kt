@@ -36,76 +36,87 @@ import javax.inject.Singleton
  * repositories can also collect this to gate retry loops.
  */
 @Singleton
-class ConnectivityObserver @Inject constructor(
-    @ApplicationContext context: Context,
-) {
-    private val cm = context.getSystemService(ConnectivityManager::class.java)
+class ConnectivityObserver
+    @Inject
+    constructor(
+        @ApplicationContext context: Context,
+    ) {
+        private val cm = context.getSystemService(ConnectivityManager::class.java)
 
-    val online: Flow<Boolean> = callbackFlow {
-        val request = NetworkRequest.Builder()
-            .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-            .build()
-        val callback = object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) {
+        val online: Flow<Boolean> =
+            callbackFlow {
+                val request =
+                    NetworkRequest
+                        .Builder()
+                        .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                        .build()
+                val callback =
+                    object : ConnectivityManager.NetworkCallback() {
+                        override fun onAvailable(network: Network) {
+                            trySend(hasActiveNetwork())
+                        }
+
+                        override fun onLost(network: Network) {
+                            trySend(hasActiveNetwork())
+                        }
+
+                        override fun onCapabilitiesChanged(
+                            network: Network,
+                            capabilities: NetworkCapabilities,
+                        ) {
+                            // INTERNET only -- NOT VALIDATED. A WAN/validation flicker
+                            // must not read as "device offline" when the LAN (and the
+                            // Minstrel server on it) is still reachable. /healthz is the
+                            // authority on server reachability.
+                            trySend(
+                                capabilities.hasCapability(
+                                    NetworkCapabilities.NET_CAPABILITY_INTERNET,
+                                ),
+                            )
+                        }
+                    }
+                cm.registerNetworkCallback(request, callback)
+                // Seed the initial value so the banner doesn't flash before the
+                // first capability callback fires.
                 trySend(hasActiveNetwork())
-            }
-            override fun onLost(network: Network) {
-                trySend(hasActiveNetwork())
-            }
-            override fun onCapabilitiesChanged(
-                network: Network,
-                capabilities: NetworkCapabilities,
-            ) {
-                // INTERNET only -- NOT VALIDATED. A WAN/validation flicker
-                // must not read as "device offline" when the LAN (and the
-                // Minstrel server on it) is still reachable. /healthz is the
-                // authority on server reachability.
-                trySend(
-                    capabilities.hasCapability(
-                        NetworkCapabilities.NET_CAPABILITY_INTERNET,
-                    ),
-                )
-            }
+                awaitClose { cm.unregisterNetworkCallback(callback) }
+            }.distinctUntilChanged()
+
+        /**
+         * Whether the network the device is using now is unmetered: Wi-Fi or
+         * Ethernet, but not mobile data or a hotspot Android marks metered.
+         * Downloads the user did not start (the liked-song downloads) wait for
+         * this.
+         */
+        val unmetered: Flow<Boolean> =
+            callbackFlow {
+                val callback =
+                    object : ConnectivityManager.NetworkCallback() {
+                        override fun onCapabilitiesChanged(
+                            network: Network,
+                            capabilities: NetworkCapabilities,
+                        ) {
+                            trySend(capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED))
+                        }
+
+                        override fun onLost(network: Network) {
+                            trySend(false)
+                        }
+                    }
+                cm.registerDefaultNetworkCallback(callback)
+                trySend(isActiveNetworkUnmetered())
+                awaitClose { cm.unregisterNetworkCallback(callback) }
+            }.distinctUntilChanged()
+
+        private fun isActiveNetworkUnmetered(): Boolean {
+            val caps = cm.activeNetwork?.let { cm.getNetworkCapabilities(it) }
+            return caps != null &&
+                caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
         }
-        cm.registerNetworkCallback(request, callback)
-        // Seed the initial value so the banner doesn't flash before the
-        // first capability callback fires.
-        trySend(hasActiveNetwork())
-        awaitClose { cm.unregisterNetworkCallback(callback) }
-    }.distinctUntilChanged()
 
-    /**
-     * Whether the network the device is using now is unmetered: Wi-Fi or
-     * Ethernet, but not mobile data or a hotspot Android marks metered.
-     * Downloads the user did not start (the liked-song downloads) wait for
-     * this.
-     */
-    val unmetered: Flow<Boolean> = callbackFlow {
-        val callback = object : ConnectivityManager.NetworkCallback() {
-            override fun onCapabilitiesChanged(
-                network: Network,
-                capabilities: NetworkCapabilities,
-            ) {
-                trySend(capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED))
-            }
-            override fun onLost(network: Network) {
-                trySend(false)
-            }
+        private fun hasActiveNetwork(): Boolean {
+            val caps = cm.activeNetwork?.let { cm.getNetworkCapabilities(it) }
+            return caps != null &&
+                caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
         }
-        cm.registerDefaultNetworkCallback(callback)
-        trySend(isActiveNetworkUnmetered())
-        awaitClose { cm.unregisterNetworkCallback(callback) }
-    }.distinctUntilChanged()
-
-    private fun isActiveNetworkUnmetered(): Boolean {
-        val caps = cm.activeNetwork?.let { cm.getNetworkCapabilities(it) }
-        return caps != null &&
-            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
     }
-
-    private fun hasActiveNetwork(): Boolean {
-        val caps = cm.activeNetwork?.let { cm.getNetworkCapabilities(it) }
-        return caps != null &&
-            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-    }
-}

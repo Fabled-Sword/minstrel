@@ -2,9 +2,7 @@ package db
 
 import (
 	"context"
-	"io"
 	"log/slog"
-	"os"
 	"testing"
 )
 
@@ -12,17 +10,11 @@ import (
 // Postgres indicated by MINSTREL_TEST_DATABASE_URL. Intended flow for local
 // development: `docker compose up -d postgres` then
 // `MINSTREL_TEST_DATABASE_URL=postgres://minstrel:minstrel@localhost:5432/minstrel?sslmode=disable go test ./...`.
-// Skipped in `-short` mode (which is what CI runs) and when the env var is unset.
+// Skipped under -short and without a database (see testDSN).
 func TestMigrateAgainstPostgres(t *testing.T) {
-	if testing.Short() {
-		t.Skip("skipping migration test in -short mode")
-	}
-	dsn := os.Getenv("MINSTREL_TEST_DATABASE_URL")
-	if dsn == "" {
-		t.Skip("MINSTREL_TEST_DATABASE_URL not set; skipping")
-	}
+	dsn := testDSN(t)
 
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logger := slog.New(slog.DiscardHandler)
 
 	if err := Migrate(dsn, logger); err != nil {
 		t.Fatalf("first Migrate: %v", err)

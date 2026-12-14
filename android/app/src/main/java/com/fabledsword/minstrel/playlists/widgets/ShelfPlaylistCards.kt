@@ -79,20 +79,22 @@ fun WidePlaylistCard(
 ) {
     val lead = leadCoverUrl(playlist, covers)
     Box(
-        modifier = Modifier
-            .width(WIDE_WIDTH)
-            .height(WIDE_HEIGHT)
-            .alpha(if (greyed) GREYED_ALPHA else 1f)
-            .clip(RoundedCornerShape(CARD_RADIUS))
-            .background(washBrush(rememberWash(lead)))
-            .stashingClick(playlist, onClick),
+        modifier =
+            Modifier
+                .width(WIDE_WIDTH)
+                .height(WIDE_HEIGHT)
+                .alpha(if (greyed) GREYED_ALPHA else 1f)
+                .clip(RoundedCornerShape(CARD_RADIUS))
+                .background(washBrush(rememberWash(lead)))
+                .stashingClick(playlist, onClick),
     ) {
         Row(modifier = Modifier.fillMaxSize()) {
             LeadArt(url = lead, modifier = Modifier.size(WIDE_HEIGHT))
             Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 12.dp, top = 12.dp, end = 52.dp, bottom = 12.dp),
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .padding(start = 12.dp, top = 12.dp, end = 52.dp, bottom = 12.dp),
             ) {
                 Text(
                     text = playlist.name,
@@ -114,9 +116,10 @@ fun WidePlaylistCard(
         PlayCircleButton(
             onPlay = onPlay,
             enabled = playEnabled && !greyed,
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(8.dp),
+            modifier =
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(8.dp),
         )
     }
 }
@@ -132,11 +135,12 @@ fun SongsLikeCard(
     greyed: Boolean,
 ) {
     Column(
-        modifier = Modifier
-            .width(ROUND_WIDTH)
-            .alpha(if (greyed) GREYED_ALPHA else 1f)
-            .stashingClick(playlist, onClick)
-            .padding(horizontal = 8.dp),
+        modifier =
+            Modifier
+                .width(ROUND_WIDTH)
+                .alpha(if (greyed) GREYED_ALPHA else 1f)
+                .stashingClick(playlist, onClick)
+                .padding(horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         CoverTile(
@@ -150,9 +154,10 @@ fun SongsLikeCard(
                 PlayCircleButton(
                     onPlay = onPlay,
                     enabled = playEnabled && !greyed,
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(4.dp),
+                    modifier =
+                        Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(4.dp),
                 )
             },
         )
@@ -189,39 +194,43 @@ fun GenreBandCard(
 ) {
     val fan = covers.map(::albumCoverPath).ifEmpty { listOfNotNull(playlist.coverUrl.ifEmpty { null }) }
     Box(
-        modifier = Modifier
-            .width(BAND_WIDTH)
-            .height(BAND_HEIGHT)
-            .alpha(if (greyed) GREYED_ALPHA else 1f)
-            .clip(RoundedCornerShape(CARD_RADIUS))
-            .background(washBrush(rememberWash(fan.firstOrNull())))
-            .stashingClick(playlist, onClick),
+        modifier =
+            Modifier
+                .width(BAND_WIDTH)
+                .height(BAND_HEIGHT)
+                .alpha(if (greyed) GREYED_ALPHA else 1f)
+                .clip(RoundedCornerShape(CARD_RADIUS))
+                .background(washBrush(rememberWash(fan.firstOrNull())))
+                .stashingClick(playlist, onClick),
     ) {
         CoverFan(urls = fan, modifier = Modifier.align(Alignment.CenterEnd).padding(end = 12.dp))
         Text(
             text = playlist.name.replace(MIX_SUFFIX, ""),
-            style = MaterialTheme.typography.headlineSmall.copy(
-                shadow = Shadow(color = Color.Black.copy(alpha = NAME_SHADOW_ALPHA), blurRadius = 4f),
-            ),
+            style =
+                MaterialTheme.typography.headlineSmall.copy(
+                    shadow = Shadow(color = Color.Black.copy(alpha = NAME_SHADOW_ALPHA), blurRadius = 4f),
+                ),
             color = OnWash,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(start = 8.dp, bottom = 10.dp)
-                .widthIn(max = BAND_WIDTH * NAME_MAX_FRACTION)
-                .zIndex(FAN_LAYERS)
-                .clip(RoundedCornerShape(6.dp))
-                .background(NameBacking)
-                .padding(horizontal = 8.dp, vertical = 2.dp),
+            modifier =
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(start = 8.dp, bottom = 10.dp)
+                    .widthIn(max = BAND_WIDTH * NAME_MAX_FRACTION)
+                    .zIndex(FAN_LAYERS)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(NameBacking)
+                    .padding(horizontal = 8.dp, vertical = 2.dp),
         )
         PlayCircleButton(
             onPlay = onPlay,
             enabled = playEnabled && !greyed,
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .zIndex(FAN_LAYERS + 1)
-                .padding(8.dp),
+            modifier =
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .zIndex(FAN_LAYERS + 1)
+                    .padding(8.dp),
         )
     }
 }
@@ -231,7 +240,10 @@ fun GenreBandCard(
  * band allows and overlapping to fit, tilted -8° / 0° / +8°.
  */
 @Composable
-private fun CoverFan(urls: List<String>, modifier: Modifier = Modifier) {
+private fun CoverFan(
+    urls: List<String>,
+    modifier: Modifier = Modifier,
+) {
     val n = urls.size.coerceAtMost(FAN_MAX)
     if (n == 0) return
     val span = BAND_WIDTH * FAN_SPAN
@@ -242,25 +254,30 @@ private fun CoverFan(urls: List<String>, modifier: Modifier = Modifier) {
             ServerImage(
                 url = url,
                 contentDescription = null,
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .offset(x = step * i, y = if (tilt == 0f) (-4).dp else 4.dp)
-                    .zIndex((n - i).toFloat())
-                    .rotate(tilt)
-                    .shadow(elevation = 6.dp, shape = RoundedCornerShape(6.dp))
-                    .size(FAN_COVER)
-                    .clip(RoundedCornerShape(6.dp)),
+                modifier =
+                    Modifier
+                        .align(Alignment.CenterStart)
+                        .offset(x = step * i, y = if (tilt == 0f) (-4).dp else 4.dp)
+                        .zIndex((n - i).toFloat())
+                        .rotate(tilt)
+                        .shadow(elevation = 6.dp, shape = RoundedCornerShape(6.dp))
+                        .size(FAN_COVER)
+                        .clip(RoundedCornerShape(6.dp)),
             )
         }
     }
 }
 
 @Composable
-internal fun LeadArt(url: String?, modifier: Modifier) {
+internal fun LeadArt(
+    url: String?,
+    modifier: Modifier,
+) {
     Box(
-        modifier = modifier
-            .fillMaxHeight()
-            .background(MaterialTheme.colorScheme.surfaceVariant),
+        modifier =
+            modifier
+                .fillMaxHeight()
+                .background(MaterialTheme.colorScheme.surfaceVariant),
         contentAlignment = Alignment.Center,
     ) {
         ServerImage(
@@ -273,7 +290,10 @@ internal fun LeadArt(url: String?, modifier: Modifier) {
 }
 
 @Composable
-internal fun Modifier.stashingClick(playlist: PlaylistRef, onClick: () -> Unit): Modifier {
+internal fun Modifier.stashingClick(
+    playlist: PlaylistRef,
+    onClick: () -> Unit,
+): Modifier {
     val seedCache = LocalDetailSeedCache.current
     return clickable {
         seedCache.stashPlaylist(playlist)
@@ -290,13 +310,14 @@ internal fun Modifier.stashingClick(playlist: PlaylistRef, onClick: () -> Unit):
 internal fun rememberWash(url: String?): Color {
     val dominant = rememberDominantColor(url)
     if (dominant == Color.Transparent) return NeutralWash
-    val toned = washTone(
-        Rgb(
-            r = (dominant.red * CHANNEL_MAX).roundToInt(),
-            g = (dominant.green * CHANNEL_MAX).roundToInt(),
-            b = (dominant.blue * CHANNEL_MAX).roundToInt(),
-        ),
-    )
+    val toned =
+        washTone(
+            Rgb(
+                r = (dominant.red * CHANNEL_MAX).roundToInt(),
+                g = (dominant.green * CHANNEL_MAX).roundToInt(),
+                b = (dominant.blue * CHANNEL_MAX).roundToInt(),
+            ),
+        )
     return Color(red = toned.r, green = toned.g, blue = toned.b)
 }
 
@@ -306,13 +327,18 @@ internal fun rememberWash(url: String?): Color {
  * With [washTone]'s caps this keeps [OnWash] text at 4.5:1 or better on any
  * cover (ShelfTest checks the numbers).
  */
-internal fun washBrush(wash: Color, vertical: Boolean = false): Brush {
+internal fun washBrush(
+    wash: Color,
+    vertical: Boolean = false,
+): Brush {
     val stops = listOf(lerp(WashBase, wash, WASH_NEAR), lerp(WashBase, wash, WASH_FAR))
     return if (vertical) Brush.verticalGradient(stops) else Brush.horizontalGradient(stops)
 }
 
-internal fun leadCoverUrl(playlist: PlaylistRef, covers: List<String>): String? =
-    covers.firstOrNull()?.let(::albumCoverPath) ?: playlist.coverUrl.ifEmpty { null }
+internal fun leadCoverUrl(
+    playlist: PlaylistRef,
+    covers: List<String>,
+): String? = covers.firstOrNull()?.let(::albumCoverPath) ?: playlist.coverUrl.ifEmpty { null }
 
 /** A system mix says what it is built from; anything else says its size and owner. */
 internal fun sublineFor(p: PlaylistRef): String =

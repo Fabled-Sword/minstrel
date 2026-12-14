@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"log/slog"
 	"path/filepath"
 	"sync/atomic"
@@ -21,19 +20,7 @@ import (
 
 var seedCounter uint64
 
-func discardLogger() *slog.Logger { return slog.New(slog.NewTextHandler(io.Discard, nil)) }
-
-func seedUser(t *testing.T, pool *pgxpool.Pool, name string) dbq.User {
-	t.Helper()
-	u, err := dbq.New(pool).CreateUser(context.Background(), dbq.CreateUserParams{
-		Username: dbtest.TestUserPrefix + name, PasswordHash: "x",
-		ApiTokenHash: name + "-token", IsAdmin: false,
-	})
-	if err != nil {
-		t.Fatalf("seed user: %v", err)
-	}
-	return u
-}
+func discardLogger() *slog.Logger { return slog.New(slog.DiscardHandler) }
 
 func seedArtist(t *testing.T, pool *pgxpool.Pool, name string) dbq.Artist {
 	t.Helper()
@@ -121,7 +108,7 @@ func tagWeight(t *testing.T, pool *pgxpool.Pool, userID pgtype.UUID, tag string)
 func TestBuildTasteProfile_PositiveVsNegative(t *testing.T) {
 	pool := dbtest.Pool(t)
 	now := time.Now().UTC()
-	u := seedUser(t, pool, "tp1")
+	u := dbtest.SeedUser(t, pool, "tp1")
 
 	loved := seedArtist(t, pool, "Loved")
 	lovedTrack := seedTrack(t, pool, loved.ID, "Rock")
@@ -155,7 +142,7 @@ func TestBuildTasteProfile_PositiveVsNegative(t *testing.T) {
 func TestBuildTasteProfile_APlayWithNoKnownCompletionIsNotASkip(t *testing.T) {
 	pool := dbtest.Pool(t)
 	now := time.Now().UTC()
-	u := seedUser(t, pool, "tp-open")
+	u := dbtest.SeedUser(t, pool, "tp-open")
 	playing := seedArtist(t, pool, "Playing Now")
 	track := seedTrack(t, pool, playing.ID, "Folk")
 	for i, ended := range []bool{false, true} {
@@ -187,7 +174,7 @@ func TestBuildTasteProfile_APlayWithNoKnownCompletionIsNotASkip(t *testing.T) {
 func TestBuildTasteProfile_AggregationProtectsArtist(t *testing.T) {
 	pool := dbtest.Pool(t)
 	now := time.Now().UTC()
-	u := seedUser(t, pool, "tp2")
+	u := dbtest.SeedUser(t, pool, "tp2")
 	fav := seedArtist(t, pool, "Fav")
 
 	for i := 0; i < 4; i++ {
@@ -212,7 +199,7 @@ func TestBuildTasteProfile_AggregationProtectsArtist(t *testing.T) {
 // plays still earns a positive weight from the like bonus.
 func TestBuildTasteProfile_ArtistLikeBonus(t *testing.T) {
 	pool := dbtest.Pool(t)
-	u := seedUser(t, pool, "tp3")
+	u := dbtest.SeedUser(t, pool, "tp3")
 	liked := seedArtist(t, pool, "LikedOnly")
 	if _, err := pool.Exec(context.Background(),
 		`INSERT INTO general_likes_artists (user_id, artist_id) VALUES ($1, $2)`,
@@ -234,7 +221,7 @@ func TestBuildTasteProfile_AtomicReplace(t *testing.T) {
 	pool := dbtest.Pool(t)
 	ctx := context.Background()
 	now := time.Now().UTC()
-	u := seedUser(t, pool, "tp4")
+	u := dbtest.SeedUser(t, pool, "tp4")
 	a := seedArtist(t, pool, "A")
 	tk := seedTrack(t, pool, a.ID, "Rock")
 	seedPlay(t, pool, u.ID, tk.ID, now.Add(-time.Hour), 1.0)

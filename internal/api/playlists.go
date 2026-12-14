@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/Fabled-Sword/minstrel/internal/apierror"
+	"github.com/Fabled-Sword/minstrel/internal/db"
 	"github.com/Fabled-Sword/minstrel/internal/db/dbq"
 	"github.com/Fabled-Sword/minstrel/internal/periodic"
 	"github.com/Fabled-Sword/minstrel/internal/playlists"
@@ -55,7 +56,10 @@ type playlistRowView struct {
 	TrackCount  int32  `json:"track_count"`
 	DurationSec int32  `json:"duration_sec"`
 	CreatedAt   string `json:"created_at"`
-	UpdatedAt   string `json:"updated_at"`
+	// UpdatedAt is, for a system mix, when it was last rebuilt: a mix keeps
+	// its row across rebuilds and can't be edited, so only a rebuild moves
+	// it. Clients show it as the mix's "Refreshed …" time.
+	UpdatedAt string `json:"updated_at"`
 }
 
 // playlistTrackView is one row of a playlist's track list on the wire.
@@ -208,7 +212,7 @@ func (h *handlers) handleCreatePlaylist(w http.ResponseWriter, r *http.Request) 
 	var id pgtype.UUID
 	if body.ID != "" {
 		var ok bool
-		if id, ok = parseUUID(body.ID); !ok {
+		if id, ok = db.ParseUUID(body.ID); !ok {
 			writeErr(w, apierror.BadRequest("bad_request", "invalid playlist id"))
 			return
 		}
@@ -324,7 +328,7 @@ func (h *handlers) handleAppendTracks(w http.ResponseWriter, r *http.Request) {
 	}
 	var requestID pgtype.UUID
 	if body.RequestID != "" {
-		if requestID, ok = parseUUID(body.RequestID); !ok {
+		if requestID, ok = db.ParseUUID(body.RequestID); !ok {
 			writeErr(w, apierror.BadRequest("bad_request", fmt.Sprintf("invalid request id %q", body.RequestID)))
 			return
 		}
@@ -363,7 +367,7 @@ func (h *handlers) handleRemovePlaylistTrack(w http.ResponseWriter, r *http.Requ
 	// if another song is there now, nothing is removed (409).
 	var expect pgtype.UUID
 	if raw := r.URL.Query().Get("track_id"); raw != "" {
-		if expect, ok = parseUUID(raw); !ok {
+		if expect, ok = db.ParseUUID(raw); !ok {
 			writeErr(w, apierror.BadRequest("bad_request", "invalid track id"))
 			return
 		}
@@ -432,7 +436,7 @@ func (h *handlers) handleReorderPlaylist(w http.ResponseWriter, r *http.Request)
 func parseTrackIDs(w http.ResponseWriter, raw []string) ([]pgtype.UUID, bool) {
 	out := make([]pgtype.UUID, 0, len(raw))
 	for _, s := range raw {
-		u, ok := parseUUID(s)
+		u, ok := db.ParseUUID(s)
 		if !ok {
 			writeErr(w, apierror.BadRequest("bad_request", fmt.Sprintf("invalid track id %q", s)))
 			return nil, false
@@ -513,8 +517,8 @@ func (h *handlers) writePlaylistErr(w http.ResponseWriter, err error, op string)
 // /cover endpoint serves the file from disk.
 func playlistRowToView(r *playlists.PlaylistRow) playlistRowView {
 	v := playlistRowView{
-		ID:            uuidToString(r.ID),
-		UserID:        uuidToString(r.UserID),
+		ID:            r.ID.String(),
+		UserID:        r.UserID.String(),
 		OwnerUsername: r.OwnerUsername,
 		Name:          r.Name,
 		Description:   r.Description,
@@ -529,14 +533,14 @@ func playlistRowToView(r *playlists.PlaylistRow) playlistRowView {
 		UpdatedAt:     formatTimestamp(r.UpdatedAt),
 	}
 	if r.SeedArtistID.Valid {
-		s := uuidToString(r.SeedArtistID)
+		s := r.SeedArtistID.String()
 		v.SeedArtistID = &s
 	}
 	if r.CoverPath != nil && *r.CoverPath != "" {
 		v.CoverURL = "/api/playlists/" + v.ID + "/cover"
 	}
 	for _, id := range r.CoverAlbumIDs {
-		v.CoverAlbumIDs = append(v.CoverAlbumIDs, uuidToString(id))
+		v.CoverAlbumIDs = append(v.CoverAlbumIDs, id.String())
 	}
 	return v
 }
@@ -560,7 +564,7 @@ func playlistDetailToView(d *playlists.PlaylistDetail) playlistDetailView {
 			Unavailable: t.Unavailable,
 		}
 		if t.TrackID != nil {
-			s := uuidToString(*t.TrackID)
+			s := (*t.TrackID).String()
 			v.TrackID = &s
 			// No stream URL for a missing file. The wire refuses to offer
 			// a URL that cannot serve rather than trusting every client to
@@ -573,11 +577,11 @@ func playlistDetailToView(d *playlists.PlaylistDetail) playlistDetailView {
 			}
 		}
 		if t.AlbumID != nil {
-			s := uuidToString(*t.AlbumID)
+			s := (*t.AlbumID).String()
 			v.AlbumID = &s
 		}
 		if t.ArtistID != nil {
-			s := uuidToString(*t.ArtistID)
+			s := (*t.ArtistID).String()
 			v.ArtistID = &s
 		}
 		out.Tracks = append(out.Tracks, v)

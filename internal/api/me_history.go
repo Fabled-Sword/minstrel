@@ -39,7 +39,7 @@ func (h *handlers) handleGetMyHistory(w http.ResponseWriter, r *http.Request) {
 	events := make([]HistoryEvent, 0, len(rows))
 	for _, row := range rows {
 		events = append(events, HistoryEvent{
-			ID:       uuidToString(row.EventID),
+			ID:       row.EventID.String(),
 			PlayedAt: row.StartedAt.Time,
 			Track:    trackRefFrom(row.Track, row.AlbumTitle, row.ArtistName),
 		})

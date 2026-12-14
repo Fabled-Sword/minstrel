@@ -136,7 +136,7 @@ func TestHomeIndex_RecentlyAddedReturnsIDs(t *testing.T) {
 	if len(got.RecentlyAddedAlbums) != 1 {
 		t.Fatalf("len = %d, want 1", len(got.RecentlyAddedAlbums))
 	}
-	want := uuidToString(album.ID)
+	want := album.ID.String()
 	if got.RecentlyAddedAlbums[0] != want {
 		t.Errorf("id = %q, want %q", got.RecentlyAddedAlbums[0], want)
 	}

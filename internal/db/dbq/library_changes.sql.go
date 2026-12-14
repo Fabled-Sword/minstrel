@@ -14,16 +14,11 @@ import (
 const deleteOldLibraryDeletes = `-- name: DeleteOldLibraryDeletes :one
 WITH gone AS (
     DELETE FROM library_changes WHERE op = 'delete' AND changed_at < $1 RETURNING id
-), mark AS (
-    UPDATE library_changes_trimmed
-       SET through = GREATEST(through, (SELECT COALESCE(max(id), 0) FROM gone))
 )
 SELECT count(*)::BIGINT FROM gone
 `
 
-// Removes deletes older than the cutoff and raises the trimmed mark past the
-// highest one, so an app whose cursor is below it starts over. Returns how
-// many went.
+// Removes deletes older than the cutoff. Returns how many went.
 func (q *Queries) DeleteOldLibraryDeletes(ctx context.Context, changedAt pgtype.Timestamptz) (int64, error) {
 	row := q.db.QueryRow(ctx, deleteOldLibraryDeletes, changedAt)
 	var column_1 int64
@@ -100,19 +95,6 @@ func (q *Queries) GetLibraryChangesSince(ctx context.Context, arg GetLibraryChan
 		return nil, err
 	}
 	return items, nil
-}
-
-const getLibraryChangesTrimmedThrough = `-- name: GetLibraryChangesTrimmedThrough :one
-SELECT through FROM library_changes_trimmed
-`
-
-// The highest id of a delete the compactor has dropped. A cursor below it may
-// have missed that delete.
-func (q *Queries) GetLibraryChangesTrimmedThrough(ctx context.Context) (int64, error) {
-	row := q.db.QueryRow(ctx, getLibraryChangesTrimmedThrough)
-	var through int64
-	err := row.Scan(&through)
-	return through, err
 }
 
 const getMaxLibraryChangeCursor = `-- name: GetMaxLibraryChangeCursor :one

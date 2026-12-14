@@ -56,24 +56,25 @@ fun PlaylistPlaceholderCard(
     val round = shape == PlaceholderShape.ROUND
     val tall = shape == PlaceholderShape.TALL
     Column(
-        modifier = if (tall) {
-            modifier
-        } else {
-            modifier.width(if (round) 136.dp else 176.dp).padding(horizontal = 8.dp)
-        },
+        modifier =
+            if (tall) {
+                modifier
+            } else {
+                modifier.width(if (round) 136.dp else 176.dp).padding(horizontal = 8.dp)
+            },
         horizontalAlignment = if (round) Alignment.CenterHorizontally else Alignment.Start,
     ) {
         Box(
-            modifier = Modifier
-                .then(
-                    if (tall) {
-                        Modifier.fillMaxWidth().aspectRatio(1f)
-                    } else {
-                        Modifier.size(if (round) 120.dp else 144.dp)
-                    },
-                )
-                .clip(if (round) CircleShape else RoundedCornerShape(FabledSwordFlatTokens.radiusSm))
-                .background(MaterialTheme.colorScheme.surfaceVariant),
+            modifier =
+                Modifier
+                    .then(
+                        if (tall) {
+                            Modifier.fillMaxWidth().aspectRatio(1f)
+                        } else {
+                            Modifier.size(if (round) 120.dp else 144.dp)
+                        },
+                    ).clip(if (round) CircleShape else RoundedCornerShape(FabledSwordFlatTokens.radiusSm))
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -84,9 +85,10 @@ fun PlaylistPlaceholderCard(
             )
             StatusPill(
                 variant = variant,
-                modifier = Modifier
-                    .align(if (round) Alignment.BottomCenter else Alignment.BottomStart)
-                    .padding(6.dp),
+                modifier =
+                    Modifier
+                        .align(if (round) Alignment.BottomCenter else Alignment.BottomStart)
+                        .padding(6.dp),
             )
         }
         Spacer(Modifier.height(8.dp))
@@ -96,13 +98,18 @@ fun PlaylistPlaceholderCard(
 
 /** The wide placeholder, the same size as Home's wide playlist card. */
 @Composable
-private fun WidePlaceholder(label: String, variant: String, modifier: Modifier) {
+private fun WidePlaceholder(
+    label: String,
+    variant: String,
+    modifier: Modifier,
+) {
     Row(
-        modifier = modifier
-            .width(296.dp)
-            .height(125.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant),
+        modifier =
+            modifier
+                .width(296.dp)
+                .height(125.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant),
     ) {
         Box(modifier = Modifier.size(125.dp), contentAlignment = Alignment.Center) {
             Icon(
@@ -120,7 +127,10 @@ private fun WidePlaceholder(label: String, variant: String, modifier: Modifier) 
 }
 
 @Composable
-private fun StatusPill(variant: String, modifier: Modifier) {
+private fun StatusPill(
+    variant: String,
+    modifier: Modifier,
+) {
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(FabledSwordFlatTokens.radiusSm),
@@ -136,7 +146,11 @@ private fun StatusPill(variant: String, modifier: Modifier) {
 }
 
 @Composable
-private fun PlaceholderText(label: String, variant: String, centered: Boolean) {
+private fun PlaceholderText(
+    label: String,
+    variant: String,
+    centered: Boolean,
+) {
     val align = if (centered) TextAlign.Center else TextAlign.Start
     Text(
         text = label,
@@ -158,22 +172,25 @@ private fun PlaceholderText(label: String, variant: String, centered: Boolean) {
 
 private const val STATUS_BG_ALPHA = 0.85f
 
-private fun iconFor(variant: String) = when (variant) {
-    "failed" -> Lucide.TriangleAlert
-    "building" -> Lucide.RefreshCw
-    else -> Lucide.ListMusic
-}
+private fun iconFor(variant: String) =
+    when (variant) {
+        "failed" -> Lucide.TriangleAlert
+        "building" -> Lucide.RefreshCw
+        else -> Lucide.ListMusic
+    }
 
-private fun statusLabelFor(variant: String): String = when (variant) {
-    "building" -> "Building"
-    "failed" -> "Failed"
-    "seed-needed" -> "Needs a seed"
-    else -> "Pending"
-}
+private fun statusLabelFor(variant: String): String =
+    when (variant) {
+        "building" -> "Building"
+        "failed" -> "Failed"
+        "seed-needed" -> "Needs a seed"
+        else -> "Pending"
+    }
 
-private fun subtitleFor(variant: String): String = when (variant) {
-    "building" -> "Generating now…"
-    "failed" -> "Last build failed"
-    "seed-needed" -> "Like an artist to seed this"
-    else -> "Coming soon"
-}
+private fun subtitleFor(variant: String): String =
+    when (variant) {
+        "building" -> "Generating now…"
+        "failed" -> "Last build failed"
+        "seed-needed" -> "Like an artist to seed this"
+        else -> "Coming soon"
+    }

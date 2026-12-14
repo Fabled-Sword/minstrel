@@ -2,7 +2,6 @@ package api
 
 import (
 	"encoding/json"
-	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -13,7 +12,7 @@ import (
 )
 
 func TestGetFingerprintSettings_ServesDefaultsWithoutAService(t *testing.T) {
-	h := &handlers{logger: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	h := &handlers{logger: slog.New(slog.DiscardHandler)}
 	rec := httptest.NewRecorder()
 	h.handleGetFingerprintSettings(rec, httptest.NewRequest(http.MethodGet, "/api/admin/library/fingerprint-settings", nil))
 	if rec.Code != http.StatusOK {
@@ -35,7 +34,7 @@ func TestGetFingerprintSettings_ServesDefaultsWithoutAService(t *testing.T) {
 }
 
 func TestUpdateFingerprintSettings_Rejects(t *testing.T) {
-	h := &handlers{logger: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	h := &handlers{logger: slog.New(slog.DiscardHandler)}
 	for name, tc := range map[string]struct {
 		body     string
 		code     string

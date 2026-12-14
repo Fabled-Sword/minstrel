@@ -18,7 +18,10 @@ fun PlaylistDetailRef.withoutEntry(index: Int): PlaylistDetailRef {
 }
 
 /** The playlist with its entry at [from] moved to [to]. */
-fun PlaylistDetailRef.withEntryMoved(from: Int, to: Int): PlaylistDetailRef {
+fun PlaylistDetailRef.withEntryMoved(
+    from: Int,
+    to: Int,
+): PlaylistDetailRef {
     if (from !in tracks.indices || to !in tracks.indices || from == to) return this
     val moved = tracks.toMutableList().apply { add(to, removeAt(from)) }
     return copy(tracks = moved.mapIndexed { i, row -> row.copy(position = i) })

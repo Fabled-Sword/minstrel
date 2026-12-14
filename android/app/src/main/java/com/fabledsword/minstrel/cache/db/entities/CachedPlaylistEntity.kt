@@ -32,9 +32,13 @@ data class CachedPlaylistEntity(
      */
     @ColumnInfo(defaultValue = "''")
     val coverAlbumIds: String = "",
-    /** ISO-8601 creation time; for a system mix, when it was last rebuilt. */
-    @ColumnInfo(defaultValue = "''")
-    val createdAt: String = "",
+    /**
+     * ISO-8601, the server's updated_at: for a system mix, when it was last
+     * rebuilt. The column keeps its first name, createdAt, so the cache's
+     * schema is unchanged.
+     */
+    @ColumnInfo(name = "createdAt", defaultValue = "''")
+    val refreshedAt: String = "",
     /** Place on its Home shelf, 1 first; 0 when unranked. */
     @ColumnInfo(defaultValue = "0")
     val shelfRank: Int = 0,

@@ -22,7 +22,9 @@ sealed interface InstallOutcome {
     data object Cancelled : InstallOutcome
 
     /** The platform refused. [reason] is its own message, where it gave one. */
-    data class Failed(val reason: String?) : InstallOutcome
+    data class Failed(
+        val reason: String?,
+    ) : InstallOutcome
 }
 
 /**
@@ -43,9 +45,11 @@ enum class InstallStage { IDLE, DOWNLOADING, INSTALLING }
  * that puts [ErrorCopy][com.fabledsword.minstrel.api.ErrorCopy] outside the
  * UI layer.
  */
-fun InstallOutcome.message(): String? = when (this) {
-    InstallOutcome.Installed -> null
-    InstallOutcome.Cancelled -> "Update cancelled."
-    is InstallOutcome.Failed -> reason?.let { "Couldn't install update: $it" }
-        ?: "Couldn't install update."
-}
+fun InstallOutcome.message(): String? =
+    when (this) {
+        InstallOutcome.Installed -> null
+        InstallOutcome.Cancelled -> "Update cancelled."
+        is InstallOutcome.Failed ->
+            reason?.let { "Couldn't install update: $it" }
+                ?: "Couldn't install update."
+    }

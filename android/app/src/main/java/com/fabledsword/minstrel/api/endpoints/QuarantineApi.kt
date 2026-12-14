@@ -20,10 +20,14 @@ interface QuarantineApi {
     suspend fun listMine(): List<QuarantineMineWire>
 
     @POST("api/quarantine")
-    suspend fun flag(@Body body: FlagRequest)
+    suspend fun flag(
+        @Body body: FlagRequest,
+    )
 
     @DELETE("api/quarantine/{trackId}")
-    suspend fun unflag(@Path("trackId") trackId: String)
+    suspend fun unflag(
+        @Path("trackId") trackId: String,
+    )
 }
 
 /**

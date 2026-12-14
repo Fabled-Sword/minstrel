@@ -1,8 +1,9 @@
 <script lang="ts">
+  import { copyText } from '#lib/utils/clipboard.js';
   import { pageTitle } from '#lib/branding.js';
   import { page } from '$app/state';
   import { relativeTime } from '#lib/utils/relativeTime.js';
-  import { Copy, Download, Activity } from 'lucide-svelte';
+  import { Copy, Download, Activity } from '@lucide/svelte';
   import { useQueryClient } from '@tanstack/svelte-query';
   import {
     createAdminDiagnosticsQuery,
@@ -85,13 +86,11 @@
     limit
   });
 
-  const usersStore = $derived(createAdminUsersQuery());
-  const usersQuery = $derived($usersStore);
+  const usersQuery = createAdminUsersQuery();
   const users = $derived(usersQuery.data ?? []);
   const selectedUser = $derived(users.find((u) => u.id === accountId));
 
-  const devicesStore = $derived(createDiagnosticDevicesQuery(accountId || undefined));
-  const devicesQuery = $derived($devicesStore);
+  const devicesQuery = createDiagnosticDevicesQuery(() => accountId || undefined);
   const devices = $derived(devicesQuery.data ?? []);
 
   // Display sort. The API returns newest-first; default the view to that
@@ -99,8 +98,7 @@
   // timeline top-to-bottom. Export follows whatever's displayed.
   let sortOrder = $state<'newest' | 'oldest'>('newest');
 
-  const diagStore = $derived(createAdminDiagnosticsQuery(filter));
-  const diagQuery = $derived($diagStore);
+  const diagQuery = createAdminDiagnosticsQuery(() => filter);
   const rows = $derived.by(() => {
     const data = [...((diagQuery.data ?? []) as AdminDiagnostic[])]; // newest-first
     return sortOrder === 'oldest' ? data.reverse() : data;
@@ -162,11 +160,10 @@
   }
 
   async function onCopyJson() {
-    try {
-      await navigator.clipboard.writeText(JSON.stringify(exportObject(), null, 2));
+    if (await copyText(JSON.stringify(exportObject(), null, 2))) {
       pushToast(`Copied ${rows.length} events to clipboard`);
-    } catch (e: unknown) {
-      pushToast(`Copy failed: ${errMessage(e)}`, 'error');
+    } else {
+      pushToast('Copy failed. Download the events instead.', 'error');
     }
   }
 

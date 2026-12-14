@@ -2,7 +2,7 @@
   import SectionLayout from '#lib/components/SectionLayout.svelte';
   import SectionRail, { type RailItem } from '#lib/components/SectionRail.svelte';
 
-  let { children } = $props<{ children: import('svelte').Snippet }>();
+  let { children }: { children: import('svelte').Snippet } = $props();
 
   // Admin: one page per section down a left rail, as Settings and
   // the Collection are, so the sections sit in the same place everywhere

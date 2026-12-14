@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/binary"
-	"io"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -45,7 +44,7 @@ func TestReleaseDateFromYear(t *testing.T) {
 // skip against a real Postgres. Gated on MINSTREL_TEST_DATABASE_URL.
 func TestScanner_Integration(t *testing.T) {
 	ctx := context.Background()
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logger := slog.New(slog.DiscardHandler)
 
 	pool := dbtest.Open(t)
 
@@ -207,7 +206,7 @@ func writeTestMP3(t *testing.T, path string, frames map[string]string) {
 // fork. See the "reconcile skipped" warning in Scan.
 func TestScanner_AdoptsMovedFile_Integration(t *testing.T) {
 	ctx := context.Background()
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logger := slog.New(slog.DiscardHandler)
 
 	pool := dbtest.Open(t)
 	if _, err := pool.Exec(ctx, "TRUNCATE tracks, albums, artists RESTART IDENTITY CASCADE"); err != nil {
@@ -287,7 +286,7 @@ func TestScanner_AdoptsMovedFile_Integration(t *testing.T) {
 // without its file changing.
 func TestScanner_ReleaseGroupMBID_Integration(t *testing.T) {
 	ctx := context.Background()
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logger := slog.New(slog.DiscardHandler)
 
 	pool := dbtest.Open(t)
 	if _, err := pool.Exec(ctx, "TRUNCATE tracks, albums, artists RESTART IDENTITY CASCADE"); err != nil {
@@ -350,7 +349,7 @@ func TestScanner_ReleaseGroupMBID_Integration(t *testing.T) {
 // album's row by the old lookup moves to its own on the tagReadVersion re-read.
 func TestScanner_SameTitledAlbumsOfTwoGroupsAreTwoAlbums_Integration(t *testing.T) {
 	ctx := context.Background()
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logger := slog.New(slog.DiscardHandler)
 	pool := dbtest.Open(t)
 	if _, err := pool.Exec(ctx, "TRUNCATE tracks, albums, artists RESTART IDENTITY CASCADE"); err != nil {
 		t.Fatalf("truncate: %v", err)
@@ -438,7 +437,7 @@ func TestScanner_SameTitledAlbumsOfTwoGroupsAreTwoAlbums_Integration(t *testing.
 func TestScanFiles_ClearsTheMarkWhenAFileReturnsToItsPath_Integration(t *testing.T) {
 	pool := dbtest.Pool(t)
 	ctx := context.Background()
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logger := slog.New(slog.DiscardHandler)
 
 	root := t.TempDir()
 	path := filepath.Join(root, "Artist R/Album R/03 - Returning.mp3")
@@ -498,7 +497,7 @@ func TestScanFiles_ClearsTheMarkWhenAFileReturnsToItsPath_Integration(t *testing
 // left behind is removed by the scan's tidy-up once a re-read empties it.
 func TestScanner_AlbumArtistKeepsAnAlbumTogether_Integration(t *testing.T) {
 	ctx := context.Background()
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logger := slog.New(slog.DiscardHandler)
 	pool := dbtest.Open(t)
 	if _, err := pool.Exec(ctx, "TRUNCATE tracks, albums, artists RESTART IDENTITY CASCADE"); err != nil {
 		t.Fatalf("truncate: %v", err)

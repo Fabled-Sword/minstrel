@@ -29,7 +29,10 @@ import com.fabledsword.minstrel.update.data.UpdateUiState
  * listener asked for carries on.
  */
 @Composable
-fun AppVersionCard(model: UpdateViewModel, modifier: Modifier = Modifier) {
+fun AppVersionCard(
+    model: UpdateViewModel,
+    modifier: Modifier = Modifier,
+) {
     LifecycleResumeEffect(model) {
         model.resumed()
         onPauseOrDispose {}
@@ -57,7 +60,11 @@ fun AppVersionCard(model: UpdateViewModel, modifier: Modifier = Modifier) {
 
 /** The newer build, and the one button that fetches and installs it. */
 @Composable
-private fun Offered(offer: UpdateInfo, state: UpdateUiState, update: () -> Unit) {
+private fun Offered(
+    offer: UpdateInfo,
+    state: UpdateUiState,
+    update: () -> Unit,
+) {
     SettingRow(
         title = if (state.ready) "Ready to install" else "New version on your server",
         summary = describe(offer),
@@ -74,13 +81,17 @@ private fun Offered(offer: UpdateInfo, state: UpdateUiState, update: () -> Unit)
 }
 
 /** Whether this app is the newest, as far as the server has said. */
-internal fun versionWords(state: UpdateUiState, selfUpdates: Boolean = true): String = when {
-    // Its own package and the debug key: the server's app would install beside it, never over it.
-    !selfUpdates -> "Debug build: updates install from Android Studio."
-    state.checking -> "Checking for a newer version…"
-    state.unchecked != null -> "Couldn't check for a newer version: ${state.unchecked}"
-    else -> "This is the newest version."
-}
+internal fun versionWords(
+    state: UpdateUiState,
+    selfUpdates: Boolean = true,
+): String =
+    when {
+        // Its own package and the debug key: the server's app would install beside it, never over it.
+        !selfUpdates -> "Debug build: updates install from Android Studio."
+        state.checking -> "Checking for a newer version…"
+        state.unchecked != null -> "Couldn't check for a newer version: ${state.unchecked}"
+        else -> "This is the newest version."
+    }
 
 /** The name, the channel when it is the test line, and the size. */
 internal fun describe(offer: UpdateInfo): String {

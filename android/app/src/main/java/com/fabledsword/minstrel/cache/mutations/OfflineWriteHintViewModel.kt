@@ -13,8 +13,10 @@ import javax.inject.Inject
  * accessor. Mirrors PlaybackErrorViewModel.
  */
 @HiltViewModel
-class OfflineWriteHintViewModel @Inject constructor(
-    mutationQueue: MutationQueue,
-) : ViewModel() {
-    val messages: Flow<String> = mutationQueue.userEnqueueHints
-}
+class OfflineWriteHintViewModel
+    @Inject
+    constructor(
+        mutationQueue: MutationQueue,
+    ) : ViewModel() {
+        val messages: Flow<String> = mutationQueue.userEnqueueHints
+    }

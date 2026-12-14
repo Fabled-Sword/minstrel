@@ -113,14 +113,8 @@ func (b *browseHandlers) buildArtistIndexes(ctx context.Context, q *dbq.Queries)
 
 // getArtist returns one artist with its nested albums. id is a UUID string.
 func (b *browseHandlers) getArtist(w http.ResponseWriter, r *http.Request) {
-	idStr := r.URL.Query().Get("id")
-	if idStr == "" {
-		WriteFail(w, r, ErrMissingParameter, "Missing required parameter: id")
-		return
-	}
-	id, ok := parseUUID(idStr)
+	id, ok := requireID(w, r, "Artist not found")
 	if !ok {
-		WriteFail(w, r, ErrDataNotFound, "Artist not found")
 		return
 	}
 	q := dbq.New(b.pool)
@@ -150,9 +144,9 @@ func (b *browseHandlers) getArtist(w http.ResponseWriter, r *http.Request) {
 	Write(w, r, ArtistResponse{
 		Envelope: NewEnvelope("ok"),
 		Artist: ArtistDetail{
-			ID:         uuidToID(artist.ID),
+			ID:         artist.ID.String(),
 			Name:       artist.Name,
-			CoverArt:   uuidToID(artist.ID),
+			CoverArt:   artist.ID.String(),
 			AlbumCount: len(albums),
 			Albums:     refs,
 		},
@@ -161,14 +155,8 @@ func (b *browseHandlers) getArtist(w http.ResponseWriter, r *http.Request) {
 
 // getAlbum returns one album with its full track list.
 func (b *browseHandlers) getAlbum(w http.ResponseWriter, r *http.Request) {
-	idStr := r.URL.Query().Get("id")
-	if idStr == "" {
-		WriteFail(w, r, ErrMissingParameter, "Missing required parameter: id")
-		return
-	}
-	id, ok := parseUUID(idStr)
+	id, ok := requireID(w, r, "Album not found")
 	if !ok {
-		WriteFail(w, r, ErrDataNotFound, "Album not found")
 		return
 	}
 	q := dbq.New(b.pool)
@@ -228,14 +216,8 @@ func albumSongs(ctx context.Context, q *dbq.Queries, album dbq.Album, artistName
 // getSong returns a single track by id. Parent metadata (album/artist name)
 // is included so clients can render the song outside an album context.
 func (b *browseHandlers) getSong(w http.ResponseWriter, r *http.Request) {
-	idStr := r.URL.Query().Get("id")
-	if idStr == "" {
-		WriteFail(w, r, ErrMissingParameter, "Missing required parameter: id")
-		return
-	}
-	id, ok := parseUUID(idStr)
+	id, ok := requireID(w, r, "Song not found")
 	if !ok {
-		WriteFail(w, r, ErrDataNotFound, "Song not found")
 		return
 	}
 	q := dbq.New(b.pool)
@@ -427,6 +409,8 @@ func (b *browseHandlers) search(w http.ResponseWriter, r *http.Request, q *dbq.Q
 		WriteFail(w, r, ErrMissingParameter, "Missing required parameter: query")
 		return searchHits{}, false
 	}
+	// The query matches as a literal substring (% and _ are not wildcards),
+	// and an empty query matches every row.
 	query := strings.TrimSpace(params.Get("query"))
 	if query == `""` {
 		query = ""
@@ -438,17 +422,13 @@ func (b *browseHandlers) search(w http.ResponseWriter, r *http.Request, q *dbq.Q
 	songCount := clampInt(atoiDefault(params.Get("songCount"), 20), 0, 500)
 	songOffset := atoiDefault(params.Get("songOffset"), 0)
 
-	// The query goes through ILIKE '%' || query || '%', so it matches
-	// substrings, and an empty query matches every row.
-	needle := &query
-
 	// JSON marshaling of nil slices produces `null`, which some clients reject.
 	// Initialize each facet to an empty slice so absent matches render as `[]`.
 	hits := searchHits{artists: []ArtistRef{}, songs: []SongRef{}}
 
 	if artistCount > 0 {
 		artists, err := q.SearchArtists(r.Context(), dbq.SearchArtistsParams{
-			Column1: needle, Limit: int32(artistCount), Offset: int32(artistOffset),
+			Query: query, RowLimit: int32(artistCount), RowOffset: int32(artistOffset),
 		})
 		if err != nil {
 			WriteFail(w, r, ErrGeneric, "Artist search failed")
@@ -466,7 +446,7 @@ func (b *browseHandlers) search(w http.ResponseWriter, r *http.Request, q *dbq.Q
 
 	if albumCount > 0 {
 		albums, err := q.SearchAlbums(r.Context(), dbq.SearchAlbumsParams{
-			Column1: needle, Limit: int32(albumCount), Offset: int32(albumOffset),
+			Query: query, RowLimit: int32(albumCount), RowOffset: int32(albumOffset),
 		})
 		if err != nil {
 			WriteFail(w, r, ErrGeneric, "Album search failed")
@@ -534,11 +514,7 @@ func (b *browseHandlers) albumRefs(ctx context.Context, q *dbq.Queries, albums [
 	if len(albums) == 0 {
 		return []AlbumRef{}, nil
 	}
-	ids := make([]pgtype.UUID, 0, len(albums))
-	for _, a := range albums {
-		ids = append(ids, a.ArtistID)
-	}
-	names, err := resolveArtistNames(ctx, q, ids)
+	names, err := db.AlbumArtistNames(ctx, q, albums)
 	if err != nil {
 		return nil, err
 	}
@@ -548,7 +524,7 @@ func (b *browseHandlers) albumRefs(ctx context.Context, q *dbq.Queries, albums [
 	}
 	refs := make([]AlbumRef, 0, len(albums))
 	for _, a := range albums {
-		refs = append(refs, albumRef(a, names[uuidToID(a.ArtistID)], counts[a.ID], 0))
+		refs = append(refs, albumRef(a, names[a.ArtistID.String()], counts[a.ID], 0))
 	}
 	return refs, nil
 }

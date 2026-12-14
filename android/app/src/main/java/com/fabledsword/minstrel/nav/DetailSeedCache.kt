@@ -18,34 +18,48 @@ import javax.inject.Singleton
  * doesn't grow unbounded.
  */
 @Singleton
-class DetailSeedCache @Inject constructor() {
-    private val albums = lru<AlbumRef>(MAX_ENTRIES)
-    private val artists = lru<ArtistRef>(MAX_ENTRIES)
-    private val playlists = lru<PlaylistRef>(MAX_ENTRIES)
+class DetailSeedCache
+    @Inject
+    constructor() {
+        private val albums = lru<AlbumRef>(MAX_ENTRIES)
+        private val artists = lru<ArtistRef>(MAX_ENTRIES)
+        private val playlists = lru<PlaylistRef>(MAX_ENTRIES)
 
-    @Synchronized fun stashAlbum(ref: AlbumRef) { albums[ref.id] = ref }
-    @Synchronized fun stashArtist(ref: ArtistRef) { artists[ref.id] = ref }
-    @Synchronized fun stashPlaylist(ref: PlaylistRef) { playlists[ref.id] = ref }
+        @Synchronized fun stashAlbum(ref: AlbumRef) {
+            albums[ref.id] = ref
+        }
 
-    @Synchronized fun peekAlbum(id: String): AlbumRef? = albums[id]
-    @Synchronized fun peekArtist(id: String): ArtistRef? = artists[id]
-    @Synchronized fun peekPlaylist(id: String): PlaylistRef? = playlists[id]
+        @Synchronized fun stashArtist(ref: ArtistRef) {
+            artists[ref.id] = ref
+        }
 
-    private companion object {
-        private const val MAX_ENTRIES = 32
-        private const val LOAD_FACTOR = 0.75f
-        private fun <V> lru(max: Int): MutableMap<String, V> =
-            object : LinkedHashMap<String, V>(max, LOAD_FACTOR, true) {
-                override fun removeEldestEntry(eldest: Map.Entry<String, V>) = size > max
-            }
+        @Synchronized fun stashPlaylist(ref: PlaylistRef) {
+            playlists[ref.id] = ref
+        }
+
+        @Synchronized fun peekAlbum(id: String): AlbumRef? = albums[id]
+
+        @Synchronized fun peekArtist(id: String): ArtistRef? = artists[id]
+
+        @Synchronized fun peekPlaylist(id: String): PlaylistRef? = playlists[id]
+
+        private companion object {
+            private const val MAX_ENTRIES = 32
+            private const val LOAD_FACTOR = 0.75f
+
+            private fun <V> lru(max: Int): MutableMap<String, V> =
+                object : LinkedHashMap<String, V>(max, LOAD_FACTOR, true) {
+                    override fun removeEldestEntry(eldest: Map.Entry<String, V>) = size > max
+                }
+        }
     }
-}
 
 /**
  * CompositionLocal carrying the app's [DetailSeedCache]. Provided
  * at the [com.fabledsword.minstrel.MainActivity] root so any screen
  * can stash a seed before calling `navController.navigate(...)`.
  */
-val LocalDetailSeedCache = staticCompositionLocalOf<DetailSeedCache> {
-    error("DetailSeedCache not provided — wrap content in CompositionLocalProvider")
-}
+val LocalDetailSeedCache =
+    staticCompositionLocalOf<DetailSeedCache> {
+        error("DetailSeedCache not provided — wrap content in CompositionLocalProvider")
+    }

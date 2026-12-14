@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/Fabled-Sword/minstrel/internal/db/dbq"
+	"github.com/Fabled-Sword/minstrel/internal/proc"
 	syncpkg "github.com/Fabled-Sword/minstrel/internal/sync"
 )
 
@@ -177,7 +178,7 @@ func computeLoudness(ctx context.Context, path string, durationMs int32) loudnes
 	runCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
-	cmd := exec.CommandContext(runCtx, "ffmpeg", ebur128Args(path)...)
+	cmd := proc.Gently(runCtx, "ffmpeg", ebur128Args(path)...)
 	cmd.WaitDelay = fingerprintWaitDelay
 	stderr, err := cmd.StderrPipe()
 	if err != nil {
@@ -398,7 +399,7 @@ func storeLoudness(
 	// finds the write failed costs clients one wasted re-read, but a write
 	// that lands with no log is never retried, since the track is settled, and
 	// clients would never learn its gain.
-	if err := syncpkg.LogChange(ctx, db, syncpkg.EntityTrack, syncpkg.FormatUUID(trackID), syncpkg.OpUpsert); err != nil {
+	if err := syncpkg.LogChange(ctx, db, syncpkg.EntityTrack, trackID.String(), syncpkg.OpUpsert); err != nil {
 		logger.Warn("loudness: LogChange track upsert failed; not storing", "path", path, "err", err)
 		return loudnessStoreFailed
 	}

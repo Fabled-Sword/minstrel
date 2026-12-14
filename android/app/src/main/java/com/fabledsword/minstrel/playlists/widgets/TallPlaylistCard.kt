@@ -42,12 +42,13 @@ fun TallPlaylistCard(
 ) {
     val lead = leadCoverUrl(playlist, covers)
     Column(
-        modifier = Modifier
-            .width(width)
-            .alpha(if (greyed) GREYED_ALPHA else 1f)
-            .clip(RoundedCornerShape(CARD_RADIUS))
-            .background(washBrush(rememberWash(lead), vertical = true))
-            .stashingClick(playlist, onClick),
+        modifier =
+            Modifier
+                .width(width)
+                .alpha(if (greyed) GREYED_ALPHA else 1f)
+                .clip(RoundedCornerShape(CARD_RADIUS))
+                .background(washBrush(rememberWash(lead), vertical = true))
+                .stashingClick(playlist, onClick),
     ) {
         LeadArt(url = lead, modifier = Modifier.fillMaxWidth().aspectRatio(1f))
         Box(modifier = Modifier.fillMaxWidth().height(TALL_PANEL_HEIGHT)) {
@@ -74,9 +75,10 @@ fun TallPlaylistCard(
                 onPlay = onPlay,
                 enabled = playEnabled && !greyed,
                 size = 36.dp,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(8.dp),
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(8.dp),
             )
         }
     }

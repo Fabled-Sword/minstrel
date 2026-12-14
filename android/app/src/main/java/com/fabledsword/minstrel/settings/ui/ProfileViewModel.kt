@@ -36,79 +36,81 @@ data class ProfileUiState(
  * snackbar for the form cards.
  */
 @HiltViewModel
-class ProfileViewModel @Inject constructor(
-    private val repository: MeRepository,
-) : ViewModel() {
+class ProfileViewModel
+    @Inject
+    constructor(
+        private val repository: MeRepository,
+    ) : ViewModel() {
+        private val internal = MutableStateFlow(ProfileUiState())
+        val state: StateFlow<ProfileUiState> = internal.asStateFlow()
 
-    private val internal = MutableStateFlow(ProfileUiState())
-    val state: StateFlow<ProfileUiState> = internal.asStateFlow()
+        init {
+            refresh()
+        }
 
-    init {
-        refresh()
-    }
+        fun setDisplayName(value: String) {
+            internal.update { it.copy(displayName = value) }
+        }
 
-    fun setDisplayName(value: String) {
-        internal.update { it.copy(displayName = value) }
-    }
+        fun setEmail(value: String) {
+            internal.update { it.copy(email = value) }
+        }
 
-    fun setEmail(value: String) {
-        internal.update { it.copy(email = value) }
-    }
-
-    fun refresh() {
-        viewModelScope.launch {
-            internal.update { it.copy(isLoading = true, message = null, loadError = null) }
-            try {
-                val profile = repository.getProfile()
-                internal.update {
-                    it.copy(
-                        isLoading = false,
-                        loadedProfile = profile,
-                        displayName = profile.displayName.orEmpty(),
-                        email = profile.email.orEmpty(),
-                    )
+        fun refresh() {
+            viewModelScope.launch {
+                internal.update { it.copy(isLoading = true, message = null, loadError = null) }
+                try {
+                    val profile = repository.getProfile()
+                    internal.update {
+                        it.copy(
+                            isLoading = false,
+                            loadedProfile = profile,
+                            displayName = profile.displayName.orEmpty(),
+                            email = profile.email.orEmpty(),
+                        )
+                    }
+                } catch (
+                    @Suppress("TooGenericExceptionCaught") e: Throwable,
+                ) {
+                    internal.update {
+                        it.copy(
+                            isLoading = false,
+                            loadError = ErrorCopy.fromThrowable(e),
+                        )
+                    }
                 }
-            } catch (
-                @Suppress("TooGenericExceptionCaught") e: Throwable,
-            ) {
-                internal.update {
-                    it.copy(
-                        isLoading = false,
-                        loadError = ErrorCopy.fromThrowable(e),
-                    )
+            }
+        }
+
+        fun save() {
+            if (internal.value.isSaving) return
+            viewModelScope.launch {
+                internal.update { it.copy(isSaving = true, message = null) }
+                try {
+                    val updated =
+                        repository.updateProfile(
+                            displayName = internal.value.displayName.trim(),
+                            email = internal.value.email.trim(),
+                        )
+                    internal.update {
+                        it.copy(
+                            isSaving = false,
+                            loadedProfile = updated,
+                            displayName = updated.displayName.orEmpty(),
+                            email = updated.email.orEmpty(),
+                            message = "Profile saved.",
+                        )
+                    }
+                } catch (
+                    @Suppress("TooGenericExceptionCaught") e: Throwable,
+                ) {
+                    internal.update {
+                        it.copy(
+                            isSaving = false,
+                            message = ErrorCopy.fromThrowable(e),
+                        )
+                    }
                 }
             }
         }
     }
-
-    fun save() {
-        if (internal.value.isSaving) return
-        viewModelScope.launch {
-            internal.update { it.copy(isSaving = true, message = null) }
-            try {
-                val updated = repository.updateProfile(
-                    displayName = internal.value.displayName.trim(),
-                    email = internal.value.email.trim(),
-                )
-                internal.update {
-                    it.copy(
-                        isSaving = false,
-                        loadedProfile = updated,
-                        displayName = updated.displayName.orEmpty(),
-                        email = updated.email.orEmpty(),
-                        message = "Profile saved.",
-                    )
-                }
-            } catch (
-                @Suppress("TooGenericExceptionCaught") e: Throwable,
-            ) {
-                internal.update {
-                    it.copy(
-                        isSaving = false,
-                        message = ErrorCopy.fromThrowable(e),
-                    )
-                }
-            }
-        }
-    }
-}

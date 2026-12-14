@@ -45,7 +45,7 @@ func TestOneCopyPerSong_Integration(t *testing.T) {
 	}
 	for i, w := range want {
 		if out[i].TrackID != w {
-			t.Errorf("position %d = %s, want %s", i, uuidString(out[i].TrackID), uuidString(w))
+			t.Errorf("position %d = %s, want %s", i, out[i].TrackID.String(), w.String())
 		}
 	}
 }

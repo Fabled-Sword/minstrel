@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { Download, Smartphone } from 'lucide-svelte';
+  import { Download, Smartphone } from '@lucide/svelte';
   import { api } from '#lib/api/client.js';
   import { formatBytes } from '#lib/utils/bytes.js';
   import SettingsGroup from '#lib/components/settings/SettingsGroup.svelte';

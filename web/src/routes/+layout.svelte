@@ -36,7 +36,7 @@
   } from '#lib/player/gainStage.svelte.js';
   import { untrack } from 'svelte';
 
-  let { children } = $props<{ children: import('svelte').Snippet }>();
+  let { children }: { children: import('svelte').Snippet } = $props();
   let audioEl: HTMLAudioElement | undefined = $state();
   let prefetchEl: HTMLAudioElement | undefined = $state();
 

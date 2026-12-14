@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/Fabled-Sword/minstrel/internal/apierror"
@@ -57,7 +56,7 @@ func (h *handlers) handleListAdminQuarantine(w http.ResponseWriter, r *http.Requ
 		reports := make([]adminQueueReportView, 0, len(row.Reports))
 		for _, rep := range row.Reports {
 			reports = append(reports, adminQueueReportView{
-				UserID:    uuidToString(rep.UserID),
+				UserID:    rep.UserID.String(),
 				Username:  rep.Username,
 				Reason:    rep.Reason,
 				Notes:     rep.Notes,
@@ -65,11 +64,11 @@ func (h *handlers) handleListAdminQuarantine(w http.ResponseWriter, r *http.Requ
 			})
 		}
 		out = append(out, adminQueueRowView{
-			TrackID:      uuidToString(row.TrackID),
+			TrackID:      row.TrackID.String(),
 			TrackTitle:   row.TrackTitle,
 			ArtistName:   row.ArtistName,
 			AlbumTitle:   row.AlbumTitle,
-			AlbumID:      uuidToString(row.AlbumID),
+			AlbumID:      row.AlbumID.String(),
 			ReportCount:  row.ReportCount,
 			LatestAt:     formatTimestamp(row.LatestAt),
 			ReasonCounts: row.ReasonCounts,
@@ -94,9 +93,8 @@ func (h *handlers) handleResolveQuarantine(w http.ResponseWriter, r *http.Reques
 		writeErr(w, apierror.ErrUnauthorized)
 		return
 	}
-	id, ok := parseUUID(chi.URLParam(r, "track_id"))
+	id, ok := requireURLUUID(w, r, "track_id")
 	if !ok {
-		writeErr(w, apierror.BadRequest("invalid_id", "invalid id"))
 		return
 	}
 	action, err := h.quarantine.Resolve(r.Context(), id, admin.ID)
@@ -112,7 +110,7 @@ func (h *handlers) handleResolveQuarantine(w http.ResponseWriter, r *http.Reques
 	// Broadcast: affects every user who'd flagged this track.
 	h.publishQuarantineEvent("quarantine.resolved", pgtype.UUID{}, id, true)
 	writeJSON(w, http.StatusOK, actionResultView{
-		ActionID:      uuidToString(action.ID),
+		ActionID:      action.ID.String(),
 		AffectedUsers: action.AffectedUsers,
 	})
 }
@@ -125,17 +123,14 @@ func (h *handlers) handleDeleteQuarantineFile(w http.ResponseWriter, r *http.Req
 		writeErr(w, apierror.ErrUnauthorized)
 		return
 	}
-	id, ok := parseUUID(chi.URLParam(r, "track_id"))
+	id, ok := requireURLUUID(w, r, "track_id")
 	if !ok {
-		writeErr(w, apierror.BadRequest("invalid_id", "invalid id"))
 		return
 	}
 	action, err := h.quarantine.DeleteFile(r.Context(), id, admin.ID)
 	if err != nil {
 		// The message is the part that tells an admin which directory and uid.
-		if apiErr, ok := fileRemoveAPIError(err); ok {
-			logFileRemoveFailure(h.logger, apiErr, "track_id", uuidToString(id))
-			writeErr(w, apiErr)
+		if h.answerFileRemoveFailure(w, err, "track_id", id.String()) {
 			return
 		}
 		switch {
@@ -151,7 +146,7 @@ func (h *handlers) handleDeleteQuarantineFile(w http.ResponseWriter, r *http.Req
 	// invalidates so stale references stop showing.
 	h.publishQuarantineEvent("quarantine.file_deleted", pgtype.UUID{}, id, true)
 	writeJSON(w, http.StatusOK, actionResultView{
-		ActionID:      uuidToString(action.ID),
+		ActionID:      action.ID.String(),
 		AffectedUsers: action.AffectedUsers,
 	})
 }
@@ -169,16 +164,13 @@ func (h *handlers) handleRemoveQuarantineFile(w http.ResponseWriter, r *http.Req
 		writeErr(w, apierror.ErrUnauthorized)
 		return
 	}
-	id, ok := parseUUID(chi.URLParam(r, "track_id"))
+	id, ok := requireURLUUID(w, r, "track_id")
 	if !ok {
-		writeErr(w, apierror.BadRequest("invalid_id", "invalid id"))
 		return
 	}
 	action, err := h.quarantine.RemoveFile(r.Context(), id, admin.ID)
 	if err != nil {
-		if apiErr, ok := fileRemoveAPIError(err); ok {
-			logFileRemoveFailure(h.logger, apiErr, "track_id", uuidToString(id))
-			writeErr(w, apiErr)
+		if h.answerFileRemoveFailure(w, err, "track_id", id.String()) {
 			return
 		}
 		switch {
@@ -193,7 +185,7 @@ func (h *handlers) handleRemoveQuarantineFile(w http.ResponseWriter, r *http.Req
 	// Broadcast: every listener's report on it is cleared.
 	h.publishQuarantineEvent("quarantine.resolved", pgtype.UUID{}, id, true)
 	writeJSON(w, http.StatusOK, actionResultView{
-		ActionID:      uuidToString(action.ID),
+		ActionID:      action.ID.String(),
 		AffectedUsers: action.AffectedUsers,
 	})
 }
@@ -236,12 +228,12 @@ func (h *handlers) handleListQuarantineActions(w http.ResponseWriter, r *http.Re
 	for _, row := range rows {
 		var adminID *string
 		if row.AdminID.Valid {
-			s := uuidToString(row.AdminID)
+			s := row.AdminID.String()
 			adminID = &s
 		}
 		out = append(out, actionLogView{
-			ID:            uuidToString(row.ID),
-			TrackID:       uuidToString(row.TrackID),
+			ID:            row.ID.String(),
+			TrackID:       row.TrackID.String(),
 			TrackTitle:    row.TrackTitle,
 			ArtistName:    row.ArtistName,
 			AlbumTitle:    row.AlbumTitle,

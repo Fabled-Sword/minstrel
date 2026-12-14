@@ -1,6 +1,5 @@
 package com.fabledsword.minstrel.api
 
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import retrofit2.HttpException
@@ -23,10 +22,15 @@ object ErrorCopy {
     private val json = Json { ignoreUnknownKeys = true }
 
     @Serializable
-    private data class Envelope(val error: Body? = null)
+    private data class Envelope(
+        val error: Body? = null,
+    )
 
     @Serializable
-    private data class Body(val code: String = "", val message: String = "")
+    private data class Body(
+        val code: String = "",
+        val message: String = "",
+    )
 
     /** Friendly copy for a known error [code], or the `unknown` fallback. */
     fun messageFor(code: String): String = TABLE[code] ?: TABLE.getValue("unknown")
@@ -36,12 +40,13 @@ object ErrorCopy {
      * HttpException bodies for the server code; treats IOExceptions
      * as connection failures.
      */
-    fun fromThrowable(t: Throwable): String = when (t) {
-        is HttpException -> fromHttp(t)
-        is CleartextToPublicHostException -> messageFor("cleartext_public")
-        is IOException -> messageFor("connection_refused")
-        else -> TABLE.getValue("unknown")
-    }
+    fun fromThrowable(t: Throwable): String =
+        when (t) {
+            is HttpException -> fromHttp(t)
+            is CleartextToPublicHostException -> messageFor("cleartext_public")
+            is IOException -> messageFor("connection_refused")
+            else -> TABLE.getValue("unknown")
+        }
 
     /**
      * Codes whose server message carries specifics an admin needs in order
@@ -65,8 +70,9 @@ object ErrorCopy {
     }
 
     private fun bodyFromHttp(e: HttpException): Body {
-        val raw = runCatching { e.response()?.errorBody()?.string() }.getOrNull()
-            ?: return Body()
+        val raw =
+            runCatching { e.response()?.errorBody()?.string() }.getOrNull()
+                ?: return Body()
         return runCatching { json.decodeFromString<Envelope>(raw).error }
             .getOrNull() ?: Body()
     }

@@ -54,16 +54,18 @@ fun SkeletonBox(
     val alpha by transition.animateFloat(
         initialValue = PULSE_MIN_ALPHA,
         targetValue = PULSE_MAX_ALPHA,
-        animationSpec = infiniteRepeatable(
-            animation = tween(PULSE_DURATION_MS, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
+        animationSpec =
+            infiniteRepeatable(
+                animation = tween(PULSE_DURATION_MS, easing = LinearEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
         label = "skeleton-alpha",
     )
     Box(
-        modifier = modifier
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha)),
+        modifier =
+            modifier
+                .clip(shape)
+                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha)),
     )
 }
 
@@ -72,11 +74,15 @@ fun SkeletonBox(
  * cover in a tile 32dp wider, and 2 caption lines).
  */
 @Composable
-fun SkeletonAlbumTile(modifier: Modifier = Modifier, artSize: Dp = 144.dp) {
+fun SkeletonAlbumTile(
+    modifier: Modifier = Modifier,
+    artSize: Dp = 144.dp,
+) {
     Column(
-        modifier = modifier
-            .width(artSize + 32.dp)
-            .padding(horizontal = 8.dp),
+        modifier =
+            modifier
+                .width(artSize + 32.dp)
+                .padding(horizontal = 8.dp),
     ) {
         SkeletonBox(modifier = Modifier.size(artSize))
         Spacer(Modifier.height(8.dp))
@@ -91,11 +97,15 @@ fun SkeletonAlbumTile(modifier: Modifier = Modifier, artSize: Dp = 144.dp) {
  * wider, and 1 name line).
  */
 @Composable
-fun SkeletonArtistTile(modifier: Modifier = Modifier, artSize: Dp = 128.dp) {
+fun SkeletonArtistTile(
+    modifier: Modifier = Modifier,
+    artSize: Dp = 128.dp,
+) {
     Column(
-        modifier = modifier
-            .width(artSize + 16.dp)
-            .padding(horizontal = 8.dp),
+        modifier =
+            modifier
+                .width(artSize + 16.dp)
+                .padding(horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         SkeletonBox(
@@ -113,16 +123,18 @@ fun SkeletonArtistTile(modifier: Modifier = Modifier, artSize: Dp = 128.dp) {
 @Composable
 fun SkeletonTrackRow(modifier: Modifier = Modifier) {
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SkeletonBox(modifier = Modifier.size(40.dp))
         Column(
-            modifier = Modifier
-                .weight(1f, fill = true),
+            modifier =
+                Modifier
+                    .weight(1f, fill = true),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             SkeletonBox(modifier = Modifier.fillMaxWidth().height(14.dp))
@@ -135,9 +147,10 @@ fun SkeletonTrackRow(modifier: Modifier = Modifier) {
 @Composable
 fun SkeletonSectionHeader(modifier: Modifier = Modifier) {
     Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         SkeletonBox(modifier = Modifier.width(160.dp).height(20.dp))
     }

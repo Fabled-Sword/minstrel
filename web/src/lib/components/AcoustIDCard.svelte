@@ -1,4 +1,5 @@
 <script lang="ts">
+  import SecretField from '#lib/components/settings/SecretField.svelte';
   import { onMount } from 'svelte';
   import {
     getAcoustID,
@@ -157,17 +158,7 @@
           >Register an application</a
         >
       {/snippet}
-      <input
-        id="acoustid-key"
-        type="password"
-        autocomplete="off"
-        bind:value={keyInput}
-        placeholder={overview.settings.api_key_set ? 'Key saved' : 'Paste key'}
-        class="{field} w-40 font-mono"
-      />
-      {#if overview.settings.api_key_set}
-        <button type="button" class={button} disabled={saving} onclick={forgetKey}>Remove</button>
-      {/if}
+      <SecretField id="acoustid-key" has={overview.settings.api_key_set} bind:value={keyInput} remove={forgetKey} disabled={saving} class="w-40" />
     </SettingRow>
     <SettingRow label="Minimum score" for="acoustid-score" hint="How sure AcoustID must be, 0.5 to 1.">
       <input id="acoustid-score" type="number" min="0.5" max="1" step="0.01" bind:value={minScore} class="{field} w-24" />

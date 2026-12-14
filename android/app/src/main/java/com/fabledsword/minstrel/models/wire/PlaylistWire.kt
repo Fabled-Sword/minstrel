@@ -90,6 +90,7 @@ data class PlaylistDetailWire(
     @SerialName("cover_url") val coverUrl: String = "",
     @SerialName("owner_username") val ownerUsername: String = "",
     @SerialName("created_at") val createdAt: String = "",
+    @SerialName("updated_at") val updatedAt: String = "",
     @SerialName("cover_album_ids") val coverAlbumIds: List<String> = emptyList(),
     @SerialName("shelf_rank") val shelfRank: Int = 0,
     val tracks: List<PlaylistTrackWire> = emptyList(),

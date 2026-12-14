@@ -13,9 +13,11 @@ import javax.inject.Inject
  * [PullToRefreshScaffold].
  */
 @HiltViewModel
-class PullRefreshNetworkViewModel @Inject constructor(
-    private val networkStatus: NetworkStatusController,
-    @Suppress("UnusedPrivateProperty") savedStateHandle: SavedStateHandle,
-) : ViewModel() {
-    fun recheck() = networkStatus.recheck()
-}
+class PullRefreshNetworkViewModel
+    @Inject
+    constructor(
+        private val networkStatus: NetworkStatusController,
+        @Suppress("UnusedPrivateProperty") savedStateHandle: SavedStateHandle,
+    ) : ViewModel() {
+        fun recheck() = networkStatus.recheck()
+    }

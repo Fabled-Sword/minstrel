@@ -58,9 +58,9 @@ export function getRecommendationMetrics(): Promise<RecommendationMetrics> {
 export const REC_METRICS_QUERY_KEY = ['settings', 'recommendation-metrics'] as const;
 
 export function createRecommendationMetricsQuery() {
-  return createQuery({
+  return createQuery(() => ({
     queryKey: REC_METRICS_QUERY_KEY,
     queryFn: getRecommendationMetrics,
     staleTime: 60_000
-  });
+  }));
 }

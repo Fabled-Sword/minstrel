@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/Fabled-Sword/minstrel/internal/db"
 	"github.com/Fabled-Sword/minstrel/internal/db/dbq"
 	"github.com/Fabled-Sword/minstrel/internal/eventbus"
 	"github.com/Fabled-Sword/minstrel/internal/playevents"
@@ -79,19 +80,19 @@ func (m *mediaHandlers) handleUnstar(w http.ResponseWriter, r *http.Request) {
 	}
 	params := r.URL.Query()
 	q := dbq.New(m.pool)
-	if t, ok := parseUUID(params.Get("id")); ok {
+	if t, ok := db.ParseUUID(params.Get("id")); ok {
 		unliked, err := q.UnlikeTrack(r.Context(), dbq.UnlikeTrackParams{UserID: user.ID, TrackID: t})
 		_ = playevents.SoftDeleteContextualLikes(r.Context(), q, user.ID, t)
 		if err == nil {
 			m.publishLike(user.ID, "track", false, eventbus.LedBy(t, unliked)...)
 		}
 	}
-	if a, ok := parseUUID(params.Get("albumId")); ok {
+	if a, ok := db.ParseUUID(params.Get("albumId")); ok {
 		if q.UnlikeAlbum(r.Context(), dbq.UnlikeAlbumParams{UserID: user.ID, AlbumID: a}) == nil {
 			m.publishLike(user.ID, "album", false, a)
 		}
 	}
-	if a, ok := parseUUID(params.Get("artistId")); ok {
+	if a, ok := db.ParseUUID(params.Get("artistId")); ok {
 		if q.UnlikeArtist(r.Context(), dbq.UnlikeArtistParams{UserID: user.ID, ArtistID: a}) == nil {
 			m.publishLike(user.ID, "artist", false, a)
 		}
@@ -115,7 +116,7 @@ func resolveStarID(ctx context.Context, q *dbq.Queries, raw string, kind entityK
 	if raw == "" {
 		return pgtype.UUID{}, nil
 	}
-	id, ok := parseUUID(raw)
+	id, ok := db.ParseUUID(raw)
 	if !ok {
 		return pgtype.UUID{}, errors.New("not found")
 	}

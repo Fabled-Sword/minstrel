@@ -14,25 +14,38 @@ import javax.inject.Singleton
  * admin repos — direct REST, no caching.
  */
 @Singleton
-class AdminInvitesRepository @Inject constructor(retrofit: Retrofit) {
-    private val api: AdminInvitesApi = retrofit.create()
+class AdminInvitesRepository
+    @Inject
+    constructor(
+        retrofit: Retrofit,
+    ) {
+        private val api: AdminInvitesApi = retrofit.create()
 
-    suspend fun list(): List<Invite> = api.list().invites.map { it.toDomain() }
+        suspend fun list(): List<Invite> = api.list().invites.map { it.toDomain() }
 
-    suspend fun create(note: String?): Invite =
-        api.create(CreateInviteBody(note = note?.takeIf { it.isNotEmpty() })).toDomain()
+        suspend fun create(note: String?): Invite =
+            api
+                .create(
+                    CreateInviteBody(
+                        note =
+                            note?.takeIf {
+                                it.isNotEmpty()
+                            },
+                    ),
+                ).toDomain()
 
-    suspend fun revoke(token: String) {
-        api.revoke(token)
+        suspend fun revoke(token: String) {
+            api.revoke(token)
+        }
     }
-}
 
-private fun InviteWire.toDomain(): Invite = Invite(
-    token = token,
-    invitedBy = invitedBy,
-    note = note,
-    createdAt = createdAt,
-    expiresAt = expiresAt,
-    redeemedAt = redeemedAt,
-    redeemedBy = redeemedBy,
-)
+private fun InviteWire.toDomain(): Invite =
+    Invite(
+        token = token,
+        invitedBy = invitedBy,
+        note = note,
+        createdAt = createdAt,
+        expiresAt = expiresAt,
+        redeemedAt = redeemedAt,
+        redeemedBy = redeemedBy,
+    )

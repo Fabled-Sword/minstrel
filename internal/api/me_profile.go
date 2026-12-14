@@ -120,7 +120,7 @@ func (h *handlers) handleUpdateMyProfile(w http.ResponseWriter, r *http.Request)
 
 func profileViewFromUser(u dbq.User) meProfileResp {
 	return meProfileResp{
-		ID:               uuidToString(u.ID),
+		ID:               u.ID.String(),
 		Username:         u.Username,
 		DisplayName:      u.DisplayName,
 		Email:            u.Email,

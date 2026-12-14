@@ -17,14 +17,22 @@ import retrofit2.http.POST
  */
 interface EventsApi {
     @POST("api/events")
-    suspend fun playStarted(@Body body: PlayStartedRequest): PlayStartedResponse
+    suspend fun playStarted(
+        @Body body: PlayStartedRequest,
+    ): PlayStartedResponse
 
     @POST("api/events")
-    suspend fun playEnded(@Body body: PlayEndedRequest)
+    suspend fun playEnded(
+        @Body body: PlayEndedRequest,
+    )
 
     @POST("api/events")
-    suspend fun playSkipped(@Body body: PlaySkippedRequest)
+    suspend fun playSkipped(
+        @Body body: PlaySkippedRequest,
+    )
 
     @POST("api/events")
-    suspend fun playOffline(@Body body: PlayOfflineRequest)
+    suspend fun playOffline(
+        @Body body: PlayOfflineRequest,
+    )
 }

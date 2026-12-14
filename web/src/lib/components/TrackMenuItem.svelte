@@ -1,13 +1,9 @@
 <script lang="ts" module>
-  import type { ComponentType, SvelteComponent } from 'svelte';
+  import type { LucideIcon } from '@lucide/svelte';
 
-  // Lucide-svelte ships class-based components (typeof ListPlus = ComponentType<...>),
-  // not runes-mode function components (Svelte 5's Component<...> type). Use
-  // ComponentType<SvelteComponent> with no prop-shape constraint — Lucide
-  // accepts size/strokeWidth as `string | number` and a tighter constraint
-  // here trips structural assignment. We always pass numeric `size={14}` and
-  // `strokeWidth={1}` below so the runtime contract is consistent.
-  export type IconProp = ComponentType<SvelteComponent>;
+  // A Lucide icon: @lucide/svelte ships Svelte 5 components taking Lucide's
+  // props (size, strokeWidth, class).
+  export type IconProp = LucideIcon;
 </script>
 
 <script lang="ts">

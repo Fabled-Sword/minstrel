@@ -77,18 +77,18 @@
   <h2 class="text-lg font-semibold">Recommendation metrics</h2>
   <p class="text-sm text-text-secondary">
     How plays launched from each recommendation surface land, over the last
-    {$metrics.data?.window_days ?? 30} days — compared against the baseline of
+    {metrics.data?.window_days ?? 30} days — compared against the baseline of
     music you picked yourself. Deltas are percentage points vs that baseline.
   </p>
-  {#if $metrics.isPending}
+  {#if metrics.isPending}
     <p class="text-sm text-text-secondary">Loading…</p>
-  {:else if $metrics.isError}
+  {:else if metrics.isError}
     <p role="alert" class="text-sm text-error-fg">
       Couldn't load metrics.
-      <button type="button" class="underline hover:no-underline" onclick={() => $metrics.refetch()}>Try again</button>
+      <button type="button" class="underline hover:no-underline" onclick={() => metrics.refetch()}>Try again</button>
     </p>
-  {:else if $metrics.data && ($metrics.data.groups.length > 0 || $metrics.data.baseline)}
-    {@const baseline = $metrics.data.baseline}
+  {:else if metrics.data && (metrics.data.groups.length > 0 || metrics.data.baseline)}
+    {@const baseline = metrics.data.baseline}
     {#if baseline}
       <p class="rounded bg-background px-3 py-2 text-sm">
         <span class="font-medium">Baseline — manual plays:</span>
@@ -102,7 +102,7 @@
         No manual plays in this window yet, so deltas are hidden — raw rates only.
       </p>
     {/if}
-    {#each $metrics.data.groups as group (group.intent)}
+    {#each metrics.data.groups as group (group.intent)}
       <div class="space-y-1">
         <h3 class="text-sm font-medium">{group.label}</h3>
         <p class="text-xs text-text-secondary">{intentHints[group.intent]}</p>

@@ -89,25 +89,25 @@ func (h *handlers) handleGetHomeIndex(w http.ResponseWriter, r *http.Request) {
 		YouMightLikeArtists: make([]string, 0, len(data.YouMightLikeArtists)),
 	}
 	for _, row := range data.RecentlyAddedAlbums {
-		out.RecentlyAddedAlbums = append(out.RecentlyAddedAlbums, uuidToString(row.Album.ID))
+		out.RecentlyAddedAlbums = append(out.RecentlyAddedAlbums, row.Album.ID.String())
 	}
 	for _, row := range data.RediscoverAlbums {
-		out.RediscoverAlbums = append(out.RediscoverAlbums, uuidToString(row.Album.ID))
+		out.RediscoverAlbums = append(out.RediscoverAlbums, row.Album.ID.String())
 	}
 	for _, row := range data.RediscoverArtists {
-		out.RediscoverArtists = append(out.RediscoverArtists, uuidToString(row.Artist.ID))
+		out.RediscoverArtists = append(out.RediscoverArtists, row.Artist.ID.String())
 	}
 	for _, row := range data.MostPlayedTracks {
-		out.MostPlayedTracks = append(out.MostPlayedTracks, uuidToString(row.Track.ID))
+		out.MostPlayedTracks = append(out.MostPlayedTracks, row.Track.ID.String())
 	}
 	for _, row := range data.LastPlayedArtists {
-		out.LastPlayedArtists = append(out.LastPlayedArtists, uuidToString(row.Artist.ID))
+		out.LastPlayedArtists = append(out.LastPlayedArtists, row.Artist.ID.String())
 	}
 	for _, row := range data.YouMightLikeAlbums {
-		out.YouMightLikeAlbums = append(out.YouMightLikeAlbums, uuidToString(row.Album.ID))
+		out.YouMightLikeAlbums = append(out.YouMightLikeAlbums, row.Album.ID.String())
 	}
 	for _, row := range data.YouMightLikeArtists {
-		out.YouMightLikeArtists = append(out.YouMightLikeArtists, uuidToString(row.Artist.ID))
+		out.YouMightLikeArtists = append(out.YouMightLikeArtists, row.Artist.ID.String())
 	}
 	writeJSON(w, http.StatusOK, out)
 }

@@ -42,7 +42,7 @@ func TestLoadContextAffinity_DeviceNarrowing(t *testing.T) {
 	ctx := context.Background()
 	q := dbq.New(pool)
 
-	u := seedUser(t, pool, "ctx-dev")
+	u := dbtest.SeedUser(t, pool, "ctx-dev")
 	aMobile := seedArtist(t, pool, "MobileArtist", "")
 	aWeb := seedArtist(t, pool, "WebArtist", "")
 	alM := seedAlbumForArtist(t, pool, aMobile.ID, "AlbM")

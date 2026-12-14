@@ -15,7 +15,6 @@ import (
 
 	"github.com/Fabled-Sword/minstrel/internal/db/dbq"
 	"github.com/Fabled-Sword/minstrel/internal/periodic"
-	syncpkg "github.com/Fabled-Sword/minstrel/internal/sync"
 )
 
 // Duplicate sweep.
@@ -155,7 +154,7 @@ func sweepDuplicates(
 		}
 		for _, row := range rows {
 			res.Candidates++
-			id := syncpkg.FormatUUID(row.ID)
+			id := row.ID.String()
 			unit := &groupUnit{ids: []string{id}, durationMs: row.DurationMs, sortKey: id}
 			if gi, ok := exactOf[id]; ok {
 				if exactSeen[gi] {
@@ -269,7 +268,7 @@ func coveredByDismissal(members []string, dismissed []map[string]struct{}) bool 
 func formatUUIDs(ids []pgtype.UUID) []string {
 	out := make([]string, len(ids))
 	for i, id := range ids {
-		out[i] = syncpkg.FormatUUID(id)
+		out[i] = id.String()
 	}
 	sort.Strings(out)
 	return out
@@ -290,7 +289,7 @@ func TryStartDuplicateSweep(
 		if age <= staleDuplicateSweepThreshold {
 			return false, nil
 		}
-		logger.Warn("reaping stale duplicate sweep", "id", syncpkg.FormatUUID(row.ID), "age", age)
+		logger.Warn("reaping stale duplicate sweep", "id", row.ID.String(), "age", age)
 		if ferr := q.FinishDuplicateSweep(ctx, dbq.FinishDuplicateSweepParams{
 			ID: row.ID, ErrorMessage: "reaped (stale)",
 		}); ferr != nil {

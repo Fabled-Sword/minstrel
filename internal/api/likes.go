@@ -1,11 +1,9 @@
 package api
 
 import (
-	"errors"
 	"net/http"
 	"slices"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/Fabled-Sword/minstrel/internal/apierror"
@@ -25,20 +23,13 @@ func (h *handlers) handleLikeTrack(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	id, ok := requireURLUUID(w, r, "id")
-	if !ok {
-		return
-	}
 	q := dbq.New(h.pool)
-	if _, err := q.GetTrackByID(r.Context(), id); err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			writeErr(w, apierror.NotFound("track"))
-			return
-		}
-		h.logger.Error("api: like track lookup", "err", err)
-		writeErr(w, apierror.InternalMsg("lookup failed", err))
+	found, apiErr := resolveByID(r, h.logger, "id", q.GetTrackByID, "track")
+	if apiErr != nil {
+		writeErr(w, apiErr)
 		return
 	}
+	id := found.ID
 	liked, err := q.LikeTrack(r.Context(), dbq.LikeTrackParams{UserID: user.ID, TrackID: id})
 	if err != nil {
 		h.logger.Error("api: like track insert", "err", err)
@@ -96,20 +87,13 @@ func (h *handlers) handleLikeAlbum(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	id, ok := requireURLUUID(w, r, "id")
-	if !ok {
-		return
-	}
 	q := dbq.New(h.pool)
-	if _, err := q.GetAlbumByID(r.Context(), id); err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			writeErr(w, apierror.NotFound("album"))
-			return
-		}
-		h.logger.Error("api: like album lookup", "err", err)
-		writeErr(w, apierror.InternalMsg("lookup failed", err))
+	found, apiErr := resolveByID(r, h.logger, "id", q.GetAlbumByID, "album")
+	if apiErr != nil {
+		writeErr(w, apiErr)
 		return
 	}
+	id := found.ID
 	if err := q.LikeAlbum(r.Context(), dbq.LikeAlbumParams{UserID: user.ID, AlbumID: id}); err != nil {
 		h.logger.Error("api: like album insert", "err", err)
 		writeErr(w, apierror.InternalMsg("insert failed", err))
@@ -142,20 +126,13 @@ func (h *handlers) handleLikeArtist(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	id, ok := requireURLUUID(w, r, "id")
-	if !ok {
-		return
-	}
 	q := dbq.New(h.pool)
-	if _, err := q.GetArtistByID(r.Context(), id); err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			writeErr(w, apierror.NotFound("artist"))
-			return
-		}
-		h.logger.Error("api: like artist lookup", "err", err)
-		writeErr(w, apierror.InternalMsg("lookup failed", err))
+	found, apiErr := resolveByID(r, h.logger, "id", q.GetArtistByID, "artist")
+	if apiErr != nil {
+		writeErr(w, apiErr)
 		return
 	}
+	id := found.ID
 	if err := q.LikeArtist(r.Context(), dbq.LikeArtistParams{UserID: user.ID, ArtistID: id}); err != nil {
 		h.logger.Error("api: like artist insert", "err", err)
 		writeErr(w, apierror.InternalMsg("insert failed", err))
@@ -322,7 +299,7 @@ func (h *handlers) handleGetLikedIDs(w http.ResponseWriter, r *http.Request) {
 func uuidsToStrings(ids []pgtype.UUID) []string {
 	out := make([]string, 0, len(ids))
 	for _, id := range ids {
-		out = append(out, uuidToString(id))
+		out = append(out, id.String())
 	}
 	return out
 }

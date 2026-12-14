@@ -28,57 +28,58 @@ import javax.inject.Singleton
  * stream reconnects and the re-refresh avoids stale data flashing.
  */
 @Singleton
-class LiveEventsDispatcher @Inject constructor(
-    private val eventsStream: EventsStream,
-    private val likes: LikesRepository,
-    private val notifications: NotificationsRepository,
-    @ApplicationScope private val scope: CoroutineScope,
-) : DefaultLifecycleObserver {
+class LiveEventsDispatcher
+    @Inject
+    constructor(
+        private val eventsStream: EventsStream,
+        private val likes: LikesRepository,
+        private val notifications: NotificationsRepository,
+        @ApplicationScope private val scope: CoroutineScope,
+    ) : DefaultLifecycleObserver {
+        init {
+            ProcessLifecycleOwner.get().lifecycle.addObserver(this)
+            scope.launch {
+                eventsStream.events.collect { e -> handle(e) }
+            }
+        }
 
-    init {
-        ProcessLifecycleOwner.get().lifecycle.addObserver(this)
-        scope.launch {
-            eventsStream.events.collect { e -> handle(e) }
+        private fun handle(event: LiveEvent) {
+            when (event.kind) {
+                "track.liked",
+                "track.unliked",
+                "album.liked",
+                "album.unliked",
+                "artist.liked",
+                "artist.unliked",
+                -> refreshLikes()
+                // a contentless nudge; the inbox refetches its newest page.
+                "notification.created" -> refreshNotifications()
+            }
+            // Other kinds (playlist.*, quarantine.*, request.status_changed,
+            // scan.*) reach screen-scoped subscribers via EventsStream
+            // directly. Add cross-screen cases here only when a new
+            // Repository-level refresh becomes available.
+        }
+
+        override fun onStart(owner: LifecycleOwner) {
+            // App returned to the foreground. SSE will catch up but might
+            // not have reconnected yet (it may be deep in its backoff, so it
+            // is told to try now); flush the cross-screen refreshes
+            // defensively.
+            eventsStream.reconnectNow()
+            refreshLikes()
+            refreshNotifications()
+        }
+
+        private fun refreshNotifications() {
+            scope.launch {
+                runCatching { notifications.refresh() }
+            }
+        }
+
+        private fun refreshLikes() {
+            scope.launch {
+                runCatching { likes.refreshIds() }
+            }
         }
     }
-
-    private fun handle(event: LiveEvent) {
-        when (event.kind) {
-            "track.liked",
-            "track.unliked",
-            "album.liked",
-            "album.unliked",
-            "artist.liked",
-            "artist.unliked",
-            -> refreshLikes()
-            // a contentless nudge; the inbox refetches its newest page.
-            "notification.created" -> refreshNotifications()
-        }
-        // Other kinds (playlist.*, quarantine.*, request.status_changed,
-        // scan.*) reach screen-scoped subscribers via EventsStream
-        // directly. Add cross-screen cases here only when a new
-        // Repository-level refresh becomes available.
-    }
-
-    override fun onStart(owner: LifecycleOwner) {
-        // App returned to the foreground. SSE will catch up but might
-        // not have reconnected yet (it may be deep in its backoff, so it
-        // is told to try now); flush the cross-screen refreshes
-        // defensively.
-        eventsStream.reconnectNow()
-        refreshLikes()
-        refreshNotifications()
-    }
-
-    private fun refreshNotifications() {
-        scope.launch {
-            runCatching { notifications.refresh() }
-        }
-    }
-
-    private fun refreshLikes() {
-        scope.launch {
-            runCatching { likes.refreshIds() }
-        }
-    }
-}

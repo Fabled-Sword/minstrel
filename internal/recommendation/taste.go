@@ -2,13 +2,13 @@ package recommendation
 
 import (
 	"context"
-	"fmt"
 	"math"
 
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/Fabled-Sword/minstrel/internal/db/dbq"
 	"github.com/Fabled-Sword/minstrel/internal/genretag"
+	"github.com/Fabled-Sword/minstrel/internal/taste"
 )
 
 // Taste-match tuning. The taste profile (written by internal/taste) holds
@@ -117,7 +117,7 @@ func (p TasteProfile) Match(
 	}
 
 	var er float64
-	if decade := decadeOf(releaseDate); decade != "" {
+	if decade := taste.DecadeOf(releaseDate); decade != "" {
 		er = math.Tanh(p.eras[decade] / tasteEraScale)
 	}
 
@@ -130,16 +130,6 @@ func (p TasteProfile) Match(
 		mo = math.Tanh((sum / float64(len(moods))) / tasteMoodScale)
 	}
 	return clampUnit(tasteArtistShare*a + tasteTagShare*tg + tasteEraShare*er + tasteMoodShare*mo)
-}
-
-// decadeOf maps an album release date to a decade bucket ("1990s"), or "" for
-// an absent date. Mirrors the taste builder's helper (kept local to avoid a
-// cross-package dependency) so a candidate's era is derived exactly as learned.
-func decadeOf(d pgtype.Date) string {
-	if !d.Valid {
-		return ""
-	}
-	return fmt.Sprintf("%ds", (d.Time.Year()/10)*10)
 }
 
 // clampUnit constrains x to [-1, 1].

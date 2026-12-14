@@ -3,7 +3,6 @@ package playevents
 import (
 	"context"
 	"encoding/json"
-	"io"
 	"log/slog"
 	"testing"
 	"time"
@@ -15,7 +14,7 @@ import (
 
 func TestCaptureContextualLikeIfPlaying_NoOpenEvent_NoOp(t *testing.T) {
 	f := newFixture(t, 200_000)
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logger := slog.New(slog.DiscardHandler)
 	q := dbq.New(f.pool)
 	if err := CaptureContextualLikeIfPlaying(context.Background(), q, f.user, f.track, logger); err != nil {
 		t.Fatalf("err: %v", err)
@@ -29,7 +28,7 @@ func TestCaptureContextualLikeIfPlaying_NoOpenEvent_NoOp(t *testing.T) {
 
 func TestCaptureContextualLikeIfPlaying_OpenEventWithVector_Inserts(t *testing.T) {
 	f := newFixture(t, 200_000)
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logger := slog.New(slog.DiscardHandler)
 	// Start a play (creates an open play_event with a populated vector).
 	at := time.Now().UTC()
 	_, err := f.w.RecordPlayStarted(context.Background(), f.user, f.track, "c", at)
@@ -56,7 +55,7 @@ func TestCaptureContextualLikeIfPlaying_OpenEventWithVector_Inserts(t *testing.T
 
 func TestSoftDeleteContextualLikes_MarksActiveRowsDeleted(t *testing.T) {
 	f := newFixture(t, 200_000)
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logger := slog.New(slog.DiscardHandler)
 	at := time.Now().UTC()
 	_, _ = f.w.RecordPlayStarted(context.Background(), f.user, f.track, "c", at)
 	q := dbq.New(f.pool)
@@ -82,7 +81,7 @@ func TestSoftDeleteContextualLikes_MarksActiveRowsDeleted(t *testing.T) {
 func TestSoftDeleteContextualLikes_ReachesEveryCopyOfTheSong(t *testing.T) {
 	f := newFixture(t, 200_000)
 	ctx := context.Background()
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logger := slog.New(slog.DiscardHandler)
 	played := f.track
 	var album, artist pgtype.UUID
 	if err := f.pool.QueryRow(ctx, "SELECT album_id, artist_id FROM tracks WHERE id = $1", played).Scan(&album, &artist); err != nil {

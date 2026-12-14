@@ -6,7 +6,6 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/Fabled-Sword/minstrel/internal/db/dbq"
-	syncpkg "github.com/Fabled-Sword/minstrel/internal/sync"
 )
 
 // Move detection.
@@ -145,6 +144,6 @@ func (s *Scanner) adopt(
 	// Logged with both paths: this is an admin's only window onto a
 	// reorganisation being understood as a move rather than a new track.
 	s.logger.Info("library scan: track moved, history preserved",
-		"from", c.filePath, "to", newPath, "via", via, "track_id", syncpkg.FormatUUID(c.id))
+		"from", c.filePath, "to", newPath, "via", via, "track_id", c.id.String())
 	return true
 }

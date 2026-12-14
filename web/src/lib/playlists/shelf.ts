@@ -19,8 +19,10 @@ export function assignShelfCovers(playlists: Playlist[], perTile: number): strin
   });
 }
 
-// System playlists are rebuilt in place, so created_at is when the mix was
-// last refreshed. Worded for a person, not as "3h ago".
+// When a system mix was last rebuilt, worded for a person ("Refreshed
+// today"), not as "3h ago". Pass the mix's updated_at: a mix keeps its row
+// across nightly rebuilds, so created_at is the day it first appeared, and
+// only a rebuild moves updated_at because a person can't edit a mix.
 export function refreshedLabel(iso: string, now: Date = new Date()): string {
   const t = new Date(iso);
   if (Number.isNaN(t.getTime())) return '';
@@ -56,7 +58,7 @@ export function shelfMeta(playlists: Playlist[], now: Date = new Date()): string
     parts.push(`about ${plural(Math.max(5, Math.round(mid / 5) * 5), 'song', 'songs')} each`);
   }
 
-  const labels = new Set(mixes.map((p) => refreshedLabel(p.created_at, now)));
+  const labels = new Set(mixes.map((p) => refreshedLabel(p.updated_at, now)));
   if (labels.size === 1) {
     const [label] = labels;
     if (label) parts.push(label.toLowerCase());

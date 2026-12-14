@@ -64,7 +64,6 @@ import javax.inject.Inject
  */
 @AndroidEntryPoint
 class MinstrelPlayerService : MediaSessionService() {
-
     @Inject lateinit var playerFactory: PlayerFactory
 
     @Inject lateinit var likesRepository: LikesRepository
@@ -79,12 +78,14 @@ class MinstrelPlayerService : MediaSessionService() {
         super.onCreate()
         val player: Player = playerFactory.build()
         val callback = LikeMediaCallback(likesRepository, serviceScope)
-        val session = MediaSession.Builder(this, player)
-            .setSessionActivity(buildNowPlayingPendingIntent())
-            .setCallback(callback)
-            .setBitmapLoader(playerFactory.buildBitmapLoader())
-            .setMediaButtonPreferences(ImmutableList.of(buildLikeButton(isLiked = false)))
-            .build()
+        val session =
+            MediaSession
+                .Builder(this, player)
+                .setSessionActivity(buildNowPlayingPendingIntent())
+                .setCallback(callback)
+                .setBitmapLoader(playerFactory.buildBitmapLoader())
+                .setMediaButtonPreferences(ImmutableList.of(buildLikeButton(isLiked = false)))
+                .build()
         mediaSession = session
         serviceScope.launch { observeLikeState(session, player) }
         serviceScope.launch { refreshNormalization() }
@@ -119,10 +120,11 @@ class MinstrelPlayerService : MediaSessionService() {
      * Builder rebuilds the PendingIntent.
      */
     private fun buildNowPlayingPendingIntent(): PendingIntent {
-        val intent = Intent(this, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP
-            putExtra(MainActivity.EXTRA_OPEN_NOW_PLAYING, true)
-        }
+        val intent =
+            Intent(this, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP
+                putExtra(MainActivity.EXTRA_OPEN_NOW_PLAYING, true)
+            }
         return PendingIntent.getActivity(
             this,
             REQUEST_OPEN_NOW_PLAYING,
@@ -140,12 +142,14 @@ class MinstrelPlayerService : MediaSessionService() {
      * tapped).
      */
     private fun buildLikeButton(isLiked: Boolean): CommandButton {
-        val icon = if (isLiked) {
-            CommandButton.ICON_HEART_FILLED
-        } else {
-            CommandButton.ICON_HEART_UNFILLED
-        }
-        return CommandButton.Builder(icon)
+        val icon =
+            if (isLiked) {
+                CommandButton.ICON_HEART_FILLED
+            } else {
+                CommandButton.ICON_HEART_UNFILLED
+            }
+        return CommandButton
+            .Builder(icon)
             .setDisplayName(if (isLiked) "Unlike" else "Like")
             .setSessionCommand(SessionCommand(LikeMediaCallback.CMD_TOGGLE_LIKE, Bundle.EMPTY))
             .build()
@@ -160,7 +164,10 @@ class MinstrelPlayerService : MediaSessionService() {
      * never leak Flows across track transitions.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
-    private suspend fun observeLikeState(session: MediaSession, player: Player) {
+    private suspend fun observeLikeState(
+        session: MediaSession,
+        player: Player,
+    ) {
         currentMediaIdFlow(player)
             .flatMapLatest { mediaId ->
                 if (mediaId == null) {
@@ -168,8 +175,7 @@ class MinstrelPlayerService : MediaSessionService() {
                 } else {
                     likesRepository.observeIsLiked(ENTITY_TRACK, mediaId)
                 }
-            }
-            .collect { isLiked ->
+            }.collect { isLiked ->
                 session.setMediaButtonPreferences(
                     ImmutableList.of(buildLikeButton(isLiked = isLiked)),
                 )
@@ -182,26 +188,31 @@ class MinstrelPlayerService : MediaSessionService() {
      * correct on the first frame the controller renders (no
      * unfilled-then-flips flicker).
      */
-    private fun currentMediaIdFlow(player: Player) = callbackFlow<String?> {
-        val listener = object : Player.Listener {
-            override fun onMediaItemTransition(item: MediaItem?, reason: Int) {
-                trySend(item?.mediaId)
-            }
-        }
-        player.addListener(listener)
-        awaitClose { player.removeListener(listener) }
-    }.onStart { emit(player.currentMediaItem?.mediaId) }
+    private fun currentMediaIdFlow(player: Player) =
+        callbackFlow<String?> {
+            val listener =
+                object : Player.Listener {
+                    override fun onMediaItemTransition(
+                        item: MediaItem?,
+                        reason: Int,
+                    ) {
+                        trySend(item?.mediaId)
+                    }
+                }
+            player.addListener(listener)
+            awaitClose { player.removeListener(listener) }
+        }.onStart { emit(player.currentMediaItem?.mediaId) }
 
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? =
-        mediaSession
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         val player = mediaSession?.player ?: return super.onTaskRemoved(rootIntent)
         // player.isPlaying is overridden on MinstrelForwardingPlayer to return
         // remoteState.isPlaying while UPnP is active, so a swipe-away with
         // Sonos playing keeps the service (and its UPnP poll loop) alive.
-        val activelyPlaying = player.isPlaying ||
-            (player.playWhenReady && player.playbackState != Player.STATE_ENDED)
+        val activelyPlaying =
+            player.isPlaying ||
+                (player.playWhenReady && player.playbackState != Player.STATE_ENDED)
         if (!activelyPlaying) {
             stopSelf()
         }

@@ -21,44 +21,45 @@ data class LoginFormState(
 )
 
 @HiltViewModel
-class LoginViewModel @Inject constructor(
-    private val auth: AuthController,
-) : ViewModel() {
+class LoginViewModel
+    @Inject
+    constructor(
+        private val auth: AuthController,
+    ) : ViewModel() {
+        private val internal = MutableStateFlow(LoginFormState())
+        val state: StateFlow<LoginFormState> = internal.asStateFlow()
 
-    private val internal = MutableStateFlow(LoginFormState())
-    val state: StateFlow<LoginFormState> = internal.asStateFlow()
+        fun setUsername(value: String) {
+            internal.update { it.copy(username = value, errorMessage = null) }
+        }
 
-    fun setUsername(value: String) {
-        internal.update { it.copy(username = value, errorMessage = null) }
-    }
+        fun setPassword(value: String) {
+            internal.update { it.copy(password = value, errorMessage = null) }
+        }
 
-    fun setPassword(value: String) {
-        internal.update { it.copy(password = value, errorMessage = null) }
-    }
-
-    fun submit() {
-        val s = internal.value
-        if (s.username.isBlank() || s.password.isBlank() || s.isSubmitting) return
-        viewModelScope.launch {
-            internal.update { it.copy(isSubmitting = true, errorMessage = null) }
-            try {
-                auth.signIn(s.username, s.password)
-                internal.update { it.copy(isSubmitting = false, signedIn = true) }
-            } catch (
-                @Suppress("TooGenericExceptionCaught") e: Throwable,
-            ) {
-                internal.update {
-                    it.copy(
-                        isSubmitting = false,
-                        errorMessage = ErrorCopy.fromThrowable(e),
-                    )
+        fun submit() {
+            val s = internal.value
+            if (s.username.isBlank() || s.password.isBlank() || s.isSubmitting) return
+            viewModelScope.launch {
+                internal.update { it.copy(isSubmitting = true, errorMessage = null) }
+                try {
+                    auth.signIn(s.username, s.password)
+                    internal.update { it.copy(isSubmitting = false, signedIn = true) }
+                } catch (
+                    @Suppress("TooGenericExceptionCaught") e: Throwable,
+                ) {
+                    internal.update {
+                        it.copy(
+                            isSubmitting = false,
+                            errorMessage = ErrorCopy.fromThrowable(e),
+                        )
+                    }
                 }
             }
         }
-    }
 
-    /** Called after the navigation away from /login completes. */
-    fun consumeSignedIn() {
-        internal.update { it.copy(signedIn = false) }
+        /** Called after the navigation away from /login completes. */
+        fun consumeSignedIn() {
+            internal.update { it.copy(signedIn = false) }
+        }
     }
-}

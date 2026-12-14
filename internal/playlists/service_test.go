@@ -19,8 +19,8 @@ import (
 func TestService_WhoMaySeeAndChangeAPlaylist(t *testing.T) {
 	ctx := context.Background()
 	pool := dbtest.Pool(t)
-	alice := seedUser(t, pool, "alice")
-	bob := seedUser(t, pool, "bob")
+	alice := dbtest.SeedUser(t, pool, "alice")
+	bob := dbtest.SeedUser(t, pool, "bob")
 	track := seedTrack(t, pool, "T", "A")
 	svc := playlists.NewService(pool, nil, t.TempDir())
 	create := func(owner pgtype.UUID, name string, public bool) *playlists.PlaylistRow {
@@ -99,7 +99,7 @@ func TestService_WhoMaySeeAndChangeAPlaylist(t *testing.T) {
 func TestService_RefusesBadInput(t *testing.T) {
 	ctx := context.Background()
 	pool := dbtest.Pool(t)
-	alice := seedUser(t, pool, "alice")
+	alice := dbtest.SeedUser(t, pool, "alice")
 	t1 := seedTrack(t, pool, "T1", "A")
 	t2 := seedTrack(t, pool, "T2", "A")
 	svc := playlists.NewService(pool, nil, t.TempDir())
@@ -132,7 +132,7 @@ func TestService_RefusesBadInput(t *testing.T) {
 func TestService_UpdateLeavesFieldsItDoesNotCarry(t *testing.T) {
 	ctx := context.Background()
 	pool := dbtest.Pool(t)
-	alice := seedUser(t, pool, "alice")
+	alice := dbtest.SeedUser(t, pool, "alice")
 	svc := playlists.NewService(pool, nil, t.TempDir())
 
 	pl, err := svc.Create(ctx, alice.ID, "Original", "Long description", false)
@@ -155,7 +155,7 @@ func TestService_UpdateLeavesFieldsItDoesNotCarry(t *testing.T) {
 func TestService_TrackListEdits(t *testing.T) {
 	ctx := context.Background()
 	pool := dbtest.Pool(t)
-	user := seedUser(t, pool, "alice")
+	user := dbtest.SeedUser(t, pool, "alice")
 	a := seedTrack(t, pool, "Prismatic", "Fields of Ontario")
 	b := seedTrack(t, pool, "B", "Artist")
 	c := seedTrack(t, pool, "C", "Artist")
@@ -217,7 +217,7 @@ func TestService_TrackListEdits(t *testing.T) {
 func TestService_DeleteRemovesTheCoverFile(t *testing.T) {
 	ctx := context.Background()
 	pool := dbtest.Pool(t)
-	user := seedUser(t, pool, "alice")
+	user := dbtest.SeedUser(t, pool, "alice")
 	dir := t.TempDir()
 	svc := playlists.NewService(pool, nil, dir)
 	if err := os.MkdirAll(filepath.Join(dir, "playlist_covers"), 0o755); err != nil {
@@ -229,7 +229,7 @@ func TestService_DeleteRemovesTheCoverFile(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		rel := filepath.Join("playlist_covers", uuidString(pl.ID)+".jpg")
+		rel := filepath.Join("playlist_covers", pl.ID.String()+".jpg")
 		if onDisk {
 			if err := os.WriteFile(filepath.Join(dir, rel), []byte("jpeg-bytes"), 0o644); err != nil {
 				t.Fatal(err)

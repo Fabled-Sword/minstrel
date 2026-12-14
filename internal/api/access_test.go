@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -46,7 +45,7 @@ func mountedAPI(t *testing.T) (chi.Router, *handlers) {
 	t.Helper()
 	h, _ := testHandlers(t)
 	r := chi.NewRouter()
-	w := playevents.NewWriter(h.pool, slog.New(slog.NewTextHandler(io.Discard, nil)),
+	w := playevents.NewWriter(h.pool, slog.New(slog.DiscardHandler),
 		30*time.Minute, 0.5, 30000)
 	Mount(r, h.pool, h.logger, w, config.RecommendationConfig{RadioSize: 50, RadioSizeMax: 200, RecentlyPlayedHours: 1}, h.recSettings, h.quarantine, h.tracks, h.playlists, h.coverart, h.coverSettings, h.tagSettings, h.scanner, h.scanCfg, h.dataDir, nil, eventbus.New(), nil, nil, h.netSettings, nil, nil, nil, nil, backup.NewService(h.pool, h.logger, "test"), nil)
 	return r, h
@@ -158,10 +157,10 @@ func TestMountedRoutes_RequireASessionAndAdminRoutesAnAdmin(t *testing.T) {
 	}
 }
 
-// An id that is not a UUID answers 400, and one that names nothing answers
-// 404, on every route that looks a record up by id. The error message names
-// what was not found where the clients show it.
-func TestMountedRoutes_AMalformedIDIs400AndAnUnknownOneIs404(t *testing.T) {
+// An id that is not a UUID names nothing, so it answers the same 404 as an
+// unknown one, on every route that looks a record up by id. The error message
+// names what was not found where the clients show it.
+func TestMountedRoutes_AMalformedOrUnknownIDIs404(t *testing.T) {
 	r, h := mountedAPI(t)
 	listener := seedUser(t, h.pool, "listener", "pw", false)
 	cookie := sessionCookie(t, h.pool, listener)
@@ -186,15 +185,11 @@ func TestMountedRoutes_AMalformedIDIs400AndAnUnknownOneIs404(t *testing.T) {
 			req.AddCookie(cookie)
 			w := httptest.NewRecorder()
 			r.ServeHTTP(w, req)
-			want := http.StatusBadRequest
-			if id == unknown {
-				want = http.StatusNotFound
-			}
-			if w.Code != want {
-				t.Errorf("%s %s answered %d, want %d", tc.method, fmt.Sprintf(tc.path, id), w.Code, want)
+			if w.Code != http.StatusNotFound {
+				t.Errorf("%s %s answered %d, want 404", tc.method, fmt.Sprintf(tc.path, id), w.Code)
 				continue
 			}
-			if id == unknown && tc.wantMessage != "" {
+			if tc.wantMessage != "" {
 				var body apierror.Body
 				_ = json.Unmarshal(w.Body.Bytes(), &body)
 				if body.Error.Message != tc.wantMessage {

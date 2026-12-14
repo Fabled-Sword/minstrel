@@ -47,16 +47,17 @@ data class OutputRoute(
          * and stays DISCONNECTED for local SYSTEM routes even when in use.
          */
         fun fromRouteInfo(route: MediaRouter.RouteInfo): OutputRoute {
-            val kind = when (route.deviceType) {
-                MediaRouter.RouteInfo.DEVICE_TYPE_BUILTIN_SPEAKER -> Kind.BuiltIn
-                MediaRouter.RouteInfo.DEVICE_TYPE_WIRED_HEADSET,
-                MediaRouter.RouteInfo.DEVICE_TYPE_WIRED_HEADPHONES,
-                -> Kind.Wired
-                MediaRouter.RouteInfo.DEVICE_TYPE_BLUETOOTH_A2DP -> Kind.Bluetooth
-                MediaRouter.RouteInfo.DEVICE_TYPE_TV -> Kind.Other
-                MediaRouter.RouteInfo.DEVICE_TYPE_SPEAKER -> Kind.Other
-                else -> Kind.Other
-            }
+            val kind =
+                when (route.deviceType) {
+                    MediaRouter.RouteInfo.DEVICE_TYPE_BUILTIN_SPEAKER -> Kind.BuiltIn
+                    MediaRouter.RouteInfo.DEVICE_TYPE_WIRED_HEADSET,
+                    MediaRouter.RouteInfo.DEVICE_TYPE_WIRED_HEADPHONES,
+                    -> Kind.Wired
+                    MediaRouter.RouteInfo.DEVICE_TYPE_BLUETOOTH_A2DP -> Kind.Bluetooth
+                    MediaRouter.RouteInfo.DEVICE_TYPE_TV -> Kind.Other
+                    MediaRouter.RouteInfo.DEVICE_TYPE_SPEAKER -> Kind.Other
+                    else -> Kind.Other
+                }
             return OutputRoute(
                 id = route.id,
                 name = route.name,
@@ -82,10 +83,11 @@ data class OutputRoute(
          * are blank.
          */
         fun fromUpnpRoute(route: UpnpRoute): OutputRoute {
-            val description = listOfNotNull(
-                route.manufacturer.takeIf { it.isNotBlank() },
-                route.modelName.takeIf { it.isNotBlank() },
-            ).joinToString(" ").ifBlank { "Network speaker" }
+            val description =
+                listOfNotNull(
+                    route.manufacturer.takeIf { it.isNotBlank() },
+                    route.modelName.takeIf { it.isNotBlank() },
+                ).joinToString(" ").ifBlank { "Network speaker" }
             return OutputRoute(
                 id = route.id,
                 name = route.name,

@@ -16,12 +16,12 @@ import kotlin.test.assertNull
  * lookup on the test classpath; the tests run unconditionally.
  */
 class DeviceDescriptionTest {
-
     private val base = "http://198.51.100.50:1400/xml/device_description.xml".toHttpUrl()
 
     @Test
     fun `parses Sonos-shaped description`() {
-        val xml = """
+        val xml =
+            """
             <?xml version="1.0"?>
             <root xmlns="urn:schemas-upnp-org:device-1-0">
               <device>
@@ -42,7 +42,7 @@ class DeviceDescriptionTest {
                 </serviceList>
               </device>
             </root>
-        """.trimIndent()
+            """.trimIndent()
 
         val desc = DeviceDescription.parse(xml, base)
         assertNotNull(desc)
@@ -63,7 +63,8 @@ class DeviceDescriptionTest {
 
     @Test
     fun `drops device with no AVTransport service`() {
-        val xml = """
+        val xml =
+            """
             <?xml version="1.0"?>
             <root xmlns="urn:schemas-upnp-org:device-1-0">
               <device>
@@ -77,14 +78,15 @@ class DeviceDescriptionTest {
                 </serviceList>
               </device>
             </root>
-        """.trimIndent()
+            """.trimIndent()
 
         assertNull(DeviceDescription.parse(xml, base))
     }
 
     @Test
     fun `parses ZoneGroupTopology control URL when present`() {
-        val xml = """
+        val xml =
+            """
             <?xml version="1.0"?>
             <root xmlns="urn:schemas-upnp-org:device-1-0">
               <device>
@@ -104,7 +106,7 @@ class DeviceDescriptionTest {
                 </serviceList>
               </device>
             </root>
-        """.trimIndent()
+            """.trimIndent()
         val desc = DeviceDescription.parse(xml, base)
         assertNotNull(desc)
         assertEquals(
@@ -115,7 +117,8 @@ class DeviceDescriptionTest {
 
     @Test
     fun `handles missing optional fields`() {
-        val xml = """
+        val xml =
+            """
             <?xml version="1.0"?>
             <root>
               <device>
@@ -128,7 +131,7 @@ class DeviceDescriptionTest {
                 </serviceList>
               </device>
             </root>
-        """.trimIndent()
+            """.trimIndent()
 
         val desc = DeviceDescription.parse(xml, base)
         assertNotNull(desc)

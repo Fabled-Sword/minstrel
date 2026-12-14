@@ -4,7 +4,7 @@
     SkipBack, SkipForward, Play, Pause, Loader2,
     Shuffle, Repeat, Repeat1,
     ListMusic
-  } from 'lucide-svelte';
+  } from '@lucide/svelte';
   import {
     player,
     togglePlay, skipNext, skipPrev, seekTo, setVolume,

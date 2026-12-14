@@ -19,7 +19,6 @@ package api
 import (
 	"github.com/Fabled-Sword/minstrel/internal/db/dbq"
 	"github.com/Fabled-Sword/minstrel/internal/library"
-	syncpkg "github.com/Fabled-Sword/minstrel/internal/sync"
 )
 
 type artistSyncView struct {
@@ -33,7 +32,7 @@ type artistSyncView struct {
 
 func toArtistSyncView(a dbq.Artist) artistSyncView {
 	return artistSyncView{
-		ID:               syncpkg.FormatUUID(a.ID),
+		ID:               a.ID.String(),
 		Name:             a.Name,
 		SortName:         a.SortName,
 		Mbid:             a.Mbid,
@@ -64,8 +63,8 @@ func toAlbumSyncView(a dbq.Album, g library.ReplayGain) albumSyncView {
 		releaseDate = &s
 	}
 	return albumSyncView{
-		ID:           syncpkg.FormatUUID(a.ID),
-		ArtistID:     syncpkg.FormatUUID(a.ArtistID),
+		ID:           a.ID.String(),
+		ArtistID:     a.ArtistID.String(),
 		Title:        a.Title,
 		SortTitle:    a.SortTitle,
 		ReleaseDate:  releaseDate,
@@ -109,9 +108,9 @@ type trackSyncView struct {
 
 func toTrackSyncView(t dbq.Track, g library.ReplayGain) trackSyncView {
 	return trackSyncView{
-		ID:          syncpkg.FormatUUID(t.ID),
-		AlbumID:     syncpkg.FormatUUID(t.AlbumID),
-		ArtistID:    syncpkg.FormatUUID(t.ArtistID),
+		ID:          t.ID.String(),
+		AlbumID:     t.AlbumID.String(),
+		ArtistID:    t.ArtistID.String(),
 		Title:       t.Title,
 		DurationMs:  t.DurationMs,
 		TrackNumber: t.TrackNumber,

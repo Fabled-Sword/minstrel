@@ -57,7 +57,7 @@ func TestHandleGetTrack_HappyPath(t *testing.T) {
 	album := seedAlbum(t, pool, artist.ID, "Harbour Street", 1969)
 	track := seedTrack(t, pool, album.ID, artist.ID, "Somewhere Near", 3, 183_000)
 
-	req := httptest.NewRequest(http.MethodGet, "/api/tracks/"+uuidToString(track.ID), nil)
+	req := httptest.NewRequest(http.MethodGet, "/api/tracks/"+track.ID.String(), nil)
 	w := httptest.NewRecorder()
 	newLibraryRouter(h).ServeHTTP(w, req)
 
@@ -74,7 +74,7 @@ func TestHandleGetTrack_HappyPath(t *testing.T) {
 	if got.TrackNumber != 3 || got.DurationSec != 183 {
 		t.Errorf("positions = %+v", got)
 	}
-	want := "/api/tracks/" + uuidToString(track.ID) + "/stream"
+	want := "/api/tracks/" + track.ID.String() + "/stream"
 	if got.StreamURL != want {
 		t.Errorf("stream_url = %q, want %q", got.StreamURL, want)
 	}
@@ -88,7 +88,7 @@ func TestHandleGetAlbum_HappyPath(t *testing.T) {
 	seedTrack(t, pool, album.ID, artist.ID, "Come Along", 1, 259_000)
 	seedTrack(t, pool, album.ID, artist.ID, "Somewhere Near", 2, 183_000)
 
-	req := httptest.NewRequest(http.MethodGet, "/api/albums/"+uuidToString(album.ID), nil)
+	req := httptest.NewRequest(http.MethodGet, "/api/albums/"+album.ID.String(), nil)
 	w := httptest.NewRecorder()
 	newLibraryRouter(h).ServeHTTP(w, req)
 
@@ -111,7 +111,7 @@ func TestHandleGetAlbum_HappyPath(t *testing.T) {
 	if got.TrackCount != 2 || got.DurationSec != 442 { // 259 + 183
 		t.Errorf("counts = track=%d duration=%d", got.TrackCount, got.DurationSec)
 	}
-	want := "/api/albums/" + uuidToString(album.ID) + "/cover"
+	want := "/api/albums/" + album.ID.String() + "/cover"
 	if got.CoverURL != want {
 		t.Errorf("cover_url = %q", got.CoverURL)
 	}
@@ -131,7 +131,7 @@ func TestHandleGetAlbum_EachTrackNamesItsOwnArtist(t *testing.T) {
 	seedTrack(t, pool, album.ID, first.ID, "Low Light", 1, 200_000)
 	seedTrack(t, pool, album.ID, guest.ID, "Saltlines", 2, 200_000)
 
-	req := httptest.NewRequest(http.MethodGet, "/api/albums/"+uuidToString(album.ID), nil)
+	req := httptest.NewRequest(http.MethodGet, "/api/albums/"+album.ID.String(), nil)
 	w := httptest.NewRecorder()
 	newLibraryRouter(h).ServeHTTP(w, req)
 	if w.Code != http.StatusOK {
@@ -155,7 +155,7 @@ func TestHandleGetAlbum_NoTracks(t *testing.T) {
 	artist := seedArtist(t, pool, "Copper Lanterns")
 	album := seedAlbum(t, pool, artist.ID, "Empty", 0)
 
-	req := httptest.NewRequest(http.MethodGet, "/api/albums/"+uuidToString(album.ID), nil)
+	req := httptest.NewRequest(http.MethodGet, "/api/albums/"+album.ID.String(), nil)
 	w := httptest.NewRecorder()
 	newLibraryRouter(h).ServeHTTP(w, req)
 
@@ -186,7 +186,7 @@ func TestHandleGetArtist_HappyPath(t *testing.T) {
 	seedTrack(t, pool, album1.ID, artist.ID, "Somewhere Near", 3, 183_000)
 	seedTrack(t, pool, album2.ID, artist.ID, "Get Going", 1, 189_000)
 
-	req := httptest.NewRequest(http.MethodGet, "/api/artists/"+uuidToString(artist.ID), nil)
+	req := httptest.NewRequest(http.MethodGet, "/api/artists/"+artist.ID.String(), nil)
 	w := httptest.NewRecorder()
 	newLibraryRouter(h).ServeHTTP(w, req)
 
@@ -229,7 +229,7 @@ func TestHandleGetArtist_NoAlbums(t *testing.T) {
 	truncateLibrary(t, pool)
 	artist := seedArtist(t, pool, "Solo")
 
-	req := httptest.NewRequest(http.MethodGet, "/api/artists/"+uuidToString(artist.ID), nil)
+	req := httptest.NewRequest(http.MethodGet, "/api/artists/"+artist.ID.String(), nil)
 	w := httptest.NewRecorder()
 	newLibraryRouter(h).ServeHTTP(w, req)
 
@@ -409,7 +409,7 @@ func TestGetArtistTracks_HappyPath(t *testing.T) {
 
 	r := chi.NewRouter()
 	r.Get("/api/artists/{id}/tracks", h.handleGetArtistTracks)
-	req := httptest.NewRequest(http.MethodGet, "/api/artists/"+uuidToString(artist.ID)+"/tracks", nil)
+	req := httptest.NewRequest(http.MethodGet, "/api/artists/"+artist.ID.String()+"/tracks", nil)
 	req = withUser(req, user)
 	w := httptest.NewRecorder()
 	r.ServeHTTP(w, req)
@@ -453,7 +453,7 @@ func TestGetArtistTracks_HonorsQuarantine(t *testing.T) {
 
 	r := chi.NewRouter()
 	r.Get("/api/artists/{id}/tracks", h.handleGetArtistTracks)
-	req := httptest.NewRequest(http.MethodGet, "/api/artists/"+uuidToString(artist.ID)+"/tracks", nil)
+	req := httptest.NewRequest(http.MethodGet, "/api/artists/"+artist.ID.String()+"/tracks", nil)
 	req = withUser(req, user)
 	w := httptest.NewRecorder()
 	r.ServeHTTP(w, req)

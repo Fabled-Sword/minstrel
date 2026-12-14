@@ -60,21 +60,21 @@ export function readAllCutoff(items: NotificationItem[]): string | undefined {
 }
 
 export function createNotificationsQuery() {
-  return createQuery({
+  return createQuery(() => ({
     queryKey: qk.notifications(),
     queryFn: () => listNotifications(),
     staleTime: 30_000,
     refetchInterval: NOTIFICATIONS_POLL_MS
-  });
+  }));
 }
 
 export function createUnreadCountQuery() {
-  return createQuery({
+  return createQuery(() => ({
     queryKey: qk.notificationsUnread(),
     queryFn: unreadNotificationCount,
     staleTime: 30_000,
     refetchInterval: NOTIFICATIONS_POLL_MS
-  });
+  }));
 }
 
 /** The badge's text: nothing at zero, the count up to nine, then "9+". */
@@ -116,11 +116,11 @@ export async function putNotificationSettings(
 }
 
 export function createNotificationSettingsQuery() {
-  return createQuery({
+  return createQuery(() => ({
     queryKey: qk.notificationSettings(),
     queryFn: getNotificationSettings,
     staleTime: 60_000
-  });
+  }));
 }
 
 /** Short row labels, menu-style. Unknown kinds show their key. */

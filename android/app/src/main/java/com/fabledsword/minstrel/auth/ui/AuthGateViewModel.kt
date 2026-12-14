@@ -30,34 +30,36 @@ import javax.inject.Inject
  * and then exactly one resolved value.
  */
 @HiltViewModel
-class AuthGateViewModel @Inject constructor(
-    private val dao: AuthSessionDao,
-    private val authStore: AuthStore,
-) : ViewModel() {
+class AuthGateViewModel
+    @Inject
+    constructor(
+        private val dao: AuthSessionDao,
+        private val authStore: AuthStore,
+    ) : ViewModel() {
+        private val internal = MutableStateFlow<Any?>(null)
+        val startDestination: StateFlow<Any?> = internal.asStateFlow()
 
-    private val internal = MutableStateFlow<Any?>(null)
-    val startDestination: StateFlow<Any?> = internal.asStateFlow()
+        /**
+         * True when the server has ended the session while the app was in use;
+         * the root NavHost answers by opening the sign-in screen, then calls
+         * [consumeSessionRejected].
+         */
+        val sessionRejected: StateFlow<Boolean> = authStore.sessionRejected
 
-    /**
-     * True when the server has ended the session while the app was in use;
-     * the root NavHost answers by opening the sign-in screen, then calls
-     * [consumeSessionRejected].
-     */
-    val sessionRejected: StateFlow<Boolean> = authStore.sessionRejected
+        fun consumeSessionRejected() = authStore.consumeSessionRejected()
 
-    fun consumeSessionRejected() = authStore.consumeSessionRejected()
-
-    init {
-        viewModelScope.launch {
-            authStore.awaitSessionHydrated()
-            val signedIn = !authStore.sessionCookie.value.isNullOrEmpty()
-            val row = dao.get()
-            internal.value = when {
-                row == null -> ServerUrl
-                row.baseUrl == AuthStore.DEFAULT_BASE_URL && !signedIn -> ServerUrl
-                !signedIn -> Login
-                else -> Home
+        init {
+            viewModelScope.launch {
+                authStore.awaitSessionHydrated()
+                val signedIn = !authStore.sessionCookie.value.isNullOrEmpty()
+                val row = dao.get()
+                internal.value =
+                    when {
+                        row == null -> ServerUrl
+                        row.baseUrl == AuthStore.DEFAULT_BASE_URL && !signedIn -> ServerUrl
+                        !signedIn -> Login
+                        else -> Home
+                    }
             }
         }
     }
-}

@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/Fabled-Sword/minstrel/internal/db/dbq"
+	"github.com/Fabled-Sword/minstrel/internal/proc"
 )
 
 // Acoustic identity.
@@ -297,7 +298,7 @@ func runFingerprintTool(ctx context.Context, name string, args []string) ([]byte
 	runCtx, cancel := context.WithTimeout(ctx, fingerprintTimeout)
 	defer cancel()
 
-	cmd := exec.CommandContext(runCtx, name, args...)
+	cmd := proc.Gently(runCtx, name, args...)
 	cmd.WaitDelay = fingerprintWaitDelay
 	out, err := cmd.Output()
 	if err == nil {

@@ -63,7 +63,7 @@ describe("AcoustIDCard", () => {
     await renderCard();
     const key = screen.getByLabelText(/api key/i) as HTMLInputElement;
     expect(key.value).toBe("");
-    expect(key.placeholder).toBe("Key saved");
+    expect(key.placeholder).toBe("Key saved · leave empty to keep it");
     expect(saveButton()).toHaveProperty("disabled", true);
 
     await fireEvent.input(

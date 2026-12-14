@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Search, X } from 'lucide-svelte';
+  import { Search, X } from '@lucide/svelte';
 
   // Debounced text input for client-side list filtering. Two-way bound
   // `value` is updated 120ms after the last keystroke so consumers can

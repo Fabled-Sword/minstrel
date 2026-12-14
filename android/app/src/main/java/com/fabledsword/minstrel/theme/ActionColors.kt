@@ -13,17 +13,18 @@ import androidx.compose.ui.graphics.Color
  * rather than `MaterialTheme.colorScheme.primary`.
  */
 data class ActionColors(
-    val primary: Color,      // Moss — confirm, save, play
-    val secondary: Color,    // Bronze — neutral, browse, accent action
-    val destructive: Color,  // Oxblood — delete, unflag-as-destructive
-    val onAction: Color,     // foreground / text on any of the above
+    val primary: Color, // Moss — confirm, save, play
+    val secondary: Color, // Bronze — neutral, browse, accent action
+    val destructive: Color, // Oxblood — delete, unflag-as-destructive
+    val onAction: Color, // foreground / text on any of the above
 )
 
-val LocalActionColors = staticCompositionLocalOf {
-    ActionColors(
-        primary = FabledSwordFlatTokens.moss,
-        secondary = FabledSwordFlatTokens.bronze,
-        destructive = FabledSwordFlatTokens.oxblood,
-        onAction = FabledSwordFlatTokens.onAction,
-    )
-}
+val LocalActionColors =
+    staticCompositionLocalOf {
+        ActionColors(
+            primary = FabledSwordFlatTokens.moss,
+            secondary = FabledSwordFlatTokens.bronze,
+            destructive = FabledSwordFlatTokens.oxblood,
+            onAction = FabledSwordFlatTokens.onAction,
+        )
+    }

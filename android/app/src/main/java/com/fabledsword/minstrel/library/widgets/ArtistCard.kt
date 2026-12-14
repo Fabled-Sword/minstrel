@@ -50,12 +50,13 @@ fun ArtistCard(
 ) {
     val seedCache = LocalDetailSeedCache.current
     Surface(
-        modifier = modifier
-            .width(artSize + 16.dp)
-            .clickable {
-                seedCache.stashArtist(artist)
-                onClick()
-            },
+        modifier =
+            modifier
+                .width(artSize + 16.dp)
+                .clickable {
+                    seedCache.stashArtist(artist)
+                    onClick()
+                },
         color = Color.Transparent,
     ) {
         Column(
@@ -72,9 +73,10 @@ fun ArtistCard(
                     if (onPlay != null) {
                         PlayCircleButton(
                             onPlay = onPlay,
-                            modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .padding(4.dp),
+                            modifier =
+                                Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .padding(4.dp),
                         )
                     }
                 },

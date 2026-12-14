@@ -1,16 +1,16 @@
 package gc
 
 import (
+	"bytes"
 	"context"
-	"io"
 	"log/slog"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/Fabled-Sword/minstrel/internal/db/dbq"
 	"github.com/Fabled-Sword/minstrel/internal/dbtest"
 )
 
@@ -20,32 +20,15 @@ import (
 // to seed.
 func testWorker(t *testing.T) (*Worker, *pgxpool.Pool) {
 	t.Helper()
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logger := slog.New(slog.DiscardHandler)
 	pool := dbtest.Pool(t)
 	return NewWorker(pool, logger), pool
-}
-
-// seedUser creates a minimal user row for tests that need play_events
-// / play_sessions / scrobble_queue rows. Username is prefixed so
-// dbtest.ResetDB cleans up between runs.
-func seedUser(t *testing.T, pool *pgxpool.Pool, name string) pgtype.UUID {
-	t.Helper()
-	u, err := dbq.New(pool).CreateUser(context.Background(), dbq.CreateUserParams{
-		Username:     dbtest.TestUserPrefix + name,
-		PasswordHash: "test-hash",
-		ApiTokenHash: "test-token-" + name,
-		IsAdmin:      false,
-	})
-	if err != nil {
-		t.Fatalf("CreateUser: %v", err)
-	}
-	return u.ID
 }
 
 func TestGcCloseStalePlayEvents_ClosesOnly24hOldRows(t *testing.T) {
 	w, pool := testWorker(t)
 	ctx := context.Background()
-	userID := seedUser(t, pool, "alice")
+	userID := dbtest.SeedUser(t, pool, "alice").ID
 
 	// Need a track + session to satisfy FKs on play_events.
 	var trackID pgtype.UUID
@@ -125,7 +108,7 @@ func TestGcCloseStalePlayEvents_ClosesOnly24hOldRows(t *testing.T) {
 func TestGcClosePlaySessions_ClosesIdleAndEmptyStarvedSessions(t *testing.T) {
 	w, pool := testWorker(t)
 	ctx := context.Background()
-	userID := seedUser(t, pool, "bob")
+	userID := dbtest.SeedUser(t, pool, "bob").ID
 
 	// Idle session — has events, last_event_at 8h ago.
 	if _, err := pool.Exec(ctx, `
@@ -175,8 +158,8 @@ func TestGcClosePlaySessions_ClosesIdleAndEmptyStarvedSessions(t *testing.T) {
 func TestGcResetStuckSystemPlaylistRuns(t *testing.T) {
 	w, pool := testWorker(t)
 	ctx := context.Background()
-	stuckUser := seedUser(t, pool, "stuck")
-	activeUser := seedUser(t, pool, "active")
+	stuckUser := dbtest.SeedUser(t, pool, "stuck").ID
+	activeUser := dbtest.SeedUser(t, pool, "active").ID
 
 	// Stuck row: in_flight, last_run_at 30 min ago.
 	if _, err := pool.Exec(ctx, `
@@ -217,7 +200,7 @@ func TestGcResetStuckSystemPlaylistRuns(t *testing.T) {
 func TestGcDeleteExpiredPasswordResets(t *testing.T) {
 	w, pool := testWorker(t)
 	ctx := context.Background()
-	userID := seedUser(t, pool, "pwd")
+	userID := dbtest.SeedUser(t, pool, "pwd").ID
 
 	// Expired-unused (> 1h past expires_at) — should delete.
 	if _, err := pool.Exec(ctx, `
@@ -274,12 +257,25 @@ func TestGcDeleteExpiredPasswordResets(t *testing.T) {
 	}
 }
 
-// Verifies tickOnce doesn't blow up when the tables are completely
-// empty — sweeps just no-op. Regression guard against an EXEC vs
-// QUERY-row-count mismatch failing on zero rows.
+// On empty tables every sweep runs, touches no rows and reports no error.
+// A sweep that fails only logs (the worker keeps going), so the test reads
+// the log: an EXEC vs QUERY-row-count mismatch on zero rows shows up here
+// as a "gc sweep failed" line.
 func TestGcTickOnce_NoOpOnEmptyTables(t *testing.T) {
-	w, _ := testWorker(t)
+	var logs bytes.Buffer
+	pool := dbtest.Pool(t)
+	w := NewWorker(pool, slog.New(slog.NewTextHandler(&logs, &slog.HandlerOptions{Level: slog.LevelDebug})))
 	w.tickOnce(context.Background())
+
+	lines := strings.Split(strings.TrimSpace(logs.String()), "\n")
+	if len(lines) == 0 || lines[0] == "" {
+		t.Fatal("tickOnce logged nothing: no sweep ran")
+	}
+	for _, l := range lines {
+		if strings.Contains(l, "level=ERROR") || !strings.Contains(l, "rows_affected=0") {
+			t.Errorf("on empty tables every sweep reports 0 rows and no error; got %q", l)
+		}
+	}
 }
 
 // Sanity check on the Run() loop's cancel behaviour — we don't want

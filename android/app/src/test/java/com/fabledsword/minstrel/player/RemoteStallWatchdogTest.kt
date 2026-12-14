@@ -7,7 +7,6 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 class RemoteStallWatchdogTest {
-
     private val uri = "http://server/api/tracks/t-1/stream.flac"
     private val other = "http://server/api/tracks/t-2/stream.flac"
 
@@ -41,12 +40,13 @@ class RemoteStallWatchdogTest {
     ): RemoteStallWatchdog.Decision {
         var last: RemoteStallWatchdog.Decision = RemoteStallWatchdog.Decision.None
         repeat(n) {
-            last = poll(
-                trackUri = trackUri,
-                state = TransportState.STOPPED,
-                nowMs = nowMs,
-                queue = queue,
-            )
+            last =
+                poll(
+                    trackUri = trackUri,
+                    state = TransportState.STOPPED,
+                    nowMs = nowMs,
+                    queue = queue,
+                )
         }
         return last
     }

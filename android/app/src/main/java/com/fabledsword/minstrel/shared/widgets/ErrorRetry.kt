@@ -42,9 +42,10 @@ fun ErrorRetry(
     LazyColumn(modifier = modifier.fillMaxSize()) {
         item {
             Column(
-                modifier = Modifier
-                    .fillParentMaxSize()
-                    .padding(32.dp),
+                modifier =
+                    Modifier
+                        .fillParentMaxSize()
+                        .padding(32.dp),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -73,10 +74,11 @@ fun ErrorRetry(
                 Button(
                     onClick = onRetry,
                     modifier = Modifier.padding(top = 16.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = actionColors.primary,
-                        contentColor = actionColors.onAction,
-                    ),
+                    colors =
+                        ButtonDefaults.buttonColors(
+                            containerColor = actionColors.primary,
+                            contentColor = actionColors.onAction,
+                        ),
                 ) {
                     Text(retryLabel)
                 }

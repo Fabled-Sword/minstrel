@@ -20,16 +20,15 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.items as lazyItems
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -58,14 +57,15 @@ import com.fabledsword.minstrel.nav.ArtistDetail
 import com.fabledsword.minstrel.shared.formatDuration
 import com.fabledsword.minstrel.shared.plural
 import com.fabledsword.minstrel.shared.widgets.CoverFallbackIcon
-import com.fabledsword.minstrel.shared.widgets.ShellContentWindowInsets
 import com.fabledsword.minstrel.shared.widgets.ErrorRetry
 import com.fabledsword.minstrel.shared.widgets.HorizontalScrollRow
 import com.fabledsword.minstrel.shared.widgets.LikeButton
 import com.fabledsword.minstrel.shared.widgets.PullToRefreshScaffold
 import com.fabledsword.minstrel.shared.widgets.ServerImage
+import com.fabledsword.minstrel.shared.widgets.ShellContentWindowInsets
 import com.fabledsword.minstrel.shared.widgets.SkeletonAlbumTile
 import com.fabledsword.minstrel.shared.widgets.TrackRow
+import androidx.compose.foundation.lazy.items as lazyItems
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -111,11 +111,12 @@ fun ArtistDetailScreen(
                         } else {
                             SkeletonArtistAlbumsGrid()
                         }
-                    is ArtistDetailUiState.Error -> ErrorRetry(
-                        title = "Couldn't load artist",
-                        message = s.message,
-                        onRetry = { viewModel.refresh() },
-                    )
+                    is ArtistDetailUiState.Error ->
+                        ErrorRetry(
+                            title = "Couldn't load artist",
+                            message = s.message,
+                            onRetry = { viewModel.refresh() },
+                        )
                     is ArtistDetailUiState.Success ->
                         ArtistSuccessBody(s, viewModel, playerViewModel, navController)
                 }
@@ -145,11 +146,12 @@ private fun ArtistSuccessBody(
     )
 }
 
-private fun titleFor(state: ArtistDetailUiState): String = when (state) {
-    is ArtistDetailUiState.Success -> state.detail.artist.name
-    is ArtistDetailUiState.Loading -> state.seed?.name ?: "Artist"
-    is ArtistDetailUiState.Error -> "Artist"
-}
+private fun titleFor(state: ArtistDetailUiState): String =
+    when (state) {
+        is ArtistDetailUiState.Success -> state.detail.artist.name
+        is ArtistDetailUiState.Loading -> state.seed?.name ?: "Artist"
+        is ArtistDetailUiState.Error -> "Artist"
+    }
 
 @Composable
 private fun ArtistBody(
@@ -278,9 +280,10 @@ private fun ArtistHeader(
     onToggleLike: () -> Unit,
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -311,20 +314,25 @@ private fun ArtistHeader(
 }
 
 @Composable
-private fun ArtistAvatar(artist: ArtistRef, fallbackAlbumId: String? = null) {
+private fun ArtistAvatar(
+    artist: ArtistRef,
+    fallbackAlbumId: String? = null,
+) {
     // Server coverUrl wins; otherwise use the first loaded album's
     // cover, the same rule the server applies. Bare Lucide.User only
     // when neither exists.
-    val model = when {
-        artist.coverUrl.isNotEmpty() -> artist.coverUrl
-        fallbackAlbumId != null -> albumCoverPath(fallbackAlbumId)
-        else -> null
-    }
+    val model =
+        when {
+            artist.coverUrl.isNotEmpty() -> artist.coverUrl
+            fallbackAlbumId != null -> albumCoverPath(fallbackAlbumId)
+            else -> null
+        }
     Box(
-        modifier = Modifier
-            .size(96.dp)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceVariant),
+        modifier =
+            Modifier
+                .size(96.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceVariant),
         contentAlignment = Alignment.Center,
     ) {
         ServerImage(
@@ -335,15 +343,15 @@ private fun ArtistAvatar(artist: ArtistRef, fallbackAlbumId: String? = null) {
     }
 }
 
-private fun albumCountLine(artist: ArtistRef): String =
-    plural(artist.albumCount, "album", "albums")
+private fun albumCountLine(artist: ArtistRef): String = plural(artist.albumCount, "album", "albums")
 
 @Composable
 private fun EmptyAlbumsHint() {
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(24.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(

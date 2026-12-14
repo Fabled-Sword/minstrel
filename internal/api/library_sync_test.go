@@ -3,11 +3,13 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/Fabled-Sword/minstrel/internal/auth"
 	"github.com/Fabled-Sword/minstrel/internal/db/dbq"
@@ -193,37 +195,64 @@ func TestLibrarySync_ACursorPastTheServersLastChangeIsReset(t *testing.T) {
 	}
 }
 
-// An app is sent back to 0 only when its cursor is below a delete the log has
-// dropped, which it may have missed. A cursor at that delete has seen it, and
-// one between dropped and kept rows replays what is still there.
-func TestLibrarySync_ACursorBelowADroppedDeleteIsReset(t *testing.T) {
+// The compactor keeps every entity's latest upsert however old and drops old
+// deletes, so the surviving rows sit below deletes that are gone. An app
+// paging up from 0 through such a log reaches its end, and one whose cursor
+// sits below a dropped delete reads on from it. Neither is sent back to 0:
+// a cursor the server handed out always reads on.
+func TestLibrarySync_ACompactedLogReadsToTheEndFromAnyCursor(t *testing.T) {
 	h, pool := testHandlers(t)
 	truncateLibrary(t, pool)
 	u := seedUser(t, pool, "alice", "x", false)
 	ctx := context.Background()
 
-	for i := 0; i < 5; i++ {
-		if _, err := pool.Exec(ctx, `INSERT INTO library_changes (entity_type, entity_id, op) VALUES ('artist', $1, 'upsert')`,
-			strconv.Itoa(i)); err != nil {
-			t.Fatal(err)
-		}
-	}
-	var dropped int64
-	if err := pool.QueryRow(ctx, `SELECT min(id) + 2 FROM library_changes`).Scan(&dropped); err != nil {
+	// More untouched artists than one page holds, then a delete past retention.
+	old := time.Now().Add(-2 * sync.CompactorRetention)
+	if _, err := pool.Exec(ctx, `INSERT INTO library_changes (entity_type, entity_id, op, changed_at)
+		SELECT 'artist', gen_random_uuid()::text, 'upsert', $2 FROM generate_series(1, $1)`,
+		SyncBatchLimit+200, old); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pool.Exec(ctx, `UPDATE library_changes_trimmed SET through = $1`, dropped); err != nil {
+	var firstID int64
+	if err := pool.QueryRow(ctx, `SELECT min(id) FROM library_changes`).Scan(&firstID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO library_changes (entity_type, entity_id, op, changed_at)
+		VALUES ('artist', gen_random_uuid()::text, 'delete', $1)`, old); err != nil {
+		t.Fatal(err)
+	}
+	if err := sync.Compact(ctx, pool, time.Now().Add(-sync.CompactorRetention),
+		slog.New(slog.DiscardHandler)); err != nil {
 		t.Fatal(err)
 	}
 
-	if w := callLibrarySync(h, u, strconv.FormatInt(dropped-1, 10)); w.Code != http.StatusGone ||
-		!strings.Contains(w.Body.String(), "cursor_too_old") {
-		t.Errorf("a cursor below the dropped delete: status = %d body = %s, want 410 cursor_too_old", w.Code, w.Body.String())
+	cursor := int64(0)
+	for page := 1; ; page++ {
+		w := callLibrarySync(h, u, strconv.FormatInt(cursor, 10))
+		if w.Code == http.StatusNoContent {
+			if page != 3 {
+				t.Errorf("reached the end on page %d, want 3 (two pages of rows, then 204)", page)
+			}
+			break
+		}
+		if w.Code != http.StatusOK {
+			t.Fatalf("page %d from cursor %d: status = %d body = %s, want 200 until the end",
+				page, cursor, w.Code, w.Body.String())
+		}
+		var body syncResponse
+		if err := json.Unmarshal(w.Body.Bytes(), &body); err != nil {
+			t.Fatal(err)
+		}
+		if body.Cursor <= cursor {
+			t.Fatalf("page %d: cursor %d did not advance past %d", page, body.Cursor, cursor)
+		}
+		cursor = body.Cursor
+		if page > 3 {
+			t.Fatalf("still paging after %d pages", page)
+		}
 	}
-	if w := callLibrarySync(h, u, strconv.FormatInt(dropped, 10)); w.Code != http.StatusOK {
-		t.Errorf("a cursor at the dropped delete: status = %d body = %s, want 200", w.Code, w.Body.String())
-	}
-	if w := callLibrarySync(h, u, "0"); w.Code != http.StatusOK {
-		t.Errorf("a sync from 0: status = %d body = %s, want 200", w.Code, w.Body.String())
+
+	if w := callLibrarySync(h, u, strconv.FormatInt(firstID, 10)); w.Code != http.StatusOK {
+		t.Errorf("a cursor below the dropped delete: status = %d body = %s, want 200", w.Code, w.Body.String())
 	}
 }

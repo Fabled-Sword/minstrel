@@ -3,6 +3,7 @@ package periodic
 import (
 	"bytes"
 	"context"
+	"errors"
 	"log/slog"
 	"strings"
 	"sync"
@@ -106,4 +107,21 @@ func TestRun_WakeOnRunsAPassBeforeTheInterval(t *testing.T) {
 		Delayed(), WakeOn(kick, nil))
 	kick <- struct{}{}
 	waitFor(t, "a pass on the kick", func() bool { return passes.Load() == 1 })
+}
+
+// Sleep returns as soon as its context ends, with the context's error, and
+// nil after a pause it waited out.
+func TestSleep_StopsWithItsContext(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	start := time.Now()
+	if err := Sleep(ctx, time.Hour); !errors.Is(err, context.Canceled) {
+		t.Fatalf("Sleep on an ended context = %v, want context.Canceled", err)
+	}
+	if waited := time.Since(start); waited > time.Second {
+		t.Errorf("Sleep on an ended context waited %s", waited)
+	}
+	if err := Sleep(context.Background(), time.Millisecond); err != nil {
+		t.Errorf("Sleep after a full pause = %v, want nil", err)
+	}
 }

@@ -1,5 +1,5 @@
 <script lang="ts" generics="T">
-  import { ChevronLeft, ChevronRight } from 'lucide-svelte';
+  import { ChevronLeft, ChevronRight } from '@lucide/svelte';
   import type { Snippet } from 'svelte';
   import { shelfTileWidth } from '#lib/playlists/shelf.js';
 

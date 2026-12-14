@@ -54,10 +54,10 @@ func TestLikeTrack_AnswersEveryCopyOfTheSong(t *testing.T) {
 	if _, err := pool.Exec(context.Background(), "UPDATE tracks SET song_id = $1 WHERE id = $2", first.ID, copied.ID); err != nil {
 		t.Fatal(err)
 	}
-	want := []string{uuidToString(copied.ID), uuidToString(first.ID)}
+	want := []string{copied.ID.String(), first.ID.String()}
 
 	for _, method := range []string{http.MethodPost, http.MethodDelete} {
-		w := callLike(h, user, method, "/api/likes/tracks/"+uuidToString(copied.ID))
+		w := callLike(h, user, method, "/api/likes/tracks/"+copied.ID.String())
 		var got trackLikeView
 		if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil {
 			t.Fatalf("%s: decode %q: %v", method, w.Body.String(), err)
@@ -78,8 +78,8 @@ func TestListLikedTracks_PaginatedAndSortedDescByLikedAt(t *testing.T) {
 	t2 := seedTrack(t, pool, album.ID, artist.ID, "Second", 2, 100_000)
 
 	// Like t1 then t2 — newest should come first.
-	_ = callLike(h, user, http.MethodPost, "/api/likes/tracks/"+uuidToString(t1.ID))
-	_ = callLike(h, user, http.MethodPost, "/api/likes/tracks/"+uuidToString(t2.ID))
+	_ = callLike(h, user, http.MethodPost, "/api/likes/tracks/"+t1.ID.String())
+	_ = callLike(h, user, http.MethodPost, "/api/likes/tracks/"+t2.ID.String())
 
 	w := callLike(h, user, http.MethodGet, "/api/likes/tracks?limit=10&offset=0")
 	if w.Code != http.StatusOK {
@@ -108,9 +108,9 @@ func TestGetLikedIDs_ReturnsAllThreeArrays(t *testing.T) {
 	album := seedAlbum(t, pool, artist.ID, "X", 1990)
 	track := seedTrack(t, pool, album.ID, artist.ID, "T", 1, 100_000)
 
-	_ = callLike(h, user, http.MethodPost, "/api/likes/tracks/"+uuidToString(track.ID))
-	_ = callLike(h, user, http.MethodPost, "/api/likes/albums/"+uuidToString(album.ID))
-	_ = callLike(h, user, http.MethodPost, "/api/likes/artists/"+uuidToString(artist.ID))
+	_ = callLike(h, user, http.MethodPost, "/api/likes/tracks/"+track.ID.String())
+	_ = callLike(h, user, http.MethodPost, "/api/likes/albums/"+album.ID.String())
+	_ = callLike(h, user, http.MethodPost, "/api/likes/artists/"+artist.ID.String())
 
 	w := callLike(h, user, http.MethodGet, "/api/likes/ids")
 	if w.Code != http.StatusOK {
@@ -137,7 +137,7 @@ func TestGetLikedIDs_CrossUserIsolation(t *testing.T) {
 	track := seedTrack(t, pool, album.ID, artist.ID, "T", 1, 100_000)
 
 	// Alice likes the track.
-	_ = callLike(h, alice, http.MethodPost, "/api/likes/tracks/"+uuidToString(track.ID))
+	_ = callLike(h, alice, http.MethodPost, "/api/likes/tracks/"+track.ID.String())
 	// Bob queries his ids — should be empty.
 	w := callLike(h, bob, http.MethodGet, "/api/likes/ids")
 	var resp struct {
@@ -156,11 +156,11 @@ func TestLikeAlbumAndArtist_HappyPath(t *testing.T) {
 	artist := seedArtist(t, pool, "X")
 	album := seedAlbum(t, pool, artist.ID, "X", 1990)
 
-	w := callLike(h, user, http.MethodPost, "/api/likes/albums/"+uuidToString(album.ID))
+	w := callLike(h, user, http.MethodPost, "/api/likes/albums/"+album.ID.String())
 	if w.Code != http.StatusNoContent {
 		t.Errorf("album: status = %d", w.Code)
 	}
-	w = callLike(h, user, http.MethodPost, "/api/likes/artists/"+uuidToString(artist.ID))
+	w = callLike(h, user, http.MethodPost, "/api/likes/artists/"+artist.ID.String())
 	if w.Code != http.StatusNoContent {
 		t.Errorf("artist: status = %d", w.Code)
 	}
@@ -184,14 +184,14 @@ func TestLikeTrack_DuringOpenPlayEvent_WritesContextualLike(t *testing.T) {
 	other := seedTrack(t, pool, album.ID, artist.ID, "Other", 2, 100_000)
 
 	// Simulate a play_started: insert via the writer.
-	w := callEvents(h, user, []byte(`{"type":"play_started","track_id":"`+uuidToString(playing.ID)+`"}`))
+	w := callEvents(h, user, []byte(`{"type":"play_started","track_id":"`+playing.ID.String()+`"}`))
 	if w.Code != http.StatusOK {
 		t.Fatalf("play_started failed: %d %s", w.Code, w.Body.String())
 	}
 	// Like the OTHER track. With an open play_event for `playing`,
 	// the contextual_likes row should reference `other` and the playing
 	// track's session vector.
-	if r := callLike(h, user, http.MethodPost, "/api/likes/tracks/"+uuidToString(other.ID)); r.Code != http.StatusOK {
+	if r := callLike(h, user, http.MethodPost, "/api/likes/tracks/"+other.ID.String()); r.Code != http.StatusOK {
 		t.Fatalf("like: %d", r.Code)
 	}
 	var count int
@@ -210,7 +210,7 @@ func TestLikeTrack_NoOpenPlayEvent_NoContextualLike(t *testing.T) {
 	album := seedAlbum(t, pool, artist.ID, "X", 1990)
 	track := seedTrack(t, pool, album.ID, artist.ID, "T", 1, 100_000)
 
-	if r := callLike(h, user, http.MethodPost, "/api/likes/tracks/"+uuidToString(track.ID)); r.Code != http.StatusOK {
+	if r := callLike(h, user, http.MethodPost, "/api/likes/tracks/"+track.ID.String()); r.Code != http.StatusOK {
 		t.Fatalf("like: %d", r.Code)
 	}
 	var count int
@@ -233,7 +233,7 @@ func TestLikeTrack_LikeAndUnlikeRepeatSafelyAndKeepTheHistory(t *testing.T) {
 	album := seedAlbum(t, pool, artist.ID, "X", 1990)
 	playing := seedTrack(t, pool, album.ID, artist.ID, "Playing", 1, 100_000)
 	liked := seedTrack(t, pool, album.ID, artist.ID, "Liked", 2, 100_000)
-	path := "/api/likes/tracks/" + uuidToString(liked.ID)
+	path := "/api/likes/tracks/" + liked.ID.String()
 
 	count := func(query string) int {
 		t.Helper()
@@ -248,7 +248,7 @@ func TestLikeTrack_LikeAndUnlikeRepeatSafelyAndKeepTheHistory(t *testing.T) {
 		ctxAll  = "SELECT count(*) FROM contextual_likes WHERE user_id=$1 AND track_id=$2"
 		ctxOpen = "SELECT count(*) FROM contextual_likes WHERE user_id=$1 AND track_id=$2 AND deleted_at IS NULL"
 	)
-	_ = callEvents(h, user, []byte(`{"type":"play_started","track_id":"`+uuidToString(playing.ID)+`"}`))
+	_ = callEvents(h, user, []byte(`{"type":"play_started","track_id":"`+playing.ID.String()+`"}`))
 
 	for _, step := range []struct {
 		method                   string

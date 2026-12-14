@@ -8,6 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/Fabled-Sword/minstrel/internal/db"
 	"github.com/Fabled-Sword/minstrel/internal/db/dbq"
 	"github.com/Fabled-Sword/minstrel/internal/playlists"
 )
@@ -69,14 +70,14 @@ func TestCreatePlaylist_MakesAListOrReplacesOnesSongs(t *testing.T) {
 	var made struct {
 		Playlist PlaylistWithSongs `json:"playlist"`
 	}
-	q := "name=Road+Songs&songId=" + uuidToID(f.tracks["Dusk"].ID) + "&songId=" + uuidToID(f.tracks["Gale"].ID)
+	q := "name=Road+Songs&songId=" + f.tracks["Dusk"].ID.String() + "&songId=" + f.tracks["Gale"].ID.String()
 	if code := call(t, h.createPlaylist, f.user, q, &made); code != 0 {
 		t.Fatalf("create: error %d", code)
 	}
 	if made.Playlist.Name != "Road Songs" || !slices.Equal(titles(made.Playlist.Entries), []string{"Dusk", "Gale"}) {
 		t.Fatalf("made %q with %v, want Road Songs with Dusk, Gale", made.Playlist.Name, titles(made.Playlist.Entries))
 	}
-	id, _ := parseUUID(made.Playlist.ID)
+	id, _ := db.ParseUUID(made.Playlist.ID)
 	if d := stored(t, h.playlists, f.user, id); d.UserID != f.user.ID || d.IsPublic {
 		t.Errorf("owner %v public %v, want the caller's private list", d.UserID, d.IsPublic)
 	}
@@ -84,7 +85,7 @@ func TestCreatePlaylist_MakesAListOrReplacesOnesSongs(t *testing.T) {
 	var replaced struct {
 		Playlist PlaylistWithSongs `json:"playlist"`
 	}
-	q = "playlistId=" + made.Playlist.ID + "&name=Night+Drive&songId=" + uuidToID(f.tracks["Inlet"].ID)
+	q = "playlistId=" + made.Playlist.ID + "&name=Night+Drive&songId=" + f.tracks["Inlet"].ID.String()
 	if code := call(t, h.createPlaylist, f.user, q, &replaced); code != 0 {
 		t.Fatalf("replace: error %d", code)
 	}
@@ -94,12 +95,12 @@ func TestCreatePlaylist_MakesAListOrReplacesOnesSongs(t *testing.T) {
 			replaced.Playlist.ID, replaced.Playlist.Name, titles(replaced.Playlist.Entries))
 	}
 
-	if code := call(t, h.createPlaylist, f.user, "songId="+uuidToID(f.tracks["Dusk"].ID), nil); code != ErrMissingParameter {
+	if code := call(t, h.createPlaylist, f.user, "songId="+f.tracks["Dusk"].ID.String(), nil); code != ErrMissingParameter {
 		t.Errorf("no name or playlistId: error %d, want %d", code, ErrMissingParameter)
 	}
 
 	// A song id that names no song leaves no half-made playlist behind.
-	notASong := uuidToID(f.albums["Paper Boats"].ID)
+	notASong := f.albums["Paper Boats"].ID.String()
 	if code := call(t, h.createPlaylist, f.user, "name=Broken&songId="+notASong, nil); code != ErrDataNotFound {
 		t.Errorf("unknown song: error %d, want %d", code, ErrDataNotFound)
 	}
@@ -118,9 +119,9 @@ func TestUpdatePlaylist_IndexesCountTheSongsTheAppWasShown(t *testing.T) {
 	f := seedPicks(t)
 	h := f.writeHandlers(t)
 	id := f.newList(t, h.playlists, f.user, "Road Songs", false, "Inlet", "Jetty", "Dusk", "Gale")
-	pid := uuidToID(id)
+	pid := id.String()
 
-	q := "playlistId=" + pid + "&songIndexToRemove=1&songIdToAdd=" + uuidToID(f.tracks["Harbour"].ID) +
+	q := "playlistId=" + pid + "&songIndexToRemove=1&songIdToAdd=" + f.tracks["Harbour"].ID.String() +
 		"&name=Night+Drive&comment=after+dark&public=true"
 	if code := call(t, h.updatePlaylist, f.user, q, nil); code != 0 {
 		t.Fatalf("update: error %d", code)
@@ -152,7 +153,7 @@ func TestUpdatePlaylist_IndexesCountTheSongsTheAppWasShown(t *testing.T) {
 
 	// So does a song to add that isn't in the library, though it comes
 	// after a rename and a removal that would each have worked.
-	unknown := uuidToID(pgtype.UUID{Bytes: [16]byte{0xee}, Valid: true})
+	unknown := pgtype.UUID{Bytes: [16]byte{0xee}, Valid: true}.String()
 	q = "playlistId=" + pid + "&name=Changed&songIndexToRemove=0&songIdToAdd=" + unknown
 	if code := call(t, h.updatePlaylist, f.user, q, nil); code != ErrDataNotFound {
 		t.Errorf("unknown song to add: error %d, want %d", code, ErrDataNotFound)
@@ -166,12 +167,12 @@ func TestUpdatePlaylist_IndexesCountTheSongsTheAppWasShown(t *testing.T) {
 func TestPlaylistWrites_OnlyTheOwnersOwnLists(t *testing.T) {
 	f := seedPicks(t)
 	h := f.writeHandlers(t)
-	shared := uuidToID(f.newList(t, h.playlists, f.other, "Shared", true, "Gale"))
-	secret := uuidToID(f.newList(t, h.playlists, f.other, "Secret", false, "Gale"))
+	shared := f.newList(t, h.playlists, f.other, "Shared", true, "Gale").String()
+	secret := f.newList(t, h.playlists, f.other, "Secret", false, "Gale").String()
 	mixID := f.newList(t, h.playlists, f.user, "For you", false, "Gale")
 	f.exec(t, `UPDATE playlists SET kind = 'system', system_variant = 'for_you' WHERE id = $1`, mixID)
-	mix := uuidToID(mixID)
-	song := uuidToID(f.tracks["Dusk"].ID)
+	mix := mixID.String()
+	song := f.tracks["Dusk"].ID.String()
 
 	cases := []struct {
 		list string
@@ -193,7 +194,7 @@ func TestPlaylistWrites_OnlyTheOwnersOwnLists(t *testing.T) {
 		}
 	}
 	mine := f.newList(t, h.playlists, f.user, "Mine", false, "Dusk")
-	if code := call(t, h.deletePlaylist, f.user, "id="+uuidToID(mine), nil); code != 0 {
+	if code := call(t, h.deletePlaylist, f.user, "id="+mine.String(), nil); code != 0 {
 		t.Fatalf("delete own: error %d", code)
 	}
 	if _, err := h.playlists.Get(context.Background(), f.user.ID, mine); !errors.Is(err, playlists.ErrNotFound) {

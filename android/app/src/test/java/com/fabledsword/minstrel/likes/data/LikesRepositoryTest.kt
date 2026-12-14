@@ -39,63 +39,77 @@ class LikesRepositoryTest {
     private val api: LikesApi = mockk(relaxed = true)
     private val likeDao: CachedLikeDao = mockk(relaxed = true)
     private val queue: MutationQueue = mockk(relaxed = true)
-    private val auth: AuthController = mockk {
-        every { currentUser } returns MutableStateFlow(UserRef(id = "u1", username = "listener"))
-    }
-    private val retrofit: Retrofit = mockk {
-        every { create(LikesApi::class.java) } returns api
-    }
-    private val repo = LikesRepository(
-        likeDao, mockk<CachedAlbumDao>(), mockk<CachedArtistDao>(), mockk<CachedTrackDao>(),
-        queue, auth, scope, retrofit,
-    )
+    private val auth: AuthController =
+        mockk {
+            every { currentUser } returns MutableStateFlow(UserRef(id = "u1", username = "listener"))
+        }
+    private val retrofit: Retrofit =
+        mockk {
+            every { create(LikesApi::class.java) } returns api
+        }
+    private val repo =
+        LikesRepository(
+            likeDao,
+            mockk<CachedAlbumDao>(),
+            mockk<CachedArtistDao>(),
+            mockk<CachedTrackDao>(),
+            queue,
+            auth,
+            scope,
+            retrofit,
+        )
 
     @AfterEach
     fun teardown() = scope.cancel()
 
     @Test
-    fun `a toggle with nothing queued goes live`() = runTest {
-        coEvery { queue.pendingLikeStates() } returns emptyMap()
+    fun `a toggle with nothing queued goes live`() =
+        runTest {
+            coEvery { queue.pendingLikeStates() } returns emptyMap()
 
-        repo.toggleLike(LikesRepository.ENTITY_TRACK, "t1", desiredState = false)
+            repo.toggleLike(LikesRepository.ENTITY_TRACK, "t1", desiredState = false)
 
-        coVerify { api.unlike("tracks", "t1") }
-        coVerify(exactly = 0) { queue.enqueueLikeToggle(any(), any(), any()) }
-    }
-
-    @Test
-    fun `a toggle behind a queued one queues too, so the older one cannot land last`() = runTest {
-        coEvery { queue.pendingLikeStates() } returns
-            mapOf(likeToggleKey(LikesRepository.ENTITY_TRACK, "t1") to true)
-
-        repo.toggleLike(LikesRepository.ENTITY_TRACK, "t1", desiredState = false)
-
-        coVerify(exactly = 0) { api.unlike(any(), any()) }
-        coVerify { queue.enqueueLikeToggle(LikesRepository.ENTITY_TRACK, "t1", false) }
-    }
+            coVerify { api.unlike("tracks", "t1") }
+            coVerify(exactly = 0) { queue.enqueueLikeToggle(any(), any(), any()) }
+        }
 
     @Test
-    fun `a toggle that cannot reach the server is queued`() = runTest {
-        coEvery { queue.pendingLikeStates() } returns emptyMap()
-        coEvery { api.like(any(), any()) } throws IOException("offline")
+    fun `a toggle behind a queued one queues too, so the older one cannot land last`() =
+        runTest {
+            coEvery { queue.pendingLikeStates() } returns
+                mapOf(likeToggleKey(LikesRepository.ENTITY_TRACK, "t1") to true)
 
-        repo.toggleLike(LikesRepository.ENTITY_TRACK, "t1", desiredState = true)
+            repo.toggleLike(LikesRepository.ENTITY_TRACK, "t1", desiredState = false)
 
-        coVerify { queue.enqueueLikeToggle(LikesRepository.ENTITY_TRACK, "t1", true) }
-    }
+            coVerify(exactly = 0) { api.unlike(any(), any()) }
+            coVerify { queue.enqueueLikeToggle(LikesRepository.ENTITY_TRACK, "t1", false) }
+        }
 
     @Test
-    fun `refresh keeps the likes and unlikes still queued over the server's list`() = runTest {
-        coEvery { api.ids() } returns LikedIdsWire(trackIds = listOf("kept", "unliked-here"))
-        coEvery { queue.pendingLikeStates() } returns mapOf(
-            likeToggleKey(LikesRepository.ENTITY_TRACK, "unliked-here") to false,
-            likeToggleKey(LikesRepository.ENTITY_TRACK, "liked-here") to true,
-        )
-        val rows = slot<List<CachedLikeEntity>>()
-        coEvery { likeDao.replaceAllForUser("u1", capture(rows)) } returns Unit
+    fun `a toggle that cannot reach the server is queued`() =
+        runTest {
+            coEvery { queue.pendingLikeStates() } returns emptyMap()
+            coEvery { api.like(any(), any()) } throws IOException("offline")
 
-        repo.refreshIds()
+            repo.toggleLike(LikesRepository.ENTITY_TRACK, "t1", desiredState = true)
 
-        assertEquals(setOf("kept", "liked-here"), rows.captured.map { it.entityId }.toSet())
-    }
+            coVerify { queue.enqueueLikeToggle(LikesRepository.ENTITY_TRACK, "t1", true) }
+        }
+
+    @Test
+    fun `refresh keeps the likes and unlikes still queued over the server's list`() =
+        runTest {
+            coEvery { api.ids() } returns LikedIdsWire(trackIds = listOf("kept", "unliked-here"))
+            coEvery { queue.pendingLikeStates() } returns
+                mapOf(
+                    likeToggleKey(LikesRepository.ENTITY_TRACK, "unliked-here") to false,
+                    likeToggleKey(LikesRepository.ENTITY_TRACK, "liked-here") to true,
+                )
+            val rows = slot<List<CachedLikeEntity>>()
+            coEvery { likeDao.replaceAllForUser("u1", capture(rows)) } returns Unit
+
+            repo.refreshIds()
+
+            assertEquals(setOf("kept", "liked-here"), rows.captured.map { it.entityId }.toSet())
+        }
 }

@@ -55,7 +55,10 @@ interface CachedPlaylistDao {
     suspend fun deleteAllOwned(userId: String)
 
     @Query("DELETE FROM cached_playlists WHERE userId = :userId AND id NOT IN (:keepIds)")
-    suspend fun deleteOwnedNotIn(userId: String, keepIds: List<String>)
+    suspend fun deleteOwnedNotIn(
+        userId: String,
+        keepIds: List<String>,
+    )
 
     /**
      * Atomically reconciles the cache against the fresh list response.

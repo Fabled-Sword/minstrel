@@ -19,7 +19,7 @@ class HomeArtistPrewarmerTest {
         prewarmer.warm(listOf("a1", "a2"))
 
         (1..8).forEach { i -> verify(exactly = 1) { provider.refreshArtist("a$i") } }
-        verify(exactly = 0) { provider.refreshArtist("a9") }   // past the top-8 cap
-        verify(exactly = 0) { provider.refreshArtist("") }     // blank skipped
+        verify(exactly = 0) { provider.refreshArtist("a9") } // past the top-8 cap
+        verify(exactly = 0) { provider.refreshArtist("") } // blank skipped
     }
 }

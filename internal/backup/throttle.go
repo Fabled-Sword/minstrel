@@ -4,6 +4,8 @@ import (
 	"context"
 	"io"
 	"time"
+
+	"github.com/Fabled-Sword/minstrel/internal/periodic"
 )
 
 // Throttle returns a reader that reads r no faster than perSecond bytes a
@@ -38,12 +40,8 @@ func (t *throttled) Read(p []byte) (int, error) {
 	t.sent += int64(n)
 	at := t.start.Add(time.Duration(float64(t.sent) / float64(t.perSecond) * float64(time.Second)))
 	if wait := time.Until(at); wait > 0 {
-		timer := time.NewTimer(wait)
-		defer timer.Stop()
-		select {
-		case <-t.ctx.Done():
-			return n, t.ctx.Err()
-		case <-timer.C:
+		if err := periodic.Sleep(t.ctx, wait); err != nil {
+			return n, err
 		}
 	}
 	return n, err

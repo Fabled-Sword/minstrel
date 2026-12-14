@@ -84,3 +84,18 @@ func Safe(ctx context.Context, logger *slog.Logger, name string, pass func(conte
 	}()
 	pass(ctx)
 }
+
+// Sleep waits d, or until ctx ends, whichever comes first. It returns nil
+// after the full pause and ctx.Err() when ctx ended first, so a server
+// shutting down never waits out a rate-limit pause or a retry's backoff.
+// Every pause between rounds in the server goes through it.
+func Sleep(ctx context.Context, d time.Duration) error {
+	t := time.NewTimer(d)
+	defer t.Stop()
+	select {
+	case <-t.C:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}

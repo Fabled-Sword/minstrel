@@ -10,7 +10,6 @@ import kotlin.test.assertEquals
  * topology neither. Bare, they compare equal.
  */
 class BareUdnTest {
-
     @ParameterizedTest(name = "{0}")
     @CsvSource(
         "uuid:RINCON_ABC",

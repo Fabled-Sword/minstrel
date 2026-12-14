@@ -174,12 +174,12 @@ LIMIT sqlc.arg(lim) OFFSET sqlc.arg(off);
 
 -- name: SearchAlbums :many
 SELECT * FROM albums
-WHERE title ILIKE '%' || $1 || '%'
+WHERE title ILIKE '%' || like_literal(sqlc.arg(query)) || '%'
 ORDER BY sort_title, id
-LIMIT $2 OFFSET $3;
+LIMIT sqlc.arg(row_limit) OFFSET sqlc.arg(row_offset);
 
 -- name: CountAlbumsMatching :one
-SELECT COUNT(*) FROM albums WHERE title ILIKE '%' || $1::text || '%';
+SELECT COUNT(*) FROM albums WHERE title ILIKE '%' || like_literal($1::text) || '%';
 
 -- name: ListRecentlyAddedAlbumsWithArtist :many
 -- Recently-added albums joined with artist_name + artist_id for the

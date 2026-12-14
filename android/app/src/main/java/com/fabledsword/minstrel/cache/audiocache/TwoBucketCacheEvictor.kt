@@ -11,7 +11,11 @@ import javax.inject.Singleton
  * Bytes held against each audio-cache budget, and how much more the Liked
  * budget can take ([Long.MAX_VALUE] when it is unlimited).
  */
-data class CacheUsage(val likedBytes: Long, val recentBytes: Long, val likedRoomBytes: Long)
+data class CacheUsage(
+    val likedBytes: Long,
+    val recentBytes: Long,
+    val likedRoomBytes: Long,
+)
 
 /**
  * The audio cache's eviction policy: two budgets, Liked songs and Recently
@@ -29,84 +33,111 @@ data class CacheUsage(val likedBytes: Long, val recentBytes: Long, val likedRoom
  * deadlock.
  */
 @Singleton
-class TwoBucketCacheEvictor @Inject constructor() : CacheEvictor {
-    private val ledger = BucketLedger<CacheSpan>(
-        keyOf = { it.key },
-        lengthOf = { it.length },
-        lruOrder = compareBy<CacheSpan> { it.lastTouchTimestamp }.then(naturalOrder()),
-    )
+class TwoBucketCacheEvictor
+    @Inject
+    constructor() : CacheEvictor {
+        private val ledger =
+            BucketLedger<CacheSpan>(
+                keyOf = { it.key },
+                lengthOf = { it.length },
+                lruOrder = compareBy<CacheSpan> { it.lastTouchTimestamp }.then(naturalOrder()),
+            )
 
-    @Volatile private var cache: Cache? = null
+        @Volatile private var cache: Cache? = null
 
-    /** Called once the SimpleCache exists, so updates can trim it. */
-    fun attach(cache: Cache) {
-        this.cache = cache
-    }
-
-    /** Apply a new liked set and caps, then trim whatever no longer fits. */
-    fun update(likedIds: Set<String>, likedCapBytes: Long, recentCapBytes: Long) {
-        val c = cache
-        val apply = {
-            ledger.likedCapBytes = likedCapBytes
-            ledger.recentCapBytes = recentCapBytes
-            ledger.setLiked(likedIds)
+        /** Called once the SimpleCache exists, so updates can trim it. */
+        fun attach(cache: Cache) {
+            this.cache = cache
         }
-        if (c == null) {
-            synchronized(ledger) { apply() }
-        } else {
-            synchronized(c) {
-                synchronized(ledger) {
-                    apply()
-                    evict(c, pendingKey = null, pendingBytes = 0L)
+
+        /** Apply a new liked set and caps, then trim whatever no longer fits. */
+        fun update(
+            likedIds: Set<String>,
+            likedCapBytes: Long,
+            recentCapBytes: Long,
+        ) {
+            val c = cache
+            val apply = {
+                ledger.likedCapBytes = likedCapBytes
+                ledger.recentCapBytes = recentCapBytes
+                ledger.setLiked(likedIds)
+            }
+            if (c == null) {
+                synchronized(ledger) { apply() }
+            } else {
+                synchronized(c) {
+                    synchronized(ledger) {
+                        apply()
+                        evict(c, pendingKey = null, pendingBytes = 0L)
+                    }
                 }
             }
         }
-    }
 
-    fun usage(): CacheUsage = synchronized(ledger) {
-        CacheUsage(
-            likedBytes = ledger.bytesIn(CacheBucket.LIKED),
-            recentBytes = ledger.bytesIn(CacheBucket.RECENT),
-            likedRoomBytes = ledger.likedRoomBytes(),
-        )
-    }
+        fun usage(): CacheUsage =
+            synchronized(ledger) {
+                CacheUsage(
+                    likedBytes = ledger.bytesIn(CacheBucket.LIKED),
+                    recentBytes = ledger.bytesIn(CacheBucket.RECENT),
+                    likedRoomBytes = ledger.likedRoomBytes(),
+                )
+            }
 
-    override fun requiresCacheSpanTouches(): Boolean = true
+        override fun requiresCacheSpanTouches(): Boolean = true
 
-    override fun onCacheInitialized() = Unit
+        override fun onCacheInitialized() = Unit
 
-    override fun onStartFile(cache: Cache, key: String, position: Long, length: Long) {
-        synchronized(ledger) {
-            evict(cache, key, if (length == C.LENGTH_UNSET.toLong()) 0L else length)
+        override fun onStartFile(
+            cache: Cache,
+            key: String,
+            position: Long,
+            length: Long,
+        ) {
+            synchronized(ledger) {
+                evict(cache, key, if (length == C.LENGTH_UNSET.toLong()) 0L else length)
+            }
+        }
+
+        override fun onSpanAdded(
+            cache: Cache,
+            span: CacheSpan,
+        ) {
+            synchronized(ledger) {
+                ledger.add(span)
+                evict(cache, pendingKey = null, pendingBytes = 0L)
+            }
+        }
+
+        override fun onSpanRemoved(
+            cache: Cache,
+            span: CacheSpan,
+        ) {
+            synchronized(ledger) { ledger.remove(span) }
+        }
+
+        override fun onSpanTouched(
+            cache: Cache,
+            oldSpan: CacheSpan,
+            newSpan: CacheSpan,
+        ) {
+            synchronized(ledger) {
+                ledger.remove(oldSpan)
+                ledger.add(newSpan)
+                evict(cache, pendingKey = null, pendingBytes = 0L)
+            }
+        }
+
+        private fun evict(
+            cache: Cache,
+            pendingKey: String?,
+            pendingBytes: Long,
+        ) {
+            while (true) {
+                val span = ledger.nextEviction(pendingKey, pendingBytes) ?: return
+                cache.removeSpan(span)
+                // removeSpan reports back through onSpanRemoved; removing here as
+                // well guarantees the loop advances even if it did not.
+                ledger.remove(span)
+            }
         }
     }
-
-    override fun onSpanAdded(cache: Cache, span: CacheSpan) {
-        synchronized(ledger) {
-            ledger.add(span)
-            evict(cache, pendingKey = null, pendingBytes = 0L)
-        }
-    }
-
-    override fun onSpanRemoved(cache: Cache, span: CacheSpan) {
-        synchronized(ledger) { ledger.remove(span) }
-    }
-
-    override fun onSpanTouched(cache: Cache, oldSpan: CacheSpan, newSpan: CacheSpan) {
-        synchronized(ledger) {
-            ledger.remove(oldSpan)
-            ledger.add(newSpan)
-            evict(cache, pendingKey = null, pendingBytes = 0L)
-        }
-    }
-
-    private fun evict(cache: Cache, pendingKey: String?, pendingBytes: Long) {
-        while (true) {
-            val span = ledger.nextEviction(pendingKey, pendingBytes) ?: return
-            cache.removeSpan(span)
-            // removeSpan reports back through onSpanRemoved; removing here as
-            // well guarantees the loop advances even if it did not.
-            ledger.remove(span)
-        }
-    }
-}

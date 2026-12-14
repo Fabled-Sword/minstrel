@@ -11,6 +11,7 @@ import com.fabledsword.minstrel.cache.CacheIndexer
 import com.fabledsword.minstrel.cache.audiocache.CacheBudgetSync
 import com.fabledsword.minstrel.cache.mutations.MutationReplayer
 import com.fabledsword.minstrel.cache.sync.SyncController
+import com.fabledsword.minstrel.connectivity.NetworkStatusController
 import com.fabledsword.minstrel.di.ApplicationScope
 import com.fabledsword.minstrel.diagnostics.DiagnosticsReporter
 import com.fabledsword.minstrel.diagnostics.DiagnosticsUploader
@@ -24,7 +25,6 @@ import com.fabledsword.minstrel.player.LikedAudioPinner
 import com.fabledsword.minstrel.player.PlayEventsReporter
 import com.fabledsword.minstrel.player.PlaybackErrorReporter
 import com.fabledsword.minstrel.player.ResumeController
-import com.fabledsword.minstrel.connectivity.NetworkStatusController
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -41,7 +41,6 @@ class MinstrelApplication :
     Application(),
     Configuration.Provider,
     SingletonImageLoader.Factory {
-
     @Inject lateinit var workerFactory: HiltWorkerFactory
 
     /**
@@ -66,7 +65,9 @@ class MinstrelApplication :
      * cold start with persisted cookie). Without this @Inject the
      * singleton would never instantiate.
      */
-    @Suppress("unused") @Inject lateinit var syncController: SyncController
+    @Suppress("unused")
+    @Inject
+    lateinit var syncController: SyncController
 
     /**
      * Same construct-the-singleton trick — MutationReplayer's init
@@ -75,7 +76,9 @@ class MinstrelApplication :
      * cold start with persisted cookie). Without this @Inject the
      * queue would only enqueue, never replay.
      */
-    @Suppress("unused") @Inject lateinit var mutationReplayer: MutationReplayer
+    @Suppress("unused")
+    @Inject
+    lateinit var mutationReplayer: MutationReplayer
 
     /**
      * Same construct-the-singleton trick — DeliveryLauncher starts and stops
@@ -83,7 +86,9 @@ class MinstrelApplication :
      * every nudge and reconnect. Without this @Inject no phone
      * notification would ever be posted.
      */
-    @Suppress("unused") @Inject lateinit var deliveryLauncher: DeliveryLauncher
+    @Suppress("unused")
+    @Inject
+    lateinit var deliveryLauncher: DeliveryLauncher
 
     /**
      * Same construct-the-singleton trick — PlayEventsReporter's init
@@ -92,7 +97,9 @@ class MinstrelApplication :
      * server. Without this @Inject the singleton would never
      * instantiate and Android plays would never reach the server.
      */
-    @Suppress("unused") @Inject lateinit var playEventsReporter: PlayEventsReporter
+    @Suppress("unused")
+    @Inject
+    lateinit var playEventsReporter: PlayEventsReporter
 
     /**
      * Same construct-the-singleton trick — PlaybackErrorReporter
@@ -102,7 +109,9 @@ class MinstrelApplication :
      * snackbar. Without this construct ExoPlayer skip-on-error is
      * invisible to the user.
      */
-    @Suppress("unused") @Inject lateinit var playbackErrorReporter: PlaybackErrorReporter
+    @Suppress("unused")
+    @Inject
+    lateinit var playbackErrorReporter: PlaybackErrorReporter
 
     /**
      * Same construct-the-singleton trick — CoverPrefetcher's init
@@ -110,7 +119,9 @@ class MinstrelApplication :
      * cache with the next track's cover so track changes don't flash
      * a loading state.
      */
-    @Suppress("unused") @Inject lateinit var coverPrefetcher: CoverPrefetcher
+    @Suppress("unused")
+    @Inject
+    lateinit var coverPrefetcher: CoverPrefetcher
 
     /**
      * Same construct-the-singleton trick — CacheIndexer's init block
@@ -119,7 +130,9 @@ class MinstrelApplication :
      * and the cached indicator their data source. Without this @Inject
      * the index would stay empty and the offline pools would be inert.
      */
-    @Suppress("unused") @Inject lateinit var cacheIndexer: CacheIndexer
+    @Suppress("unused")
+    @Inject
+    lateinit var cacheIndexer: CacheIndexer
 
     /**
      * Same construct-the-singleton trick — CacheBudgetSync's init block
@@ -127,14 +140,18 @@ class MinstrelApplication :
      * Without this @Inject the evictor would never arm, and the cache
      * would grow without a limit.
      */
-    @Suppress("unused") @Inject lateinit var cacheBudgetSync: CacheBudgetSync
+    @Suppress("unused")
+    @Inject
+    lateinit var cacheBudgetSync: CacheBudgetSync
 
     /**
      * Same construct-the-singleton trick — LikedAudioPinner's init block
      * downloads liked tracks into the Liked songs budget. Without this
      * @Inject, liking a track would not keep it offline.
      */
-    @Suppress("unused") @Inject lateinit var likedAudioPinner: LikedAudioPinner
+    @Suppress("unused")
+    @Inject
+    lateinit var likedAudioPinner: LikedAudioPinner
 
     /**
      * Same construct-the-singleton trick — AudioPrefetcher's init
@@ -143,7 +160,9 @@ class MinstrelApplication :
      * SimpleCache via CacheWriter. Without this @Inject the
      * prefetchWindow setting would be inert and skips would re-fetch.
      */
-    @Suppress("unused") @Inject lateinit var audioPrefetcher: AudioPrefetcher
+    @Suppress("unused")
+    @Inject
+    lateinit var audioPrefetcher: AudioPrefetcher
 
     /**
      * Same construct-the-singleton trick — NetworkStatusController owns the
@@ -152,7 +171,9 @@ class MinstrelApplication :
      * signal (plus the VersionTooOld byproduct). It must exist from launch so
      * the poll loop runs and the StateFlow stays warm for every consumer.
      */
-    @Suppress("unused") @Inject lateinit var networkStatusController: NetworkStatusController
+    @Suppress("unused")
+    @Inject
+    lateinit var networkStatusController: NetworkStatusController
 
     /**
      * Same construct-the-singleton trick — FreshnessSweeper's init
@@ -161,7 +182,9 @@ class MinstrelApplication :
      * via MetadataProvider, so the cache stays warm without
      * user-driven pull-to-refresh.
      */
-    @Suppress("unused") @Inject lateinit var freshnessSweeper: FreshnessSweeper
+    @Suppress("unused")
+    @Inject
+    lateinit var freshnessSweeper: FreshnessSweeper
 
     /**
      * Same construct-the-singleton trick — EventsStream's init block
@@ -170,21 +193,31 @@ class MinstrelApplication :
      * Without this @Inject the events SharedFlow would have no
      * upstream and consumers would never see anything.
      */
-    @Suppress("unused") @Inject lateinit var eventsStream: EventsStream
+    @Suppress("unused")
+    @Inject
+    lateinit var eventsStream: EventsStream
 
     /**
      * Same construct-the-singleton trick — LiveEventsDispatcher's
      * init block subscribes to EventsStream.events + the process
      * lifecycle and routes cross-screen state refreshes.
      */
-    @Suppress("unused") @Inject lateinit var liveEventsDispatcher: LiveEventsDispatcher
+    @Suppress("unused")
+    @Inject
+    lateinit var liveEventsDispatcher: LiveEventsDispatcher
 
     // Device diagnostics. The reporter gates itself on the account's
     // debug flag; the uploader drains its buffer on a tick / recovery.
-    @Suppress("unused") @Inject lateinit var diagnosticsReporter: DiagnosticsReporter
-    @Suppress("unused") @Inject lateinit var diagnosticsUploader: DiagnosticsUploader
+    @Suppress("unused")
+    @Inject
+    lateinit var diagnosticsReporter: DiagnosticsReporter
 
-    @Inject @ApplicationScope lateinit var appScope: CoroutineScope
+    @Suppress("unused")
+    @Inject
+    lateinit var diagnosticsUploader: DiagnosticsUploader
+
+    @Inject @ApplicationScope
+    lateinit var appScope: CoroutineScope
 
     override fun onCreate() {
         super.onCreate()
@@ -208,10 +241,17 @@ class MinstrelApplication :
      * to the package-stack-trace tag DebugTree produces.
      */
     private class ReleaseTree : Timber.Tree() {
-        override fun isLoggable(tag: String?, priority: Int): Boolean =
-            priority >= android.util.Log.WARN
+        override fun isLoggable(
+            tag: String?,
+            priority: Int,
+        ): Boolean = priority >= android.util.Log.WARN
 
-        override fun log(priority: Int, tag: String?, message: String, t: Throwable?) {
+        override fun log(
+            priority: Int,
+            tag: String?,
+            message: String,
+            t: Throwable?,
+        ) {
             val resolvedTag = tag ?: "Minstrel"
             if (t == null) {
                 android.util.Log.println(priority, resolvedTag, message)
@@ -226,9 +266,11 @@ class MinstrelApplication :
     }
 
     override val workManagerConfiguration: Configuration
-        get() = Configuration.Builder()
-            .setWorkerFactory(workerFactory)
-            .build()
+        get() =
+            Configuration
+                .Builder()
+                .setWorkerFactory(workerFactory)
+                .build()
 
     /**
      * Builds the process-singleton Coil ImageLoader with our shared
@@ -242,10 +284,10 @@ class MinstrelApplication :
      * two read as one cross-dissolve.
      */
     override fun newImageLoader(context: android.content.Context): ImageLoader =
-        ImageLoader.Builder(context)
+        ImageLoader
+            .Builder(context)
             .components {
                 add(OkHttpNetworkFetcherFactory(callFactory = { okHttpClient }))
-            }
-            .crossfade(ART_CROSSFADE_MS)
+            }.crossfade(ART_CROSSFADE_MS)
             .build()
 }

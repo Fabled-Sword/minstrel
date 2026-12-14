@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -75,14 +74,14 @@ func TestParseLeveledGain(t *testing.T) {
 func TestCastStreamToken_Leveled(t *testing.T) {
 	h, pool := testHandlers(t)
 	h.streamSecret = []byte("leveled-cast-secret")
-	r, err := library.NewLeveledRenderer(t.TempDir(), nil, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	r, err := library.NewLeveledRenderer(t.TempDir(), nil, slog.New(slog.DiscardHandler))
 	if err != nil {
 		t.Fatal(err)
 	}
 	h.leveled = r
 	user := seedUser(t, pool, "lev", "pw", false)
 	track, _ := seedTrackOnDiskWithMBIDs(t, h, "lev", "", "")
-	trackID := uuidToString(track.ID)
+	trackID := track.ID.String()
 	lufs, peak := float32(-12.5), float32(-1)
 	if err := dbq.New(pool).UpsertTrackLoudness(context.Background(), dbq.UpsertTrackLoudnessParams{
 		TrackID: track.ID, IntegratedLufs: &lufs, TruePeakDbtp: &peak, AnalysisVersion: 1,

@@ -243,7 +243,7 @@ func TestPlaylists_AppendThenReorder(t *testing.T) {
 	}
 
 	appendPayload, _ := json.Marshal(map[string]any{"track_ids": []string{
-		uuidToString(t1.ID), uuidToString(t2.ID), uuidToString(t3.ID),
+		t1.ID.String(), t2.ID.String(), t3.ID.String(),
 	}})
 	aw := doPlaylistsReq(h, user, http.MethodPost,
 		"/api/playlists/"+created.ID+"/tracks", appendPayload)
@@ -301,7 +301,7 @@ func TestPlaylists_RemoveTrack(t *testing.T) {
 	_ = json.Unmarshal(cw.Body.Bytes(), &created)
 
 	appendPayload, _ := json.Marshal(map[string]any{"track_ids": []string{
-		uuidToString(t1.ID), uuidToString(t2.ID),
+		t1.ID.String(), t2.ID.String(),
 	}})
 	aw := doPlaylistsReq(h, user, http.MethodPost,
 		"/api/playlists/"+created.ID+"/tracks", appendPayload)

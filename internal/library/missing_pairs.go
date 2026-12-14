@@ -18,7 +18,8 @@ import (
 // A track marked missing whose replacement already sits on disk under another
 // row is folded into that replacement: its likes, plays, playlist entries and
 // tags move across and the missing row goes. The common case is a quality
-// upgrade — the mp3 removed, a flac imported at a new path.
+// upgrade: the mp3 removed and a flac imported at a new path, or a file manager
+// replacing the whole album with another edition of it.
 //
 // Move adoption (moved.go) can't catch these. It links a new file to a missing
 // row when the file is first inserted, matching on the recording MBID or the
@@ -41,27 +42,63 @@ import (
 type PairResult struct {
 	ByMbid    int // folded on a shared recording MBID
 	ByTitle   int // folded on the same album and title
+	ByUpgrade int // folded on the same artist and title, lengths within 3s, any album
 	Ambiguous int // missing rows with more than one candidate, or a candidate claimed twice
 	Skipped   int // the pair changed between listing and folding
 	Failed    int
 }
 
 // Folded is how many missing rows the pass folded.
-func (r PairResult) Folded() int { return r.ByMbid + r.ByTitle }
+func (r PairResult) Folded() int { return r.ByMbid + r.ByTitle + r.ByUpgrade }
 
 // errPairChanged means a pair no longer holds: a scan restored or adopted the
 // missing row, or marked the present one, after the pairs were listed.
 var errPairChanged = errors.New("library: missing pair changed before it was folded")
 
+// maxPairRounds bounds how many times one pass re-lists the pairs. A fold can
+// free a replacement for the upgrade rule (a present row the title rule claimed
+// in one round is unclaimed in the next, once its pair has folded), so a pass
+// lists again while a round folds anything. Two rounds settle every shape the
+// rules produce; the third only confirms nothing is left.
+const maxPairRounds = 3
+
 // PairMissingTracks folds every unambiguous missing pair, one transaction each,
 // so a failed pair is logged and skipped rather than stopping the rest. It is
-// idempotent and cheap (one query over the missing rows), so callers run it
-// wherever a pair can newly appear: after a scan, a watcher batch, or an
+// idempotent and cheap (one query over the missing rows a round), so callers
+// run it wherever a pair can newly appear: after a scan, a watcher batch, or an
 // AcoustID pass that set an MBID.
 func PairMissingTracks(ctx context.Context, pool *pgxpool.Pool, logger *slog.Logger) (PairResult, error) {
 	if logger == nil {
 		logger = slog.Default()
 	}
+	var res PairResult
+	for range maxPairRounds {
+		round, err := pairRound(ctx, pool, logger)
+		res.ByMbid += round.ByMbid
+		res.ByTitle += round.ByTitle
+		res.ByUpgrade += round.ByUpgrade
+		res.Skipped += round.Skipped
+		res.Failed += round.Failed
+		// Ambiguous is what is still ambiguous now, not a sum over rounds.
+		res.Ambiguous = round.Ambiguous
+		if err != nil {
+			return res, err
+		}
+		if round.Folded() == 0 {
+			break
+		}
+	}
+
+	if res.Folded() > 0 || res.Failed > 0 {
+		logger.Info("missing pair: pass complete",
+			"by_mbid", res.ByMbid, "by_title", res.ByTitle, "by_upgrade", res.ByUpgrade,
+			"ambiguous", res.Ambiguous, "skipped", res.Skipped, "failed", res.Failed)
+	}
+	return res, nil
+}
+
+// pairRound lists the pairs once and folds each unambiguous one.
+func pairRound(ctx context.Context, pool *pgxpool.Pool, logger *slog.Logger) (PairResult, error) {
 	var res PairResult
 	pairs, err := dbq.New(pool).ListMissingTrackPairs(ctx)
 	if err != nil {
@@ -91,10 +128,13 @@ func PairMissingTracks(ctx context.Context, pool *pgxpool.Pool, logger *slog.Log
 				"missing_path", p.MissingPath, "present_path", p.PresentPath, "err", err)
 			continue
 		}
-		if p.Rule == "mbid" {
+		switch p.Rule {
+		case "mbid":
 			res.ByMbid++
-		} else {
+		case "title":
 			res.ByTitle++
+		default: // "upgrade", the query's only other rule
+			res.ByUpgrade++
 		}
 		logger.Info("missing pair: folded into its replacement",
 			"rule", p.Rule,
@@ -102,12 +142,6 @@ func PairMissingTracks(ctx context.Context, pool *pgxpool.Pool, logger *slog.Log
 			"play_events", f.PlayEvents, "likes", len(f.Likers), "playlist_entries", f.PlaylistEntries)
 	}
 	res.Ambiguous = len(ambiguous)
-
-	if res.Folded() > 0 || res.Failed > 0 {
-		logger.Info("missing pair: pass complete",
-			"by_mbid", res.ByMbid, "by_title", res.ByTitle,
-			"ambiguous", res.Ambiguous, "skipped", res.Skipped, "failed", res.Failed)
-	}
 	return res, nil
 }
 

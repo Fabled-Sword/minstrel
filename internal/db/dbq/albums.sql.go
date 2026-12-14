@@ -90,7 +90,7 @@ func (q *Queries) CountAlbums(ctx context.Context) (int64, error) {
 }
 
 const countAlbumsMatching = `-- name: CountAlbumsMatching :one
-SELECT COUNT(*) FROM albums WHERE title ILIKE '%' || $1::text || '%'
+SELECT COUNT(*) FROM albums WHERE title ILIKE '%' || like_literal($1::text) || '%'
 `
 
 func (q *Queries) CountAlbumsMatching(ctx context.Context, dollar_1 string) (int64, error) {
@@ -986,19 +986,19 @@ func (q *Queries) ListRecentlyAddedAlbumsWithArtist(ctx context.Context, limit i
 
 const searchAlbums = `-- name: SearchAlbums :many
 SELECT id, title, sort_title, artist_id, release_date, mbid, cover_art_path, created_at, updated_at, cover_art_source, cover_art_sources_version, release_group_mbid, announced_at FROM albums
-WHERE title ILIKE '%' || $1 || '%'
+WHERE title ILIKE '%' || like_literal($1) || '%'
 ORDER BY sort_title, id
-LIMIT $2 OFFSET $3
+LIMIT $3 OFFSET $2
 `
 
 type SearchAlbumsParams struct {
-	Column1 *string
-	Limit   int32
-	Offset  int32
+	Query     string
+	RowOffset int32
+	RowLimit  int32
 }
 
 func (q *Queries) SearchAlbums(ctx context.Context, arg SearchAlbumsParams) ([]Album, error) {
-	rows, err := q.db.Query(ctx, searchAlbums, arg.Column1, arg.Limit, arg.Offset)
+	rows, err := q.db.Query(ctx, searchAlbums, arg.Query, arg.RowOffset, arg.RowLimit)
 	if err != nil {
 		return nil, err
 	}

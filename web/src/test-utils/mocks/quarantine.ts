@@ -7,7 +7,6 @@
 // Tests that assert on per-row state (FlagPopover, playlist tests)
 // keep custom mocks inline.
 
-import { readable } from 'svelte/store';
 import { vi } from 'vitest';
 
 export function emptyQuarantineMock() {
@@ -16,6 +15,6 @@ export function emptyQuarantineMock() {
     unflagTrack: vi.fn().mockResolvedValue(undefined),
     listMyQuarantine: vi.fn().mockResolvedValue([]),
     createMyQuarantineQuery: () =>
-      readable({ data: [], isPending: false, isError: false })
+      ({ data: [], isPending: false, isError: false })
   };
 }

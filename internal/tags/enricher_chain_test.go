@@ -3,7 +3,6 @@ package tags
 import (
 	"context"
 	"errors"
-	"io"
 	"log/slog"
 	"testing"
 )
@@ -19,7 +18,7 @@ import (
 // forever.
 
 func chainEnricher() *Enricher {
-	return &Enricher{logger: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	return &Enricher{logger: slog.New(slog.DiscardHandler)}
 }
 
 func fixedFetch(tags []Tag, err error) func(context.Context) ([]Tag, error) {

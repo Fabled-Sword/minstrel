@@ -30,8 +30,8 @@ func (f *fakeTestableAlbumProvider) TestConnection(_ context.Context) error {
 
 func TestSettingsService_BootInsertsDefaultRows(t *testing.T) {
 	pool := dbtest.Pool(t)
-	resetRegistryForTests()
-	defer resetRegistryForTests()
+	ResetRegistryForTests()
+	defer ResetRegistryForTests()
 
 	Register(&fakeAlbumProvider{fakeProvider: fakeProvider{id: "fake-album", display: "Fake Album", defaultOn: true}})
 	Register(&fakeArtistProvider{fakeProvider: fakeProvider{id: "fake-artist", display: "Fake Artist", defaultOn: false}})
@@ -63,8 +63,8 @@ func TestSettingsService_BootInsertsDefaultRows(t *testing.T) {
 
 func TestSettingsService_UpdateProvider_FlippingEnabledBumpsVersion(t *testing.T) {
 	pool := dbtest.Pool(t)
-	resetRegistryForTests()
-	defer resetRegistryForTests()
+	ResetRegistryForTests()
+	defer ResetRegistryForTests()
 
 	Register(&fakeAlbumProvider{fakeProvider: fakeProvider{id: "fake-album", defaultOn: true}})
 
@@ -95,8 +95,8 @@ func TestSettingsService_UpdateProvider_FlippingEnabledBumpsVersion(t *testing.T
 
 func TestSettingsService_UpdateProvider_ReplacingAKeyDoesNotBumpVersion(t *testing.T) {
 	pool := dbtest.Pool(t)
-	resetRegistryForTests()
-	defer resetRegistryForTests()
+	ResetRegistryForTests()
+	defer ResetRegistryForTests()
 
 	Register(&fakeAlbumProvider{fakeProvider: fakeProvider{id: "fake-album", defaultOn: true}})
 
@@ -139,8 +139,8 @@ func TestSettingsService_UpdateProvider_ReplacingAKeyDoesNotBumpVersion(t *testi
 
 func TestSettingsService_UpdateProvider_ClearKey(t *testing.T) {
 	pool := dbtest.Pool(t)
-	resetRegistryForTests()
-	defer resetRegistryForTests()
+	ResetRegistryForTests()
+	defer ResetRegistryForTests()
 
 	Register(&fakeAlbumProvider{fakeProvider: fakeProvider{id: "fake-album", defaultOn: true}})
 
@@ -169,8 +169,8 @@ func TestSettingsService_UpdateProvider_ClearKey(t *testing.T) {
 
 func TestSettingsService_TestProvider_Routing(t *testing.T) {
 	pool := dbtest.Pool(t)
-	resetRegistryForTests()
-	defer resetRegistryForTests()
+	ResetRegistryForTests()
+	defer ResetRegistryForTests()
 
 	plain := &fakeAlbumProvider{fakeProvider: fakeProvider{id: "plain", defaultOn: true}}
 	testable := &fakeTestableAlbumProvider{
@@ -203,8 +203,8 @@ func TestSettingsService_TestProvider_Routing(t *testing.T) {
 
 func TestSettingsService_ListProviderInfo_Capabilities(t *testing.T) {
 	pool := dbtest.Pool(t)
-	resetRegistryForTests()
-	defer resetRegistryForTests()
+	ResetRegistryForTests()
+	defer ResetRegistryForTests()
 
 	plain := &fakeProvider{id: "plain", defaultOn: true}
 	album := &fakeAlbumProvider{fakeProvider: fakeProvider{id: "album-only", defaultOn: true}}
@@ -243,8 +243,8 @@ func TestSettingsService_ListProviderInfo_Capabilities(t *testing.T) {
 // hash is empty (column default ""), so a real provider set produces a bump.
 func TestSettingsService_BumpVersionIfProvidersChanged_FirstBoot(t *testing.T) {
 	pool := dbtest.Pool(t)
-	resetRegistryForTests()
-	defer resetRegistryForTests()
+	ResetRegistryForTests()
+	defer ResetRegistryForTests()
 
 	Register(&fakeAlbumProvider{fakeProvider: fakeProvider{id: "fake-album", defaultOn: true}})
 
@@ -274,8 +274,8 @@ func TestSettingsService_BumpVersionIfProvidersChanged_FirstBoot(t *testing.T) {
 // matches the registered set.
 func TestSettingsService_BumpVersionIfProvidersChanged_NoChange(t *testing.T) {
 	pool := dbtest.Pool(t)
-	resetRegistryForTests()
-	defer resetRegistryForTests()
+	ResetRegistryForTests()
+	defer ResetRegistryForTests()
 
 	Register(&fakeAlbumProvider{fakeProvider: fakeProvider{id: "fake-album", defaultOn: true}})
 
@@ -307,8 +307,8 @@ func TestSettingsService_BumpVersionIfProvidersChanged_NoChange(t *testing.T) {
 // regardless of the stored provider-set hash.
 func TestSettingsService_BumpVersion_Increments(t *testing.T) {
 	pool := dbtest.Pool(t)
-	resetRegistryForTests()
-	defer resetRegistryForTests()
+	ResetRegistryForTests()
+	defer ResetRegistryForTests()
 
 	Register(&fakeAlbumProvider{fakeProvider: fakeProvider{id: "fake-album-bump", defaultOn: true}})
 

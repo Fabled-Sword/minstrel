@@ -38,27 +38,34 @@ fun HiddenTab(viewModel: HiddenTabViewModel = hiltViewModel()) {
     PullToRefreshScaffold(onRefresh = { viewModel.refresh().join() }) {
         when (val s = state) {
             UiState.Loading -> LoadingCentered()
-            UiState.Empty -> EmptyState(
-                title = "No hidden tracks",
-                body = "Flag a track from its menu (bad rip, wrong tags, etc.) " +
-                    "and it'll show up here. The track stays out of system " +
-                    "playlists until you unhide it.",
-            )
-            is UiState.Error -> ErrorRetry(
-                title = "Couldn't load hidden tracks",
-                message = s.message,
-                onRetry = { viewModel.refresh() },
-            )
-            is UiState.Success -> HiddenList(
-                rows = s.data,
-                onUnflag = viewModel::unflag,
-            )
+            UiState.Empty ->
+                EmptyState(
+                    title = "No hidden tracks",
+                    body =
+                        "Flag a track from its menu (bad rip, wrong tags, etc.) " +
+                            "and it'll show up here. The track stays out of system " +
+                            "playlists until you unhide it.",
+                )
+            is UiState.Error ->
+                ErrorRetry(
+                    title = "Couldn't load hidden tracks",
+                    message = s.message,
+                    onRetry = { viewModel.refresh() },
+                )
+            is UiState.Success ->
+                HiddenList(
+                    rows = s.data,
+                    onUnflag = viewModel::unflag,
+                )
         }
     }
 }
 
 @Composable
-private fun HiddenList(rows: List<QuarantineRef>, onUnflag: (String) -> Unit) {
+private fun HiddenList(
+    rows: List<QuarantineRef>,
+    onUnflag: (String) -> Unit,
+) {
     LazyColumn(modifier = Modifier.fillMaxSize()) {
         items(items = rows, key = { it.trackId }) { row ->
             HiddenRow(row = row, onUnflag = { onUnflag(row.trackId) })
@@ -68,11 +75,15 @@ private fun HiddenList(rows: List<QuarantineRef>, onUnflag: (String) -> Unit) {
 }
 
 @Composable
-private fun HiddenRow(row: QuarantineRef, onUnflag: () -> Unit) {
+private fun HiddenRow(
+    row: QuarantineRef,
+    onUnflag: () -> Unit,
+) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -128,28 +139,44 @@ private const val HOURS_PER_DAY = 24L
 private const val DAYS_PER_WEEK = 7L
 
 private fun relativeTime(iso: String): String {
-    val parsed = runCatching { java.time.OffsetDateTime.parse(iso) }.getOrNull()
-        ?: return iso
+    val parsed =
+        runCatching { java.time.OffsetDateTime.parse(iso) }.getOrNull()
+            ?: return iso
     val local = parsed.atZoneSameInstant(java.time.ZoneId.systemDefault())
     val now = java.time.OffsetDateTime.now(java.time.ZoneId.systemDefault())
-    val minutes = java.time.temporal.ChronoUnit.MINUTES.between(local, now)
-    val hours = java.time.temporal.ChronoUnit.HOURS.between(local, now)
-    val days = java.time.temporal.ChronoUnit.DAYS.between(local, now)
+    val minutes =
+        java.time.temporal.ChronoUnit.MINUTES
+            .between(local, now)
+    val hours =
+        java.time.temporal.ChronoUnit.HOURS
+            .between(local, now)
+    val days =
+        java.time.temporal.ChronoUnit.DAYS
+            .between(local, now)
     return when {
         minutes < MINUTES_PER_HOUR -> "${minutes.coerceAtLeast(1)}m ago"
         hours < HOURS_PER_DAY -> "${hours}h ago"
         days < DAYS_PER_WEEK -> {
-            val dow = local.dayOfWeek.getDisplayName(
-                java.time.format.TextStyle.SHORT,
-                java.util.Locale.getDefault(),
-            )
-            val time = local.toLocalTime()
-                .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
+            val dow =
+                local.dayOfWeek.getDisplayName(
+                    java.time.format.TextStyle.SHORT,
+                    java.util.Locale.getDefault(),
+                )
+            val time =
+                local
+                    .toLocalTime()
+                    .format(
+                        java.time.format.DateTimeFormatter
+                            .ofPattern("HH:mm"),
+                    )
             "$dow $time"
         }
         else -> {
             val pattern = if (local.year == now.year) "MMM d" else "MMM d, yyyy"
-            local.toLocalDate().format(java.time.format.DateTimeFormatter.ofPattern(pattern))
+            local.toLocalDate().format(
+                java.time.format.DateTimeFormatter
+                    .ofPattern(pattern),
+            )
         }
     }
 }

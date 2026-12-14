@@ -10,9 +10,17 @@ import kotlin.test.assertNull
  * drops its own least-recently-used audio first.
  */
 class BucketLedgerTest {
-    private data class Span(val key: String, val position: Long, val length: Long, val touched: Long)
+    private data class Span(
+        val key: String,
+        val position: Long,
+        val length: Long,
+        val touched: Long,
+    )
 
-    private fun ledger(likedCap: Long = 0L, recentCap: Long = 0L) = BucketLedger<Span>(
+    private fun ledger(
+        likedCap: Long = 0L,
+        recentCap: Long = 0L,
+    ) = BucketLedger<Span>(
         keyOf = { it.key },
         lengthOf = { it.length },
         lruOrder = compareBy<Span> { it.touched }.thenBy { it.key }.thenBy { it.position },

@@ -2,13 +2,13 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/svelte';
 import { mockInfiniteQuery } from '../../../test-utils/query';
 import { apiClientMock } from '../../../test-utils/mocks/client';
+import { emptyQuarantineMock } from '../../../test-utils/mocks/quarantine';
 import type { ArtistRef, AlbumRef, TrackRef, Page } from '#lib/api/types.js';
-import { readable } from 'svelte/store';
 import { makeTrack } from '#test-utils/fixtures/track.js';
 import { page } from '#test-utils/fixtures/page.js';
 
 vi.mock('#lib/api/likes.js', () => ({
-  createLikedIdsQuery: () => readable({
+  createLikedIdsQuery: () => ({
     data: { track_ids: [], album_ids: [], artist_ids: [] },
     isPending: false,
     isError: false
@@ -21,6 +21,8 @@ vi.mock('#lib/api/likes.js', () => ({
 }));
 
 vi.mock('#lib/api/client.js', () => apiClientMock());
+// Track rows render TrackMenu, which reads the hidden-tracks query on mount.
+vi.mock('#lib/api/quarantine.js', () => emptyQuarantineMock());
 vi.mock('#lib/player/store.svelte.js', () => ({
   playQueue: vi.fn(), enqueueTrack: vi.fn(), enqueueTracks: vi.fn(), playRadio: vi.fn(),
   player: { current: undefined }

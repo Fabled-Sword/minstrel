@@ -20,6 +20,7 @@ import (
 
 	"github.com/Fabled-Sword/minstrel/internal/db/dbq"
 	"github.com/Fabled-Sword/minstrel/internal/playsessions"
+	"github.com/Fabled-Sword/minstrel/internal/ptr"
 	"github.com/Fabled-Sword/minstrel/internal/recommendation"
 	"github.com/Fabled-Sword/minstrel/internal/scrobble"
 )
@@ -66,15 +67,6 @@ func (w *Writer) RecordPlayStarted(
 	at time.Time,
 ) (StartedResult, error) {
 	return w.RecordPlayStartedWithSource(ctx, userID, trackID, clientID, "", "", at)
-}
-
-// strPtrOrNil maps an empty string to a NULL text column (nullable pointer),
-// mirroring the clientID/source nil-on-empty pattern used above.
-func strPtrOrNil(s string) *string {
-	if s == "" {
-		return nil
-	}
-	return &s
 }
 
 // systemPlaylistSources are the play_events.source values that count
@@ -178,10 +170,10 @@ func (w *Writer) openPlay(
 		TrackID:     trackID,
 		SessionID:   sessionID,
 		StartedAt:   pgtype.Timestamptz{Time: at, Valid: true},
-		ClientID:    strPtrOrNil(clientID),
-		Source:      strPtrOrNil(source),
+		ClientID:    ptr.NonZero(clientID),
+		Source:      ptr.NonZero(source),
 		PickKind:    pickKind,
-		DeviceClass: strPtrOrNil(deviceClass),
+		DeviceClass: ptr.NonZero(deviceClass),
 	})
 	if err != nil {
 		return StartedResult{}, err
@@ -189,14 +181,8 @@ func (w *Writer) openPlay(
 	if err := w.captureSessionVector(ctx, q, ev.ID, sessionID, at); err != nil {
 		return StartedResult{}, err
 	}
-	if systemPlaylistSources[source] {
-		if err := q.AppendRotationPlayed(ctx, dbq.AppendRotationPlayedParams{
-			UserID:       userID,
-			PlaylistKind: source,
-			TrackID:      trackID,
-		}); err != nil {
-			return StartedResult{}, err
-		}
+	if err := advanceRotation(ctx, q, userID, source, trackID); err != nil {
+		return StartedResult{}, err
 	}
 	return StartedResult{PlayEventID: ev.ID, SessionID: sessionID}, nil
 }
@@ -470,7 +456,7 @@ func (w *Writer) RecordOfflinePlay(
 			ClientID:    clientIDPtr,
 			Source:      sourcePtr,
 			PickKind:    pickKind,
-			DeviceClass: strPtrOrNil(deviceClass),
+			DeviceClass: ptr.NonZero(deviceClass),
 		})
 		if err != nil {
 			return err
@@ -514,14 +500,8 @@ func (w *Writer) RecordOfflinePlay(
 				return err
 			}
 		}
-		if systemPlaylistSources[source] {
-			if err := q.AppendRotationPlayed(ctx, dbq.AppendRotationPlayedParams{
-				UserID:       userID,
-				PlaylistKind: source,
-				TrackID:      trackID,
-			}); err != nil {
-				return err
-			}
+		if err := advanceRotation(ctx, q, userID, source, trackID); err != nil {
+			return err
 		}
 		return nil
 	}); err != nil {
@@ -625,4 +605,19 @@ func (w *Writer) autoClosePriorOpen(
 	w.logger.Info("playevents: auto-closed prior open row",
 		"play_event_id", prior.ID, "elapsed_ms", elapsedMs, "was_skipped", isSkip)
 	return nil
+}
+
+// advanceRotation marks trackID played in the user's rotation for the system
+// playlist named by source, so that playlist's "unplayed first" moves on. A
+// play from anywhere else (a user playlist, an album, search) has no
+// rotation, and nothing is written.
+func advanceRotation(ctx context.Context, q *dbq.Queries, userID pgtype.UUID, source string, trackID pgtype.UUID) error {
+	if !systemPlaylistSources[source] {
+		return nil
+	}
+	return q.AppendRotationPlayed(ctx, dbq.AppendRotationPlayedParams{
+		UserID:       userID,
+		PlaylistKind: source,
+		TrackID:      trackID,
+	})
 }

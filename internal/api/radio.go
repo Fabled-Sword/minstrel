@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/Fabled-Sword/minstrel/internal/apierror"
+	"github.com/Fabled-Sword/minstrel/internal/db"
 	"github.com/Fabled-Sword/minstrel/internal/db/dbq"
 	"github.com/Fabled-Sword/minstrel/internal/recommendation"
 	"github.com/Fabled-Sword/minstrel/internal/recsettings"
@@ -34,9 +35,9 @@ func (h *handlers) handleRadio(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, apierror.BadRequest("bad_request", "seed_track is required"))
 		return
 	}
-	seedID, ok := parseUUID(raw)
+	seedID, ok := db.ParseUUID(raw)
 	if !ok {
-		writeErr(w, apierror.BadRequest("bad_request", "invalid seed_track id"))
+		writeErr(w, apierror.NotFound("seed_track"))
 		return
 	}
 	limit := h.recCfg.RadioSize
@@ -130,7 +131,7 @@ func parseExcludeParam(raw string) []pgtype.UUID {
 		if p == "" {
 			continue
 		}
-		id, ok := parseUUID(p)
+		id, ok := db.ParseUUID(p)
 		if !ok {
 			continue
 		}

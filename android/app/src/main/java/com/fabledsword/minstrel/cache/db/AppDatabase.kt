@@ -15,9 +15,9 @@ import com.fabledsword.minstrel.cache.db.dao.CachedLikeDao
 import com.fabledsword.minstrel.cache.db.dao.CachedMutationDao
 import com.fabledsword.minstrel.cache.db.dao.CachedNotificationDao
 import com.fabledsword.minstrel.cache.db.dao.CachedPlaylistDao
-import com.fabledsword.minstrel.cache.db.dao.CachedResumeStateDao
 import com.fabledsword.minstrel.cache.db.dao.CachedPlaylistTrackDao
 import com.fabledsword.minstrel.cache.db.dao.CachedQuarantineDao
+import com.fabledsword.minstrel.cache.db.dao.CachedResumeStateDao
 import com.fabledsword.minstrel.cache.db.dao.CachedTrackDao
 import com.fabledsword.minstrel.cache.db.dao.DiagnosticEventDao
 import com.fabledsword.minstrel.cache.db.dao.SyncMetadataDao
@@ -32,9 +32,9 @@ import com.fabledsword.minstrel.cache.db.entities.CachedMutationEntity
 import com.fabledsword.minstrel.cache.db.entities.CachedNotificationEntity
 import com.fabledsword.minstrel.cache.db.entities.CachedNotificationSettingsEntity
 import com.fabledsword.minstrel.cache.db.entities.CachedPlaylistEntity
-import com.fabledsword.minstrel.cache.db.entities.CachedResumeStateEntity
 import com.fabledsword.minstrel.cache.db.entities.CachedPlaylistTrackEntity
 import com.fabledsword.minstrel.cache.db.entities.CachedQuarantineEntity
+import com.fabledsword.minstrel.cache.db.entities.CachedResumeStateEntity
 import com.fabledsword.minstrel.cache.db.entities.CachedTrackEntity
 import com.fabledsword.minstrel.cache.db.entities.DiagnosticEventEntity
 import com.fabledsword.minstrel.cache.db.entities.SyncMetadataEntity
@@ -101,104 +101,126 @@ import com.fabledsword.minstrel.cache.db.entities.SyncMetadataEntity
 @TypeConverters(MinstrelTypeConverters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun syncMetadataDao(): SyncMetadataDao
+
     abstract fun cachedArtistDao(): CachedArtistDao
+
     abstract fun cachedAlbumDao(): CachedAlbumDao
+
     abstract fun cachedTrackDao(): CachedTrackDao
+
     abstract fun cachedLikeDao(): CachedLikeDao
+
     abstract fun cachedPlaylistDao(): CachedPlaylistDao
+
     abstract fun cachedPlaylistTrackDao(): CachedPlaylistTrackDao
+
     abstract fun cachedQuarantineDao(): CachedQuarantineDao
+
     abstract fun audioCacheIndexDao(): AudioCacheIndexDao
+
     abstract fun cachedMutationDao(): CachedMutationDao
+
     abstract fun cachedResumeStateDao(): CachedResumeStateDao
+
     abstract fun cachedHomeIndexDao(): CachedHomeIndexDao
+
     abstract fun cachedHistorySnapshotDao(): CachedHistorySnapshotDao
+
     abstract fun authSessionDao(): AuthSessionDao
+
     abstract fun diagnosticEventDao(): DiagnosticEventDao
+
     abstract fun cachedNotificationDao(): CachedNotificationDao
 }
 
 /** v8 → v9: add the nullable normalization preference column. */
-val MIGRATION_8_9: Migration = object : Migration(8, 9) {
-    override fun migrate(db: SupportSQLiteDatabase) {
-        db.execSQL("ALTER TABLE auth_session ADD COLUMN normalizationJson TEXT")
+val MIGRATION_8_9: Migration =
+    object : Migration(8, 9) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE auth_session ADD COLUMN normalizationJson TEXT")
+        }
     }
-}
 
 /**
  * v9 → v10: the gain columns. Rows synced before this carry no gains,
  * and the sync is incremental, so it would never re-send them: the cursor goes
  * back to 0 and the next sync is a full one, upserting every row in place.
  */
-val MIGRATION_9_10: Migration = object : Migration(9, 10) {
-    override fun migrate(db: SupportSQLiteDatabase) {
-        db.execSQL("ALTER TABLE cached_tracks ADD COLUMN trackGain REAL")
-        db.execSQL("ALTER TABLE cached_tracks ADD COLUMN trackPeak REAL")
-        db.execSQL("ALTER TABLE cached_albums ADD COLUMN albumGain REAL")
-        db.execSQL("ALTER TABLE cached_albums ADD COLUMN albumPeak REAL")
-        db.execSQL("UPDATE sync_metadata SET cursor = 0")
+val MIGRATION_9_10: Migration =
+    object : Migration(9, 10) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE cached_tracks ADD COLUMN trackGain REAL")
+            db.execSQL("ALTER TABLE cached_tracks ADD COLUMN trackPeak REAL")
+            db.execSQL("ALTER TABLE cached_albums ADD COLUMN albumGain REAL")
+            db.execSQL("ALTER TABLE cached_albums ADD COLUMN albumPeak REAL")
+            db.execSQL("UPDATE sync_metadata SET cursor = 0")
+        }
     }
-}
 
 /**
  * v10 → v11: the notifications inbox cache and its settings. The SQL
  * matches what Room generates for the two entities; Room checks it on open.
  */
-val MIGRATION_10_11: Migration = object : Migration(10, 11) {
-    override fun migrate(db: SupportSQLiteDatabase) {
-        db.execSQL(
-            "CREATE TABLE IF NOT EXISTS `cached_notifications` (" +
-                "`id` TEXT NOT NULL, `kind` TEXT NOT NULL, `title` TEXT NOT NULL, " +
-                "`body` TEXT NOT NULL, `link` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, " +
-                "`readAt` INTEGER, PRIMARY KEY(`id`))",
-        )
-        db.execSQL(
-            "CREATE TABLE IF NOT EXISTS `cached_notification_settings` (" +
-                "`id` INTEGER NOT NULL, `json` TEXT NOT NULL, PRIMARY KEY(`id`))",
-        )
+val MIGRATION_10_11: Migration =
+    object : Migration(10, 11) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `cached_notifications` (" +
+                    "`id` TEXT NOT NULL, `kind` TEXT NOT NULL, `title` TEXT NOT NULL, " +
+                    "`body` TEXT NOT NULL, `link` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, " +
+                    "`readAt` INTEGER, PRIMARY KEY(`id`))",
+            )
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `cached_notification_settings` (" +
+                    "`id` INTEGER NOT NULL, `json` TEXT NOT NULL, PRIMARY KEY(`id`))",
+            )
+        }
     }
-}
 
 /**
  * v11 → v12: background delivery. The device choice defaults on,
  * as the entity's column default says; the high-water mark starts empty, so
  * the first catch-up sets it without announcing anything.
  */
-val MIGRATION_11_12: Migration = object : Migration(11, 12) {
-    override fun migrate(db: SupportSQLiteDatabase) {
-        db.execSQL("ALTER TABLE auth_session ADD COLUMN backgroundDelivery INTEGER NOT NULL DEFAULT 1")
-        db.execSQL("ALTER TABLE auth_session ADD COLUMN notifiedUpTo INTEGER")
+val MIGRATION_11_12: Migration =
+    object : Migration(11, 12) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE auth_session ADD COLUMN backgroundDelivery INTEGER NOT NULL DEFAULT 1")
+            db.execSQL("ALTER TABLE auth_session ADD COLUMN notifiedUpTo INTEGER")
+        }
     }
-}
 
 /**
  * v12 → v13: a playlist's cover albums and creation time. Both start empty;
  * Home refreshes the playlist list on open, which fills them.
  */
-val MIGRATION_12_13: Migration = object : Migration(12, 13) {
-    override fun migrate(db: SupportSQLiteDatabase) {
-        db.execSQL("ALTER TABLE cached_playlists ADD COLUMN coverAlbumIds TEXT NOT NULL DEFAULT ''")
-        db.execSQL("ALTER TABLE cached_playlists ADD COLUMN createdAt TEXT NOT NULL DEFAULT ''")
+val MIGRATION_12_13: Migration =
+    object : Migration(12, 13) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE cached_playlists ADD COLUMN coverAlbumIds TEXT NOT NULL DEFAULT ''")
+            db.execSQL("ALTER TABLE cached_playlists ADD COLUMN createdAt TEXT NOT NULL DEFAULT ''")
+        }
     }
-}
 
 /**
  * v13 → v14: a playlist's place on its Home shelf. Starts at 0 (unranked);
  * Home refreshes the playlist list on open, which fills it.
  */
-val MIGRATION_13_14: Migration = object : Migration(13, 14) {
-    override fun migrate(db: SupportSQLiteDatabase) {
-        db.execSQL("ALTER TABLE cached_playlists ADD COLUMN shelfRank INTEGER NOT NULL DEFAULT 0")
+val MIGRATION_13_14: Migration =
+    object : Migration(13, 14) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE cached_playlists ADD COLUMN shelfRank INTEGER NOT NULL DEFAULT 0")
+        }
     }
-}
 
 /**
  * v14 → v15: the account the cached data belongs to. Starts empty, and
  * AccountCache adopts whoever is signed in without clearing anything, so
  * an update keeps the signed-in person's queued writes and cache.
  */
-val MIGRATION_14_15: Migration = object : Migration(14, 15) {
-    override fun migrate(db: SupportSQLiteDatabase) {
-        db.execSQL("ALTER TABLE auth_session ADD COLUMN cacheOwnerUserId TEXT")
+val MIGRATION_14_15: Migration =
+    object : Migration(14, 15) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE auth_session ADD COLUMN cacheOwnerUserId TEXT")
+        }
     }
-}

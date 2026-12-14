@@ -19,15 +19,18 @@ import javax.inject.Singleton
  * inject the shared `Retrofit` and call `.create()` themselves.
  */
 @Singleton
-class RadioController @Inject constructor(retrofit: Retrofit) {
-    private val api: RadioApi = retrofit.create()
+class RadioController
+    @Inject
+    constructor(
+        retrofit: Retrofit,
+    ) {
+        private val api: RadioApi = retrofit.create()
 
-    /**
-     * Calls `GET /api/radio?seed_track=<trackId>` and maps the
-     * response into domain TrackRefs. Returns an empty list on a
-     * 2xx-but-empty server response; throws on any transport or
-     * non-2xx status (caller surfaces the error).
-     */
-    suspend fun seed(trackId: String): List<TrackRef> =
-        api.seedTrack(trackId).tracks.map { it.toDomain() }
-}
+        /**
+         * Calls `GET /api/radio?seed_track=<trackId>` and maps the
+         * response into domain TrackRefs. Returns an empty list on a
+         * 2xx-but-empty server response; throws on any transport or
+         * non-2xx status (caller surfaces the error).
+         */
+        suspend fun seed(trackId: String): List<TrackRef> = api.seedTrack(trackId).tracks.map { it.toDomain() }
+    }

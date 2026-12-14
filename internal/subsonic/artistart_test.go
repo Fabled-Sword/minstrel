@@ -3,7 +3,6 @@ package subsonic
 import (
 	"context"
 	"encoding/json"
-	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -16,7 +15,7 @@ import (
 // Subsonic error code when it answered with one.
 func (f picksFixture) coverArt(t *testing.T, id string) (string, int) {
 	t.Helper()
-	m := newMediaHandlers(f.pool, nil, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	m := newMediaHandlers(f.pool, nil, slog.New(slog.DiscardHandler))
 	w := httptest.NewRecorder()
 	m.handleGetCoverArt(w, httptest.NewRequest(http.MethodGet, "/rest/getCoverArt?f=json&id="+id, nil).
 		WithContext(context.WithValue(context.Background(), userCtxKey, f.user)))
@@ -46,7 +45,7 @@ func TestGetCoverArt_AnArtistsPictureOrTheirNewestAlbumCover(t *testing.T) {
 		}
 		return path
 	}
-	artist := uuidToID(f.artist.ID)
+	artist := f.artist.ID.String()
 	// Every song sits in a folder with no cover.jpg or folder.jpg, so an
 	// album has a cover only when it is given one below; Gone Tide never is.
 	f.exec(t, `UPDATE tracks SET file_path = $1 || '/songs/' || title || '.flac'`, dir)
@@ -73,9 +72,9 @@ func TestGetCoverArt_AnArtistsPictureOrTheirNewestAlbumCover(t *testing.T) {
 
 	// Albums and songs still answer with the album's own cover.
 	for id, want := range map[string]string{
-		uuidToID(f.albums["Lantern Hours"].ID): "old",
-		uuidToID(f.tracks["Dusk"].ID):          "old",
-		uuidToID(f.tracks["Gale"].ID):          "new",
+		f.albums["Lantern Hours"].ID.String(): "old",
+		f.tracks["Dusk"].ID.String():          "old",
+		f.tracks["Gale"].ID.String():          "new",
 	} {
 		if got, code := f.coverArt(t, id); got != want {
 			t.Errorf("cover art %s: got %q (code %d), want %q", id, got, code, want)

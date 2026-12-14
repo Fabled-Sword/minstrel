@@ -5,7 +5,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
-	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -58,7 +57,7 @@ func withClientAPKDir(t *testing.T) string {
 
 func TestClientVersion_404WhenNoAPK(t *testing.T) {
 	withClientAPKDir(t)
-	h := &handlers{logger: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	h := &handlers{logger: slog.New(slog.DiscardHandler)}
 	rr := httptest.NewRecorder()
 	h.handleClientVersion(rr, httptest.NewRequest(http.MethodGet, "/api/client/version", nil))
 	if rr.Code != http.StatusNotFound {
@@ -71,7 +70,7 @@ func TestClientVersion_404WhenAPKButNoVersion(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, clientAPKFilename), []byte("fake apk"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	h := &handlers{logger: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	h := &handlers{logger: slog.New(slog.DiscardHandler)}
 	rr := httptest.NewRecorder()
 	h.handleClientVersion(rr, httptest.NewRequest(http.MethodGet, "/api/client/version", nil))
 	if rr.Code != http.StatusNotFound {
@@ -96,7 +95,7 @@ func writeClientAssets(t *testing.T, sidecar string) int64 {
 
 func getClientVersion(t *testing.T) *httptest.ResponseRecorder {
 	t.Helper()
-	h := &handlers{logger: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	h := &handlers{logger: slog.New(slog.DiscardHandler)}
 	rr := httptest.NewRecorder()
 	h.handleClientVersion(rr, httptest.NewRequest(http.MethodGet, "/api/client/version", nil))
 	return rr
@@ -214,7 +213,7 @@ func TestClientVersion_MalformedSidecarErrorsRatherThanReportingNothing(t *testi
 func TestClientAPK_404WhenMissing(t *testing.T) {
 	withClientAPKDir(t)
 	testResetClientAPKRateLimit()
-	h := &handlers{logger: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	h := &handlers{logger: slog.New(slog.DiscardHandler)}
 	rr := httptest.NewRecorder()
 	h.handleClientAPK(rr, authedRequest(http.MethodGet, "/api/client/apk", 0x01))
 	if rr.Code != http.StatusNotFound {
@@ -229,7 +228,7 @@ func TestClientAPK_StreamsWithCorrectContentType(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, clientAPKFilename), body, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	h := &handlers{logger: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	h := &handlers{logger: slog.New(slog.DiscardHandler)}
 	rr := httptest.NewRecorder()
 	h.handleClientAPK(rr, authedRequest(http.MethodGet, "/api/client/apk", 0x02))
 	if rr.Code != http.StatusOK {
@@ -252,7 +251,7 @@ func TestClientAPK_RateLimit_429OnRapidSecondCall(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, clientAPKFilename), []byte("apk"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	h := &handlers{logger: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	h := &handlers{logger: slog.New(slog.DiscardHandler)}
 
 	// First call from user 0x03 — succeeds.
 	rr1 := httptest.NewRecorder()

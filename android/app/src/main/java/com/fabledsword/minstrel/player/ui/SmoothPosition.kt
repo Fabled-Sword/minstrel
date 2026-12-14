@@ -29,20 +29,21 @@ fun rememberSmoothPositionMs(
     positionMs: Long,
     durationMs: Long,
     isPlaying: Boolean,
-): State<Long> = produceState(
-    initialValue = positionMs,
-    key1 = positionMs,
-    key2 = isPlaying,
-    key3 = durationMs,
-) {
-    value = positionMs
-    if (!isPlaying || durationMs <= 0L) return@produceState
-    val startFrame = withFrameMillis { it }
-    val startPos = positionMs
-    while (isActive) {
-        withFrameMillis { now ->
-            val advanced = startPos + (now - startFrame)
-            value = advanced.coerceAtMost(durationMs)
+): State<Long> =
+    produceState(
+        initialValue = positionMs,
+        key1 = positionMs,
+        key2 = isPlaying,
+        key3 = durationMs,
+    ) {
+        value = positionMs
+        if (!isPlaying || durationMs <= 0L) return@produceState
+        val startFrame = withFrameMillis { it }
+        val startPos = positionMs
+        while (isActive) {
+            withFrameMillis { now ->
+                val advanced = startPos + (now - startFrame)
+                value = advanced.coerceAtMost(durationMs)
+            }
         }
     }
-}

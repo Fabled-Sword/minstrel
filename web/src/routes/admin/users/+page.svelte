@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { copyText } from '#lib/utils/clipboard.js';
   import { PASSWORD_MIN_LENGTH, PASSWORDS_DIFFER } from '#lib/auth/password.js';
   import { knownCopy } from '#lib/api/error-copy.js';
   import { plural } from '#lib/utils/plural.js';
@@ -24,16 +25,14 @@
   import Modal from '#lib/components/Modal.svelte';
   import ConfirmModal from '#lib/components/ConfirmModal.svelte';
   import RowActionsMenu, { type RowAction } from '#lib/components/RowActionsMenu.svelte';
-  import { Shield, ShieldOff, KeyRound, Trash2, Copy, Bug, BugOff } from 'lucide-svelte';
+  import { Shield, ShieldOff, KeyRound, Trash2, Copy, Bug, BugOff } from '@lucide/svelte';
 
   const client = useQueryClient();
 
-  const usersStore = createAdminUsersQuery();
-  const usersQuery = $derived($usersStore);
+  const usersQuery = createAdminUsersQuery();
   const users = $derived((usersQuery.data ?? []) as AdminUser[]);
 
-  const invitesStore = createAdminInvitesQuery();
-  const invitesQuery = $derived($invitesStore);
+  const invitesQuery = createAdminInvitesQuery();
   const invites = $derived((invitesQuery.data ?? []) as AdminInvite[]);
 
   let saving = $state(false);
@@ -185,12 +184,8 @@
   }
 
   async function copyToken(token: string) {
-    try {
-      await navigator.clipboard.writeText(token);
-      pushToast('Token copied to clipboard.');
-    } catch {
-      pushToast('Copy failed — select the token and copy manually.', 'error');
-    }
+    if (await copyText(token)) pushToast('Token copied to clipboard.');
+    else pushToast('Copy failed — select the token and copy manually.', 'error');
   }
 
   function formatDate(iso: string): string {

@@ -20,8 +20,8 @@
   // art and tag sources share one block; the other lookups have a switch each.
 
   const client = useQueryClient();
-  const coverStore = createCoverProvidersQuery();
-  const tagStore = createTagProvidersQuery();
+  const coverQ = createCoverProvidersQuery();
+  const tagQ = createTagProvidersQuery();
 
   async function saveCover(id: string, patch: { enabled?: boolean; api_key?: string }) {
     const result = await updateCoverProvider(id, patch);
@@ -73,7 +73,7 @@
       title="Cover art"
       hint="Asked in this order for covers and artist images; the first to have one wins."
       noun="cover art sources"
-      query={$coverStore}
+      query={coverQ}
       save={saveCover}
       test={testCoverProvider}
       keyPlaceholder="Empty uses the public key"
@@ -83,7 +83,7 @@
       title="Tags"
       hint="Styles and moods for each track, merged from every source switched on."
       noun="tag sources"
-      query={$tagStore}
+      query={tagQ}
       save={saveTag}
       test={testTagProvider}
       keyPlaceholder="Paste a key to use this source"

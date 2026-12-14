@@ -3,7 +3,6 @@ package library
 import (
 	"context"
 	"fmt"
-	"io"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -93,7 +92,7 @@ func populatedRoot(t *testing.T) string {
 func testScanner(t *testing.T, roots ...string) *Scanner {
 	t.Helper()
 	return &Scanner{
-		logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
+		logger: slog.New(slog.DiscardHandler),
 		paths:  roots,
 	}
 }

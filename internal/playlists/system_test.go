@@ -3,7 +3,6 @@ package playlists_test
 import (
 	"context"
 	"fmt"
-	"io"
 	"log/slog"
 	"path/filepath"
 	"sort"
@@ -21,7 +20,7 @@ import (
 )
 
 func discardLogger() *slog.Logger {
-	return slog.New(slog.NewTextHandler(io.Discard, nil))
+	return slog.New(slog.DiscardHandler)
 }
 
 // seedPlayEvent inserts a play_events row with the given was_skipped flag,
@@ -62,7 +61,7 @@ func seedQuarantine(t *testing.T, pool *pgxpool.Pool, userID, trackID pgtype.UUI
 // Each track gets ≥3 unskipped plays so PickSeedArtists has a real signal.
 func seedActiveLibrary(t *testing.T, pool *pgxpool.Pool, name string, numArtists, tracksPerArtist int) (dbq.User, []dbq.Track) {
 	t.Helper()
-	u := seedUser(t, pool, name)
+	u := dbtest.SeedUser(t, pool, name)
 	now := time.Now().UTC()
 	var allTracks []dbq.Track
 	for a := 0; a < numArtists; a++ {
@@ -100,10 +99,10 @@ func TestBuildSystemPlaylists_SufficientActivity(t *testing.T) {
 	var hasForYou, hasSongsLike bool
 	for _, r := range rows {
 		if r.Kind != "system" {
-			t.Errorf("row %s: kind=%q want 'system'", uuidString(r.ID), r.Kind)
+			t.Errorf("row %s: kind=%q want 'system'", r.ID.String(), r.Kind)
 		}
 		if r.SystemVariant == nil {
-			t.Errorf("row %s: nil system_variant", uuidString(r.ID))
+			t.Errorf("row %s: nil system_variant", r.ID.String())
 			continue
 		}
 		switch *r.SystemVariant {
@@ -124,18 +123,18 @@ func TestBuildSystemPlaylists_SufficientActivity(t *testing.T) {
 			t.Errorf("unknown system_variant=%q", *r.SystemVariant)
 		}
 		if r.TrackCount == 0 {
-			t.Errorf("row %s: empty track_count", uuidString(r.ID))
+			t.Errorf("row %s: empty track_count", r.ID.String())
 		}
 		// The one build test that draws covers: every mix gets one. The
 		// others pass no data folder, which skips drawing, since a JPEG per
 		// mix is most of a build's time under -race.
 		if r.CoverPath == nil {
-			t.Errorf("row %s: no collage cover", uuidString(r.ID))
+			t.Errorf("row %s: no collage cover", r.ID.String())
 		}
 		// For-You / Discover / the discovery mixes are sized to ~100
 		// songs_like_artist stays at systemMixLength (25).
 		if r.TrackCount > 100 {
-			t.Errorf("row %s: track_count=%d exceeds 100", uuidString(r.ID), r.TrackCount)
+			t.Errorf("row %s: track_count=%d exceeds 100", r.ID.String(), r.TrackCount)
 		}
 	}
 	if !hasForYou {
@@ -155,7 +154,7 @@ func TestBuildSystemPlaylists_StaleActivity_SongsLikeSurvives(t *testing.T) {
 	// stale-seeded mixes against fresh ones.
 	pool := dbtest.Pool(t)
 	logger := discardLogger()
-	u := seedUser(t, pool, "stale1")
+	u := dbtest.SeedUser(t, pool, "stale1")
 	old := time.Now().UTC().Add(-20 * 24 * time.Hour)
 	for a := 0; a < 4; a++ {
 		for k := 0; k < 3; k++ {
@@ -229,7 +228,7 @@ func TestBuildSystemPlaylists_QuarantineExcluded(t *testing.T) {
 			t.Fatalf("scan: %v", err)
 		}
 		if tid.Bytes == quarantined.ID.Bytes {
-			t.Fatalf("quarantined track %s appeared in a system playlist", uuidString(quarantined.ID))
+			t.Fatalf("quarantined track %s appeared in a system playlist", quarantined.ID.String())
 		}
 	}
 }
@@ -281,7 +280,7 @@ func seedSharedArtistLibrary(
 	t.Helper()
 	q := dbq.New(pool)
 	ctx := context.Background()
-	u := seedUser(t, pool, name)
+	u := dbtest.SeedUser(t, pool, name)
 	now := time.Now().UTC()
 	dir := t.TempDir()
 
@@ -417,7 +416,7 @@ func TestBuildSystemPlaylists_DailyNonceDeterminism(t *testing.T) {
 	ids2 := systemMixIDs(t, pool, u.ID)
 	for mix, id := range ids1 {
 		if again, ok := ids2[mix]; ok && again != id {
-			t.Errorf("mix %q got a new id on rebuild: %s then %s", mix, uuidString(id), uuidString(again))
+			t.Errorf("mix %q got a new id on rebuild: %s then %s", mix, id.String(), again.String())
 		}
 	}
 
@@ -487,7 +486,7 @@ func snapshotSystemTracks(t *testing.T, pool *pgxpool.Pool, userID pgtype.UUID) 
 		if err := rows.Scan(&name, &tid); err != nil {
 			t.Fatalf("snapshot scan: %v", err)
 		}
-		out[name] = append(out[name], uuidString(tid))
+		out[name] = append(out[name], tid.String())
 	}
 	return out
 }
@@ -554,7 +553,7 @@ func TestListActiveUsersForSystemPlaylists(t *testing.T) {
 	pool := dbtest.Pool(t)
 	ctx := context.Background()
 	activeU, tracks := seedActiveLibrary(t, pool, "active", 1, 1)
-	inactiveU := seedUser(t, pool, "inactive")
+	inactiveU := dbtest.SeedUser(t, pool, "inactive")
 	// inactive user has plays older than 7 days.
 	seedPlayEvent(t, pool, inactiveU.ID, tracks[0].ID, time.Now().UTC().AddDate(0, 0, -30), false)
 
@@ -634,7 +633,7 @@ func systemVariantsOf(rows []dbq.ListPlaylistsByUserAndKindRow) []string {
 func TestStartupRecoveryClearsStaleInFlight(t *testing.T) {
 	pool := dbtest.Pool(t)
 	ctx := context.Background()
-	u := seedUser(t, pool, "stale")
+	u := dbtest.SeedUser(t, pool, "stale")
 	// Seed a stale in_flight=true row.
 	if _, err := pool.Exec(ctx, `INSERT INTO system_playlist_runs (user_id, in_flight) VALUES ($1, true)`, u.ID); err != nil {
 		t.Fatalf("seed runs: %v", err)

@@ -12,17 +12,21 @@ import javax.inject.Singleton
  * (likes, playlists) or shared by every account (the library) does not.
  */
 @Singleton
-class AccountTables @Inject constructor(private val db: AppDatabase) {
-    /** Clears them in one transaction, so a crash can't leave half of them. */
-    suspend fun clear() {
-        db.withTransaction {
-            db.cachedMutationDao().clear()
-            db.cachedHomeIndexDao().clear()
-            db.cachedHistorySnapshotDao().clear()
-            db.cachedQuarantineDao().clear()
-            db.cachedResumeStateDao().clear()
-            db.cachedNotificationDao().clear()
-            db.cachedNotificationDao().clearSettings()
+class AccountTables
+    @Inject
+    constructor(
+        private val db: AppDatabase,
+    ) {
+        /** Clears them in one transaction, so a crash can't leave half of them. */
+        suspend fun clear() {
+            db.withTransaction {
+                db.cachedMutationDao().clear()
+                db.cachedHomeIndexDao().clear()
+                db.cachedHistorySnapshotDao().clear()
+                db.cachedQuarantineDao().clear()
+                db.cachedResumeStateDao().clear()
+                db.cachedNotificationDao().clear()
+                db.cachedNotificationDao().clearSettings()
+            }
         }
     }
-}

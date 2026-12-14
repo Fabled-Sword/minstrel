@@ -40,115 +40,126 @@ import javax.inject.Inject
  * a manual reload.
  */
 @HiltViewModel
-class TrackActionsViewModel @Inject constructor(
-    private val likes: LikesRepository,
-    private val quarantine: QuarantineRepository,
-    private val player: PlayerController,
-    private val playlists: PlaylistsRepository,
-    private val eventsStream: EventsStream,
-) : ViewModel() {
+class TrackActionsViewModel
+    @Inject
+    constructor(
+        private val likes: LikesRepository,
+        private val quarantine: QuarantineRepository,
+        private val player: PlayerController,
+        private val playlists: PlaylistsRepository,
+        private val eventsStream: EventsStream,
+    ) : ViewModel() {
+        private val messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
+        val transientMessages: SharedFlow<String> = messages.asSharedFlow()
 
-    private val messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
-    val transientMessages: SharedFlow<String> = messages.asSharedFlow()
+        private val hiddenTrackIdsInternal = MutableStateFlow<Set<String>>(emptySet())
+        val hiddenTrackIds: StateFlow<Set<String>> = hiddenTrackIdsInternal.asStateFlow()
 
-    private val hiddenTrackIdsInternal = MutableStateFlow<Set<String>>(emptySet())
-    val hiddenTrackIds: StateFlow<Set<String>> = hiddenTrackIdsInternal.asStateFlow()
-
-    init {
-        refreshHidden()
-        viewModelScope.launch {
-            eventsStream.events
-                .filter { it.kind.startsWith("quarantine.") }
-                .collect { refreshHidden() }
+        init {
+            refreshHidden()
+            viewModelScope.launch {
+                eventsStream.events
+                    .filter { it.kind.startsWith("quarantine.") }
+                    .collect { refreshHidden() }
+            }
         }
-    }
 
-    fun isLikedFlow(trackId: String): Flow<Boolean> =
-        likes.observeIsLiked(LikesRepository.ENTITY_TRACK, trackId)
+        fun isLikedFlow(trackId: String): Flow<Boolean> = likes.observeIsLiked(LikesRepository.ENTITY_TRACK, trackId)
 
-    fun isHiddenFlow(trackId: String): Flow<Boolean> =
-        hiddenTrackIds.map { trackId in it }
+        fun isHiddenFlow(trackId: String): Flow<Boolean> = hiddenTrackIds.map { trackId in it }
 
-    fun playNext(track: TrackRef) {
-        player.playNext(track)
-        messages.tryEmit("Added to queue (next)")
-    }
+        fun playNext(track: TrackRef) {
+            player.playNext(track)
+            messages.tryEmit("Added to queue (next)")
+        }
 
-    fun enqueue(track: TrackRef) {
-        player.enqueue(track)
-        messages.tryEmit("Added to queue")
-    }
+        fun enqueue(track: TrackRef) {
+            player.enqueue(track)
+            messages.tryEmit("Added to queue")
+        }
 
-    fun toggleLike(trackId: String, currentlyLiked: Boolean) {
-        viewModelScope.launch {
-            runCatching {
-                likes.toggleLike(
-                    entityType = LikesRepository.ENTITY_TRACK,
-                    entityId = trackId,
-                    desiredState = !currentlyLiked,
-                )
+        fun toggleLike(
+            trackId: String,
+            currentlyLiked: Boolean,
+        ) {
+            viewModelScope.launch {
+                runCatching {
+                    likes.toggleLike(
+                        entityType = LikesRepository.ENTITY_TRACK,
+                        entityId = trackId,
+                        desiredState = !currentlyLiked,
+                    )
+                }
+            }
+        }
+
+        fun startRadio(trackId: String) {
+            viewModelScope.launch {
+                runCatching { player.startRadio(trackId) }
+                    .onFailure {
+                        messages.tryEmit("Couldn't start radio: ${ErrorCopy.fromThrowable(it)}")
+                    }
+            }
+        }
+
+        fun appendToPlaylist(
+            playlistId: String,
+            trackId: String,
+        ) {
+            viewModelScope.launch {
+                runCatching { playlists.appendTrack(playlistId, trackId) }
+                    .onSuccess { messages.tryEmit("Added to playlist") }
+                    .onFailure {
+                        messages.tryEmit("Couldn't add to playlist: ${ErrorCopy.fromThrowable(it)}")
+                    }
+            }
+        }
+
+        /** Makes a playlist called [name] holding just this song. */
+        fun addToNewPlaylist(
+            name: String,
+            trackId: String,
+        ) {
+            viewModelScope.launch {
+                runCatching {
+                    val (playlistId, _) = playlists.createPlaylist(name)
+                    playlists.appendTrack(playlistId, trackId)
+                }.onSuccess { messages.tryEmit("Added to $name") }
+                    .onFailure {
+                        messages.tryEmit("Couldn't make the playlist: ${ErrorCopy.fromThrowable(it)}")
+                    }
+            }
+        }
+
+        fun flag(
+            track: TrackRef,
+            reason: String,
+            notes: String,
+        ) {
+            viewModelScope.launch {
+                runCatching { quarantine.flag(track, reason, notes) }
+                    .onSuccess { refreshHidden() }
+                    .onFailure { messages.tryEmit("Couldn't hide: ${ErrorCopy.fromThrowable(it)}") }
+            }
+        }
+
+        fun unflag(trackId: String) {
+            viewModelScope.launch {
+                runCatching { quarantine.unflag(trackId) }
+                    .onSuccess { refreshHidden() }
+                    .onFailure { messages.tryEmit("Couldn't unhide: ${ErrorCopy.fromThrowable(it)}") }
+            }
+        }
+
+        private fun refreshHidden() {
+            viewModelScope.launch {
+                runCatching { quarantine.listMine() }
+                    .onSuccess { rows ->
+                        hiddenTrackIdsInternal.value = rows.map { it.trackId }.toSet()
+                    }
+                // Failure leaves the previous snapshot; the sheet still
+                // shows "Hide" by default which is safe (server is
+                // idempotent on re-flag).
             }
         }
     }
-
-    fun startRadio(trackId: String) {
-        viewModelScope.launch {
-            runCatching { player.startRadio(trackId) }
-                .onFailure {
-                    messages.tryEmit("Couldn't start radio: ${ErrorCopy.fromThrowable(it)}")
-                }
-        }
-    }
-
-    fun appendToPlaylist(playlistId: String, trackId: String) {
-        viewModelScope.launch {
-            runCatching { playlists.appendTrack(playlistId, trackId) }
-                .onSuccess { messages.tryEmit("Added to playlist") }
-                .onFailure {
-                    messages.tryEmit("Couldn't add to playlist: ${ErrorCopy.fromThrowable(it)}")
-                }
-        }
-    }
-
-    /** Makes a playlist called [name] holding just this song. */
-    fun addToNewPlaylist(name: String, trackId: String) {
-        viewModelScope.launch {
-            runCatching {
-                val (playlistId, _) = playlists.createPlaylist(name)
-                playlists.appendTrack(playlistId, trackId)
-            }
-                .onSuccess { messages.tryEmit("Added to $name") }
-                .onFailure {
-                    messages.tryEmit("Couldn't make the playlist: ${ErrorCopy.fromThrowable(it)}")
-                }
-        }
-    }
-
-    fun flag(track: TrackRef, reason: String, notes: String) {
-        viewModelScope.launch {
-            runCatching { quarantine.flag(track, reason, notes) }
-                .onSuccess { refreshHidden() }
-                .onFailure { messages.tryEmit("Couldn't hide: ${ErrorCopy.fromThrowable(it)}") }
-        }
-    }
-
-    fun unflag(trackId: String) {
-        viewModelScope.launch {
-            runCatching { quarantine.unflag(trackId) }
-                .onSuccess { refreshHidden() }
-                .onFailure { messages.tryEmit("Couldn't unhide: ${ErrorCopy.fromThrowable(it)}") }
-        }
-    }
-
-    private fun refreshHidden() {
-        viewModelScope.launch {
-            runCatching { quarantine.listMine() }
-                .onSuccess { rows ->
-                    hiddenTrackIdsInternal.value = rows.map { it.trackId }.toSet()
-                }
-            // Failure leaves the previous snapshot; the sheet still
-            // shows "Hide" by default which is safe (server is
-            // idempotent on re-flag).
-        }
-    }
-}

@@ -20,10 +20,14 @@ interface AdminInvitesApi {
     suspend fun list(): AdminInvitesListWire
 
     @POST("api/admin/invites")
-    suspend fun create(@Body body: CreateInviteBody): InviteWire
+    suspend fun create(
+        @Body body: CreateInviteBody,
+    ): InviteWire
 
     @DELETE("api/admin/invites/{token}")
-    suspend fun revoke(@Path("token") token: String)
+    suspend fun revoke(
+        @Path("token") token: String,
+    )
 }
 
 /**
@@ -31,4 +35,6 @@ interface AdminInvitesApi {
  * which the server treats the same as an absent field.
  */
 @Serializable
-data class CreateInviteBody(val note: String? = null)
+data class CreateInviteBody(
+    val note: String? = null,
+)

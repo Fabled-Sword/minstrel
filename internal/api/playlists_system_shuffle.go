@@ -68,7 +68,7 @@ func (h *handlers) handleSystemPlaylistRefresh(w http.ResponseWriter, r *http.Re
 	}
 	if err := playlists.BuildSystemPlaylists(r.Context(), h.pool, h.logger, user.ID, time.Now(), h.dataDir); err != nil {
 		h.logger.Error("system refresh: build failed",
-			"kind", kind, "user_id", uuidToString(user.ID), "err", err)
+			"kind", kind, "user_id", user.ID.String(), "err", err)
 		writeErr(w, apierror.InternalMsg("build failed", err))
 		return
 	}
@@ -84,14 +84,14 @@ func (h *handlers) handleSystemPlaylistRefresh(w http.ResponseWriter, r *http.Re
 			return
 		}
 		h.logger.Error("system refresh: lookup failed",
-			"kind", kind, "user_id", uuidToString(user.ID), "err", err)
+			"kind", kind, "user_id", user.ID.String(), "err", err)
 		writeErr(w, apierror.InternalMsg("lookup failed", err))
 		return
 	}
 	rows, err := q.ListPlaylistTracks(r.Context(), pl.ID)
 	if err != nil {
 		h.logger.Error("system refresh: list tracks failed",
-			"kind", kind, "playlist_id", uuidToString(pl.ID), "err", err)
+			"kind", kind, "playlist_id", pl.ID.String(), "err", err)
 		writeErr(w, apierror.InternalMsg("list tracks failed", err))
 		return
 	}
@@ -100,9 +100,9 @@ func (h *handlers) handleSystemPlaylistRefresh(w http.ResponseWriter, r *http.Re
 		if !row.LiveTrackID.Valid {
 			continue
 		}
-		trackIDs = append(trackIDs, uuidToString(row.LiveTrackID))
+		trackIDs = append(trackIDs, row.LiveTrackID.String())
 	}
-	idStr := uuidToString(pl.ID)
+	idStr := pl.ID.String()
 	writeJSON(w, http.StatusOK, systemRefreshResp{
 		PlaylistID: &idStr,
 		TrackCount: pl.TrackCount,

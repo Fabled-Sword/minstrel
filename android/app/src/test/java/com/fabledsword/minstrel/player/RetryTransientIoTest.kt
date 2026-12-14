@@ -15,51 +15,56 @@ import kotlin.test.assertFailsWith
  * single failed command falsely reverted Sonos playback to the phone.
  */
 class RetryTransientIoTest {
-
     @Test
-    fun `returns immediately on first success`() = runTest {
-        var calls = 0
-        val result = retryTransientIo(attempts = 3, backoffMs = 0L) {
-            calls += 1
-            "ok"
+    fun `returns immediately on first success`() =
+        runTest {
+            var calls = 0
+            val result =
+                retryTransientIo(attempts = 3, backoffMs = 0L) {
+                    calls += 1
+                    "ok"
+                }
+            assertEquals("ok", result)
+            assertEquals(1, calls)
         }
-        assertEquals("ok", result)
-        assertEquals(1, calls)
-    }
 
     @Test
-    fun `retries transient IO failure then succeeds`() = runTest {
-        var calls = 0
-        val result = retryTransientIo(attempts = 3, backoffMs = 0L) {
-            calls += 1
-            if (calls < 2) throw IOException("connect timeout")
-            "ok"
+    fun `retries transient IO failure then succeeds`() =
+        runTest {
+            var calls = 0
+            val result =
+                retryTransientIo(attempts = 3, backoffMs = 0L) {
+                    calls += 1
+                    if (calls < 2) throw IOException("connect timeout")
+                    "ok"
+                }
+            assertEquals("ok", result)
+            assertEquals(2, calls)
         }
-        assertEquals("ok", result)
-        assertEquals(2, calls)
-    }
 
     @Test
-    fun `rethrows IO failure after exhausting attempts`() = runTest {
-        var calls = 0
-        assertFailsWith<IOException> {
-            retryTransientIo(attempts = 3, backoffMs = 0L) {
-                calls += 1
-                throw IOException("still asleep")
+    fun `rethrows IO failure after exhausting attempts`() =
+        runTest {
+            var calls = 0
+            assertFailsWith<IOException> {
+                retryTransientIo(attempts = 3, backoffMs = 0L) {
+                    calls += 1
+                    throw IOException("still asleep")
+                }
             }
+            assertEquals(3, calls)
         }
-        assertEquals(3, calls)
-    }
 
     @Test
-    fun `does not retry a SOAP fault from a responding renderer`() = runTest {
-        var calls = 0
-        assertFailsWith<SoapFaultException> {
-            retryTransientIo(attempts = 3, backoffMs = 0L) {
-                calls += 1
-                throw SoapFaultException("718", "Invalid InstanceID")
+    fun `does not retry a SOAP fault from a responding renderer`() =
+        runTest {
+            var calls = 0
+            assertFailsWith<SoapFaultException> {
+                retryTransientIo(attempts = 3, backoffMs = 0L) {
+                    calls += 1
+                    throw SoapFaultException("718", "Invalid InstanceID")
+                }
             }
+            assertEquals(1, calls)
         }
-        assertEquals(1, calls)
-    }
 }

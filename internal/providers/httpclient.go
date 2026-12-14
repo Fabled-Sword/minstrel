@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/Fabled-Sword/minstrel/internal/apierror"
+	"github.com/Fabled-Sword/minstrel/internal/periodic"
 )
 
 // ErrNotFound means the upstream confirmed it has nothing for this item: a
@@ -99,13 +100,9 @@ func (iv *Interval) Wait(ctx context.Context) error {
 	iv.mu.Lock()
 	wait := time.Until(iv.lastCall.Add(iv.every))
 	if wait > 0 {
-		timer := time.NewTimer(wait)
 		iv.mu.Unlock()
-		select {
-		case <-ctx.Done():
-			timer.Stop()
-			return ctx.Err()
-		case <-timer.C:
+		if err := periodic.Sleep(ctx, wait); err != nil {
+			return err
 		}
 		iv.mu.Lock()
 	}
@@ -241,12 +238,5 @@ func (c *HTTPClient) backoff(ctx context.Context, attempt int) error {
 	if rand.Intn(2) == 0 {
 		jitter = -jitter
 	}
-	timer := time.NewTimer(base + jitter)
-	defer timer.Stop()
-	select {
-	case <-ctx.Done():
-		return ctx.Err()
-	case <-timer.C:
-		return nil
-	}
+	return periodic.Sleep(ctx, base+jitter)
 }

@@ -62,71 +62,82 @@ private const val UNKNOWN_DURATION_SEC = 600
  * `MinstrelApplication`.
  */
 @Singleton
-class LikedAudioPinner @Inject constructor(
-    @ApplicationScope scope: CoroutineScope,
-    likes: LikesRepository,
-    authStore: AuthStore,
-    connectivity: ConnectivityObserver,
-    serverHealth: NetworkStatusController,
-    private val playerFactory: PlayerFactory,
-    private val evictor: TwoBucketCacheEvictor,
-    private val trackDao: CachedTrackDao,
-    okHttpClient: OkHttpClient,
-) {
-    private val cacheDataSourceFactory: CacheDataSource.Factory =
-        CacheDataSource.Factory()
-            .setCache(playerFactory.simpleCache)
-            .setUpstreamDataSourceFactory(OkHttpDataSource.Factory(okHttpClient))
+class LikedAudioPinner
+    @Inject
+    constructor(
+        @ApplicationScope scope: CoroutineScope,
+        likes: LikesRepository,
+        authStore: AuthStore,
+        connectivity: ConnectivityObserver,
+        serverHealth: NetworkStatusController,
+        private val playerFactory: PlayerFactory,
+        private val evictor: TwoBucketCacheEvictor,
+        private val trackDao: CachedTrackDao,
+        okHttpClient: OkHttpClient,
+    ) {
+        private val cacheDataSourceFactory: CacheDataSource.Factory =
+            CacheDataSource
+                .Factory()
+                .setCache(playerFactory.simpleCache)
+                .setUpstreamDataSourceFactory(OkHttpDataSource.Factory(okHttpClient))
 
-    private data class Pass(val likedNewestFirst: List<String>, val enabled: Boolean, val canDownload: Boolean)
+        private data class Pass(
+            val likedNewestFirst: List<String>,
+            val enabled: Boolean,
+            val canDownload: Boolean,
+        )
 
-    init {
-        scope.launch(Dispatchers.IO) {
-            combine(
-                likes.observeSignedInLikedTrackIdsNewestFirst(),
-                authStore.cacheSettings.map { it.cacheLikedTracks },
-                connectivity.unmetered,
-                serverHealth.state.map { it == ServerHealth.Healthy || it == ServerHealth.Unstable },
-            ) { liked, enabled, unmetered, reachable ->
-                Pass(liked, enabled, unmetered && reachable)
+        init {
+            scope.launch(Dispatchers.IO) {
+                combine(
+                    likes.observeSignedInLikedTrackIdsNewestFirst(),
+                    authStore.cacheSettings.map { it.cacheLikedTracks },
+                    connectivity.unmetered,
+                    serverHealth.state.map { it == ServerHealth.Healthy || it == ServerHealth.Unstable },
+                ) { liked, enabled, unmetered, reachable ->
+                    Pass(liked, enabled, unmetered && reachable)
+                }.distinctUntilChanged()
+                    .collectLatest { pass ->
+                        if (pass.enabled && pass.canDownload) pinAll(pass.likedNewestFirst)
+                    }
             }
-                .distinctUntilChanged()
-                .collectLatest { pass ->
-                    if (pass.enabled && pass.canDownload) pinAll(pass.likedNewestFirst)
+        }
+
+        private suspend fun pinAll(likedNewestFirst: List<String>) {
+            for (trackId in likedNewestFirst) {
+                val track = downloadable(trackId)
+                if (track != null) {
+                    val durationSec = track.durationSec.takeIf { it > 0 } ?: UNKNOWN_DURATION_SEC
+                    if (evictor.usage().likedRoomBytes < durationSec * CD_BYTES_PER_SECOND) return
+                    runCatching { runInterruptible { download(track.id, track.streamUrl) } }
+                        .onFailure { Timber.d(it, "liked audio: download of %s failed; next pass retries", track.id) }
                 }
-        }
-    }
-
-    private suspend fun pinAll(likedNewestFirst: List<String>) {
-        for (trackId in likedNewestFirst) {
-            val track = downloadable(trackId)
-            if (track != null) {
-                val durationSec = track.durationSec.takeIf { it > 0 } ?: UNKNOWN_DURATION_SEC
-                if (evictor.usage().likedRoomBytes < durationSec * CD_BYTES_PER_SECOND) return
-                runCatching { runInterruptible { download(track.id, track.streamUrl) } }
-                    .onFailure { Timber.d(it, "liked audio: download of %s failed; next pass retries", track.id) }
             }
         }
-    }
 
-    /** The track, when it still needs downloading and the server can serve it. */
-    private suspend fun downloadable(trackId: String): TrackRef? {
-        if (isFullyCached(trackId)) return null
-        val track = trackDao.getById(trackId)?.toDomain()
-        return track?.takeIf { !it.unavailable && it.streamUrl.isNotBlank() }
-    }
+        /** The track, when it still needs downloading and the server can serve it. */
+        private suspend fun downloadable(trackId: String): TrackRef? {
+            if (isFullyCached(trackId)) return null
+            val track = trackDao.getById(trackId)?.toDomain()
+            return track?.takeIf { !it.unavailable && it.streamUrl.isNotBlank() }
+        }
 
-    private fun isFullyCached(trackId: String): Boolean {
-        val cache = playerFactory.simpleCache
-        val length = ContentMetadata.getContentLength(cache.getContentMetadata(trackId))
-        return length != C.LENGTH_UNSET.toLong() && cache.isCached(trackId, 0, length)
-    }
+        private fun isFullyCached(trackId: String): Boolean {
+            val cache = playerFactory.simpleCache
+            val length = ContentMetadata.getContentLength(cache.getContentMetadata(trackId))
+            return length != C.LENGTH_UNSET.toLong() && cache.isCached(trackId, 0, length)
+        }
 
-    private fun download(trackId: String, streamUrl: String) {
-        val dataSpec = DataSpec.Builder()
-            .setUri(Uri.parse(resolveServerUrl(streamUrl) ?: streamUrl))
-            .setKey(trackId)
-            .build()
-        CacheWriter(cacheDataSourceFactory.createDataSource(), dataSpec, null, null).cache()
+        private fun download(
+            trackId: String,
+            streamUrl: String,
+        ) {
+            val dataSpec =
+                DataSpec
+                    .Builder()
+                    .setUri(Uri.parse(resolveServerUrl(streamUrl) ?: streamUrl))
+                    .setKey(trackId)
+                    .build()
+            CacheWriter(cacheDataSourceFactory.createDataSource(), dataSpec, null, null).cache()
+        }
     }
-}

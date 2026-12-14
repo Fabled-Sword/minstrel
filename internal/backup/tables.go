@@ -102,7 +102,6 @@ var Tables = []Table{
 	// The library change feed is how the apps sync, including a first sync,
 	// so a restored server carries it on from where the backup left it.
 	{Name: "library_changes"},
-	{Name: "library_changes_trimmed"},
 	{Name: "audit_log"},
 	{Name: "playback_errors"},
 }

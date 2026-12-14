@@ -62,7 +62,7 @@ func TestNotify_FlagReachesAdminsButNotTheFlagger(t *testing.T) {
 	other := seedUser(t, pool, "np-flag-other", "pw", true)
 	track := seedQuarantineTrack(t, h, "np")
 
-	w := doFlag(h, alice, fmt.Sprintf(`{"track_id":%q,"reason":"bad_rip"}`, uuidToString(track.ID)))
+	w := doFlag(h, alice, fmt.Sprintf(`{"track_id":%q,"reason":"bad_rip"}`, track.ID.String()))
 	if w.Code != http.StatusCreated {
 		t.Fatalf("flag: status = %d; body = %s", w.Code, w.Body.String())
 	}
@@ -75,7 +75,7 @@ func TestNotify_FlagReachesAdminsButNotTheFlagger(t *testing.T) {
 
 	// An admin flagging a track tells the other admins only.
 	track2 := seedQuarantineTrack(t, h, "np2")
-	w = doFlag(h, admin, fmt.Sprintf(`{"track_id":%q,"reason":"other"}`, uuidToString(track2.ID)))
+	w = doFlag(h, admin, fmt.Sprintf(`{"track_id":%q,"reason":"other"}`, track2.ID.String()))
 	if w.Code != http.StatusCreated {
 		t.Fatalf("admin flag: status = %d; body = %s", w.Code, w.Body.String())
 	}
@@ -107,7 +107,7 @@ func TestNotify_PlaybackErrorsCoalesceIntoOneCount(t *testing.T) {
 	track := seedQuarantineTrack(t, h, "play")
 
 	for i := 0; i < 2; i++ {
-		body := fmt.Sprintf(`{"track_id":%q,"kind":"load_failed","client_id":"web-%d"}`, uuidToString(track.ID), i)
+		body := fmt.Sprintf(`{"track_id":%q,"kind":"load_failed","client_id":"web-%d"}`, track.ID.String(), i)
 		req := withUser(httptest.NewRequest(http.MethodPost, "/api/playback-errors", strings.NewReader(body)), alice)
 		w := httptest.NewRecorder()
 		h.handleReportPlaybackError(w, req)

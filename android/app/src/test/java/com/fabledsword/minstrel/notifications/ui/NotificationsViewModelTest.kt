@@ -18,16 +18,22 @@ import kotlin.test.assertEquals
 /** Showing the inbox reads it: unread notices are marked read once, and keep looking new until the screen goes. */
 @ExtendWith(MainDispatcherExtension::class)
 class NotificationsViewModelTest {
-    private val repository: NotificationsRepository = mockk(relaxed = true) {
-        every { notifications } returns emptyFlow()
-    }
-    private val network: NetworkStatusController = mockk {
-        every { state } returns MutableStateFlow(ServerHealth.Healthy)
-    }
+    private val repository: NotificationsRepository =
+        mockk(relaxed = true) {
+            every { notifications } returns emptyFlow()
+        }
+    private val network: NetworkStatusController =
+        mockk {
+            every { state } returns MutableStateFlow(ServerHealth.Healthy)
+        }
+
     // Lazy: built inside each test, after the extension has swapped in the test Main dispatcher.
     private val viewModel by lazy { NotificationsViewModel(repository, network) }
 
-    private fun row(id: String, read: Boolean) = CachedNotificationEntity(
+    private fun row(
+        id: String,
+        read: Boolean,
+    ) = CachedNotificationEntity(
         id = id,
         kind = "new_music",
         title = "t",

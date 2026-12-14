@@ -28,42 +28,45 @@ private const val POOL_LIMIT = 100
  * plays the pool from the cache.
  */
 @Singleton
-class ShuffleSource @Inject constructor(
-    private val cacheIndexDao: AudioCacheIndexDao,
-    private val trackDao: CachedTrackDao,
-    private val likes: LikesRepository,
-    private val playerFactory: PlayerFactory,
-) {
-    /** Cached tracks, most-recently-played first (liked included). */
-    suspend fun recentlyPlayed(limit: Int = POOL_LIMIT): List<TrackRef> =
-        materialize(residentIdsByRecency()).take(limit)
+class ShuffleSource
+    @Inject
+    constructor(
+        private val cacheIndexDao: AudioCacheIndexDao,
+        private val trackDao: CachedTrackDao,
+        private val likes: LikesRepository,
+        private val playerFactory: PlayerFactory,
+    ) {
+        /** Cached tracks, most-recently-played first (liked included). */
+        suspend fun recentlyPlayed(limit: Int = POOL_LIMIT): List<TrackRef> =
+            materialize(residentIdsByRecency()).take(limit)
 
-    /** Cached tracks that are in the user's liked set, recency-ordered. */
-    suspend fun liked(limit: Int = POOL_LIMIT): List<TrackRef> {
-        val likedSet = likes.likedTrackIds()
-        val ids = residentIdsByRecency().filter { it in likedSet }
-        return materialize(ids).take(limit)
-    }
+        /** Cached tracks that are in the user's liked set, recency-ordered. */
+        suspend fun liked(limit: Int = POOL_LIMIT): List<TrackRef> {
+            val likedSet = likes.likedTrackIds()
+            val ids = residentIdsByRecency().filter { it in likedSet }
+            return materialize(ids).take(limit)
+        }
 
-    /** Recency-ordered ids whose audio is actually resident in the cache. */
-    private suspend fun residentIdsByRecency(): List<String> {
-        val resident = runCatching { playerFactory.simpleCache.keys.toSet() }
-            .getOrDefault(emptySet())
-        return cacheIndexDao.trackIdsByRecency().filter { it in resident }
-    }
+        /** Recency-ordered ids whose audio is actually resident in the cache. */
+        private suspend fun residentIdsByRecency(): List<String> {
+            val resident =
+                runCatching { playerFactory.simpleCache.keys.toSet() }
+                    .getOrDefault(emptySet())
+            return cacheIndexDao.trackIdsByRecency().filter { it in resident }
+        }
 
-    /** Materialize ordered ids into TrackRefs from cached metadata, preserving order. */
-    private suspend fun materialize(orderedIds: List<String>): List<TrackRef> {
-        if (orderedIds.isEmpty()) return emptyList()
-        val byId = trackDao.getByIds(orderedIds).associateBy { it.id }
-        return orderedIds.mapNotNull { id ->
-            // Clear the server's missing mark. Every id reaching here
-            // came through residentIdsByRecency, which already proved the
-            // AUDIO is in the local cache — so these play regardless of what
-            // the server has lost, and the queue filter in PlayerController
-            // would otherwise throw away tracks that work perfectly. Missing
-            // means "cannot stream", not "cannot play".
-            byId[id]?.toDomain()?.copy(unavailable = false)
+        /** Materialize ordered ids into TrackRefs from cached metadata, preserving order. */
+        private suspend fun materialize(orderedIds: List<String>): List<TrackRef> {
+            if (orderedIds.isEmpty()) return emptyList()
+            val byId = trackDao.getByIds(orderedIds).associateBy { it.id }
+            return orderedIds.mapNotNull { id ->
+                // Clear the server's missing mark. Every id reaching here
+                // came through residentIdsByRecency, which already proved the
+                // AUDIO is in the local cache — so these play regardless of what
+                // the server has lost, and the queue filter in PlayerController
+                // would otherwise throw away tracks that work perfectly. Missing
+                // means "cannot stream", not "cannot play".
+                byId[id]?.toDomain()?.copy(unavailable = false)
+            }
         }
     }
-}

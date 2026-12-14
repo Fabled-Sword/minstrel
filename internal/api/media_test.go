@@ -11,7 +11,6 @@ import (
 	"testing"
 
 	"github.com/Fabled-Sword/minstrel/internal/apierror"
-	"github.com/Fabled-Sword/minstrel/internal/coverart"
 	"github.com/Fabled-Sword/minstrel/internal/db/dbq"
 )
 
@@ -35,38 +34,6 @@ func TestAudioContentType(t *testing.T) {
 	}
 }
 
-func TestFindSidecarCover_PrefersCoverOverFolder(t *testing.T) {
-	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "cover.jpg"), []byte("c"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(dir, "folder.jpg"), []byte("f"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	got := coverart.FindSidecar(filepath.Dir(filepath.Join(dir, "any-track.flac")))
-	if got != filepath.Join(dir, "cover.jpg") {
-		t.Errorf("got %q, want cover.jpg path", got)
-	}
-}
-
-func TestFindSidecarCover_FallsBackToFolder(t *testing.T) {
-	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "folder.png"), []byte("f"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	got := coverart.FindSidecar(filepath.Dir(filepath.Join(dir, "t.flac")))
-	if got != filepath.Join(dir, "folder.png") {
-		t.Errorf("got %q, want folder.png path", got)
-	}
-}
-
-func TestFindSidecarCover_NoneFound(t *testing.T) {
-	dir := t.TempDir()
-	if got := coverart.FindSidecar(filepath.Dir(filepath.Join(dir, "t.flac"))); got != "" {
-		t.Errorf("got %q, want empty string", got)
-	}
-}
-
 func TestHandleGetCover_SidecarHappyPath(t *testing.T) {
 	h, pool := testHandlers(t)
 	truncateLibrary(t, pool)
@@ -79,7 +46,7 @@ func TestHandleGetCover_SidecarHappyPath(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	req := httptest.NewRequest(http.MethodGet, "/api/albums/"+uuidToString(album.ID)+"/cover", nil)
+	req := httptest.NewRequest(http.MethodGet, "/api/albums/"+album.ID.String()+"/cover", nil)
 	w := httptest.NewRecorder()
 	newLibraryRouter(h).ServeHTTP(w, req)
 
@@ -111,7 +78,7 @@ func TestHandleGetCover_ExplicitPathHappyPath(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	req := httptest.NewRequest(http.MethodGet, "/api/albums/"+uuidToString(album.ID)+"/cover", nil)
+	req := httptest.NewRequest(http.MethodGet, "/api/albums/"+album.ID.String()+"/cover", nil)
 	w := httptest.NewRecorder()
 	newLibraryRouter(h).ServeHTTP(w, req)
 
@@ -143,7 +110,7 @@ func TestHandleGetCover_ExplicitMissingFallsThroughToSidecar(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	req := httptest.NewRequest(http.MethodGet, "/api/albums/"+uuidToString(album.ID)+"/cover", nil)
+	req := httptest.NewRequest(http.MethodGet, "/api/albums/"+album.ID.String()+"/cover", nil)
 	w := httptest.NewRecorder()
 	newLibraryRouter(h).ServeHTTP(w, req)
 
@@ -162,7 +129,7 @@ func TestHandleGetCover_NoArt(t *testing.T) {
 	album := seedAlbum(t, pool, artist.ID, "X", 0)
 	seedTrack(t, pool, album.ID, artist.ID, "t", 1, 1000) // synthetic path, no sidecar
 
-	req := httptest.NewRequest(http.MethodGet, "/api/albums/"+uuidToString(album.ID)+"/cover", nil)
+	req := httptest.NewRequest(http.MethodGet, "/api/albums/"+album.ID.String()+"/cover", nil)
 	w := httptest.NewRecorder()
 	newLibraryRouter(h).ServeHTTP(w, req)
 
@@ -195,7 +162,7 @@ func TestHandleGetStream_HappyPath(t *testing.T) {
 	body := deterministicBytes(32 * 1024)
 	track, _ := seedTrackWithFile(t, pool, album.ID, artist.ID, "t", body, "mp3")
 
-	req := httptest.NewRequest(http.MethodGet, "/api/tracks/"+uuidToString(track.ID)+"/stream", nil)
+	req := httptest.NewRequest(http.MethodGet, "/api/tracks/"+track.ID.String()+"/stream", nil)
 	w := httptest.NewRecorder()
 	newLibraryRouter(h).ServeHTTP(w, req)
 
@@ -224,7 +191,7 @@ func TestHandleGetStream_RangeFromMiddleToEnd(t *testing.T) {
 	body := deterministicBytes(32 * 1024)
 	track, _ := seedTrackWithFile(t, pool, album.ID, artist.ID, "t", body, "mp3")
 
-	req := httptest.NewRequest(http.MethodGet, "/api/tracks/"+uuidToString(track.ID)+"/stream", nil)
+	req := httptest.NewRequest(http.MethodGet, "/api/tracks/"+track.ID.String()+"/stream", nil)
 	req.Header.Set("Range", "bytes=32000-")
 	w := httptest.NewRecorder()
 	newLibraryRouter(h).ServeHTTP(w, req)
@@ -252,7 +219,7 @@ func TestHandleGetStream_IfModifiedSinceReturns304(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	req := httptest.NewRequest(http.MethodGet, "/api/tracks/"+uuidToString(track.ID)+"/stream", nil)
+	req := httptest.NewRequest(http.MethodGet, "/api/tracks/"+track.ID.String()+"/stream", nil)
 	req.Header.Set("If-Modified-Since", info.ModTime().UTC().Format(http.TimeFormat))
 	w := httptest.NewRecorder()
 	newLibraryRouter(h).ServeHTTP(w, req)
@@ -285,7 +252,7 @@ func TestHandleGetStream_VanishedFile(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	req := httptest.NewRequest(http.MethodGet, "/api/tracks/"+uuidToString(tr.ID)+"/stream", nil)
+	req := httptest.NewRequest(http.MethodGet, "/api/tracks/"+tr.ID.String()+"/stream", nil)
 	w := httptest.NewRecorder()
 	newLibraryRouter(h).ServeHTTP(w, req)
 

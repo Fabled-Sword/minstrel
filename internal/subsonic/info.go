@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/Fabled-Sword/minstrel/internal/db"
 	"github.com/Fabled-Sword/minstrel/internal/db/dbq"
 )
 
@@ -65,7 +66,7 @@ func (b *browseHandlers) artistInfo(w http.ResponseWriter, r *http.Request) (Art
 		WriteFail(w, r, ErrMissingParameter, "Missing required parameter: id")
 		return ArtistInfo{}, false
 	}
-	id, ok := parseUUID(idStr)
+	id, ok := db.ParseUUID(idStr)
 	if !ok {
 		WriteFail(w, r, ErrDataNotFound, "Artist not found")
 		return ArtistInfo{}, false
@@ -124,14 +125,8 @@ func artistOf(ctx context.Context, q *dbq.Queries, id pgtype.UUID) (dbq.Artist, 
 // getAlbumInfo serves both getAlbumInfo and getAlbumInfo2: the two take an
 // album id and answer the same albumInfo element.
 func (b *browseHandlers) getAlbumInfo(w http.ResponseWriter, r *http.Request) {
-	idStr := r.URL.Query().Get("id")
-	if idStr == "" {
-		WriteFail(w, r, ErrMissingParameter, "Missing required parameter: id")
-		return
-	}
-	id, ok := parseUUID(idStr)
+	id, ok := requireID(w, r, "Album not found")
 	if !ok {
-		WriteFail(w, r, ErrDataNotFound, "Album not found")
 		return
 	}
 	album, err := dbq.New(b.pool).GetAlbumByID(r.Context(), id)

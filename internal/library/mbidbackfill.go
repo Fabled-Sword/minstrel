@@ -37,10 +37,7 @@ type BackfillMBIDsResult struct {
 func BackfillMBIDs(ctx context.Context, pool *pgxpool.Pool, logger *slog.Logger,
 	limit int, progressCb func(BackfillMBIDsResult)) (BackfillMBIDsResult, error) {
 	q := dbq.New(pool)
-	queryLimit := int32(limit)
-	if limit < 0 {
-		queryLimit = 1<<31 - 1 // effectively unbounded
-	}
+	queryLimit := db.BatchLimit(limit)
 
 	rows, err := q.ListAlbumsMissingMbidWithTrack(ctx, queryLimit)
 	if err != nil {
@@ -93,7 +90,7 @@ func BackfillMBIDs(ctx context.Context, pool *pgxpool.Pool, logger *slog.Logger,
 
 		// The album's mbid is part of what the library sync sends, so an app
 		// hears about the heal through the change log.
-		if err := syncpkg.LogChange(ctx, pool, syncpkg.EntityAlbum, syncpkg.FormatUUID(r.AlbumID), syncpkg.OpUpsert); err != nil {
+		if err := syncpkg.LogChange(ctx, pool, syncpkg.EntityAlbum, r.AlbumID.String(), syncpkg.OpUpsert); err != nil {
 			logger.Warn("mbid backfill: log album change failed", "album_id", r.AlbumID, "err", err)
 		}
 
@@ -110,7 +107,7 @@ func BackfillMBIDs(ctx context.Context, pool *pgxpool.Pool, logger *slog.Logger,
 					logger.Warn("mbid backfill: set artist mbid failed",
 						"artist_id", r.ArtistID, "err", err)
 				}
-			} else if err := syncpkg.LogChange(ctx, pool, syncpkg.EntityArtist, syncpkg.FormatUUID(r.ArtistID), syncpkg.OpUpsert); err != nil {
+			} else if err := syncpkg.LogChange(ctx, pool, syncpkg.EntityArtist, r.ArtistID.String(), syncpkg.OpUpsert); err != nil {
 				logger.Warn("mbid backfill: log artist change failed", "artist_id", r.ArtistID, "err", err)
 			}
 		}
@@ -184,10 +181,7 @@ type BackfillTrackMBIDsResult struct {
 func BackfillTrackMBIDs(ctx context.Context, pool *pgxpool.Pool, logger *slog.Logger,
 	limit int, progressCb func(BackfillTrackMBIDsResult)) (BackfillTrackMBIDsResult, error) {
 	q := dbq.New(pool)
-	queryLimit := int32(limit)
-	if limit < 0 {
-		queryLimit = 1<<31 - 1 // effectively unbounded
-	}
+	queryLimit := db.BatchLimit(limit)
 
 	rows, err := q.ListTracksMissingMbidWithPath(ctx, queryLimit)
 	if err != nil {

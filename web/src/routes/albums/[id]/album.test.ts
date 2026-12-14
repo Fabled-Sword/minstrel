@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/svelte';
 import { flushSync } from 'svelte';
 import { mockQuery } from '../../../test-utils/query';
 import { emptyLikesMock } from '../../../test-utils/mocks/likes';
+import { emptyQuarantineMock } from '../../../test-utils/mocks/quarantine';
 import type { AlbumDetail, TrackRef } from '#lib/api/types.js';
 import { makeTrack } from '#test-utils/fixtures/track.js';
 
@@ -21,6 +22,8 @@ vi.mock('#lib/api/queries.js', () => ({
 }));
 
 vi.mock('#lib/api/likes.js', () => emptyLikesMock());
+// Track rows render TrackMenu, which reads the hidden-tracks query on mount.
+vi.mock('#lib/api/quarantine.js', () => emptyQuarantineMock());
 
 import AlbumPage from './+page.svelte';
 import { createAlbumQuery } from '#lib/api/queries.js';

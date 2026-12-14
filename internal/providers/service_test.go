@@ -2,7 +2,6 @@ package providers
 
 import (
 	"context"
-	"io"
 	"log/slog"
 	"testing"
 
@@ -86,7 +85,7 @@ func newTestService(t *testing.T, ps ...Provider) (*Service, *memStore) {
 	s, err := NewService(context.Background(), Config{
 		Registry: reg, Store: store,
 		Supports: func(Provider) []string { return nil },
-		Logger:   slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Logger:   slog.New(slog.DiscardHandler),
 	})
 	if err != nil {
 		t.Fatalf("NewService: %v", err)

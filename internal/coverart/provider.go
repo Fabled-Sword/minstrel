@@ -100,9 +100,6 @@ func AllProviders() []Provider { return registry.All() }
 // ErrProviderNotFound.
 func ProviderByID(id string) (Provider, error) { return registry.ByID(id) }
 
-// resetRegistryForTests empties the registry. Tests only.
-func resetRegistryForTests() { registry.ResetForTests() }
-
-// ResetRegistryForTests empties the registry, for tests in other packages
-// (internal/api). Tests only.
+// ResetRegistryForTests empties the registry. Tests only: this package's
+// tests and internal/api's call it before registering their own providers.
 func ResetRegistryForTests() { registry.ResetForTests() }

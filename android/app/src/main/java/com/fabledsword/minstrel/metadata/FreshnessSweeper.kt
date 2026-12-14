@@ -34,43 +34,45 @@ private const val SWEEP_CONCURRENCY = 4
  * in [com.fabledsword.minstrel.MinstrelApplication].
  */
 @Singleton
-class FreshnessSweeper @Inject constructor(
-    private val albumDao: CachedAlbumDao,
-    private val artistDao: CachedArtistDao,
-    private val trackDao: CachedTrackDao,
-    private val metadataProvider: MetadataProvider,
-    @ApplicationScope private val appScope: CoroutineScope,
-) {
-    init {
-        appScope.launch {
-            while (true) {
-                sweep()
-                delay(SWEEP_INTERVAL_MS)
+class FreshnessSweeper
+    @Inject
+    constructor(
+        private val albumDao: CachedAlbumDao,
+        private val artistDao: CachedArtistDao,
+        private val trackDao: CachedTrackDao,
+        private val metadataProvider: MetadataProvider,
+        @ApplicationScope private val appScope: CoroutineScope,
+    ) {
+        init {
+            appScope.launch {
+                while (true) {
+                    sweep()
+                    delay(SWEEP_INTERVAL_MS)
+                }
+            }
+        }
+
+        private suspend fun sweep() {
+            val cutoff = System.currentTimeMillis() - STALENESS_MS
+            val sem = Semaphore(SWEEP_CONCURRENCY)
+            sweepBucket(albumDao.idsStaleBefore(cutoff, SWEEP_BATCH_SIZE), sem) { id ->
+                metadataProvider.refreshAlbum(id).join()
+            }
+            sweepBucket(artistDao.idsStaleBefore(cutoff, SWEEP_BATCH_SIZE), sem) { id ->
+                metadataProvider.refreshArtist(id).join()
+            }
+            sweepBucket(trackDao.idsStaleBefore(cutoff, SWEEP_BATCH_SIZE), sem) { id ->
+                metadataProvider.refreshTrack(id).join()
+            }
+        }
+
+        private suspend fun sweepBucket(
+            ids: List<String>,
+            sem: Semaphore,
+            refresh: suspend (String) -> Unit,
+        ) {
+            ids.forEach { id ->
+                sem.withPermit { refresh(id) }
             }
         }
     }
-
-    private suspend fun sweep() {
-        val cutoff = System.currentTimeMillis() - STALENESS_MS
-        val sem = Semaphore(SWEEP_CONCURRENCY)
-        sweepBucket(albumDao.idsStaleBefore(cutoff, SWEEP_BATCH_SIZE), sem) { id ->
-            metadataProvider.refreshAlbum(id).join()
-        }
-        sweepBucket(artistDao.idsStaleBefore(cutoff, SWEEP_BATCH_SIZE), sem) { id ->
-            metadataProvider.refreshArtist(id).join()
-        }
-        sweepBucket(trackDao.idsStaleBefore(cutoff, SWEEP_BATCH_SIZE), sem) { id ->
-            metadataProvider.refreshTrack(id).join()
-        }
-    }
-
-    private suspend fun sweepBucket(
-        ids: List<String>,
-        sem: Semaphore,
-        refresh: suspend (String) -> Unit,
-    ) {
-        ids.forEach { id ->
-            sem.withPermit { refresh(id) }
-        }
-    }
-}

@@ -21,29 +21,32 @@ import javax.inject.Singleton
  * the session API — silent *updates* don't imply silent *permission*.
  */
 @Singleton
-class ApkInstaller @Inject constructor(
-    @ApplicationContext private val context: Context,
-    private val session: SelfUpdateSession,
-) {
-    /** True when the system will accept an install intent without a permission detour. */
-    fun canInstall(): Boolean =
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
-            context.packageManager.canRequestPackageInstalls()
+class ApkInstaller
+    @Inject
+    constructor(
+        @ApplicationContext private val context: Context,
+        private val session: SelfUpdateSession,
+    ) {
+        /** True when the system will accept an install intent without a permission detour. */
+        fun canInstall(): Boolean =
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
+                context.packageManager.canRequestPackageInstalls()
 
-    /**
-     * Install [apk] over ourselves, suspending until the platform decides.
-     *
-     * Note for callers: on a successful silent install this never returns —
-     * the process is replaced. Don't treat the absence of a verdict as failure.
-     */
-    suspend fun install(apk: File): InstallOutcome = session.run(apk)
+        /**
+         * Install [apk] over ourselves, suspending until the platform decides.
+         *
+         * Note for callers: on a successful silent install this never returns —
+         * the process is replaced. Don't treat the absence of a verdict as failure.
+         */
+        suspend fun install(apk: File): InstallOutcome = session.run(apk)
 
-    /** Open the "install unknown apps" settings page for Minstrel. */
-    fun requestInstallPermission() {
-        val intent = Intent(
-            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-            Uri.parse("package:${context.packageName}"),
-        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        context.startActivity(intent)
+        /** Open the "install unknown apps" settings page for Minstrel. */
+        fun requestInstallPermission() {
+            val intent =
+                Intent(
+                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:${context.packageName}"),
+                ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(intent)
+        }
     }
-}

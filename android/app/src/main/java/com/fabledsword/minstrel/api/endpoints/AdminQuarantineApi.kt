@@ -19,11 +19,17 @@ interface AdminQuarantineApi {
     suspend fun list(): List<AdminQuarantineItemWire>
 
     @POST("api/admin/quarantine/{trackId}/resolve")
-    suspend fun resolve(@Path("trackId") trackId: String)
+    suspend fun resolve(
+        @Path("trackId") trackId: String,
+    )
 
     @POST("api/admin/quarantine/{trackId}/remove-file")
-    suspend fun removeFile(@Path("trackId") trackId: String)
+    suspend fun removeFile(
+        @Path("trackId") trackId: String,
+    )
 
     @POST("api/admin/quarantine/{trackId}/delete-file")
-    suspend fun deleteFile(@Path("trackId") trackId: String)
+    suspend fun deleteFile(
+        @Path("trackId") trackId: String,
+    )
 }

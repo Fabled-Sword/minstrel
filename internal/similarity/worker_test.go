@@ -1,14 +1,13 @@
 package similarity
 
 import (
-	"io"
 	"log/slog"
 	"testing"
 	"time"
 )
 
 func TestNewWorker_DefaultsMatchSpec(t *testing.T) {
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logger := slog.New(slog.DiscardHandler)
 	w := NewWorker(nil, nil, logger)
 	if w.tick != 1*time.Hour {
 		t.Errorf("tick = %v, want 1h", w.tick)

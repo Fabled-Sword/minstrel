@@ -10,11 +10,14 @@ import kotlin.test.assertTrue
  * stops partway; only the first should start the next track.
  */
 class TrackEndDetectorTest {
-
     private val d = TrackEndDetector()
 
-    private fun poll(state: TransportState, positionMs: Long, durationMs: Long = 200_000L, known: Long = 0L) =
-        d.onPoll(state, positionMs, durationMs, known)
+    private fun poll(
+        state: TransportState,
+        positionMs: Long,
+        durationMs: Long = 200_000L,
+        known: Long = 0L,
+    ) = d.onPoll(state, positionMs, durationMs, known)
 
     @Test
     fun `a stop just after the last playing reading near the end is an ending`() {

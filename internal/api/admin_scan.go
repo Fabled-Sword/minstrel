@@ -45,7 +45,7 @@ func (h *handlers) handleGetScanStatus(w http.ResponseWriter, r *http.Request) {
 	}
 
 	resp := scanStatusResp{
-		ID:           uuidToString(row.ID),
+		ID:           row.ID.String(),
 		StartedAt:    row.StartedAt.Time.Format("2006-01-02T15:04:05Z07:00"),
 		ErrorMessage: row.ErrorMessage,
 		InFlight:     !row.FinishedAt.Valid,
@@ -89,7 +89,7 @@ func (h *handlers) handleTriggerScan(w http.ResponseWriter, _ *http.Request) {
 		return
 	}
 	if !started {
-		writeJSON(w, http.StatusConflict, scanTriggerResp{ID: uuidToString(existing.ID)})
+		writeJSON(w, http.StatusConflict, scanTriggerResp{ID: existing.ID.String()})
 		return
 	}
 	writeJSON(w, http.StatusAccepted, scanTriggerResp{})

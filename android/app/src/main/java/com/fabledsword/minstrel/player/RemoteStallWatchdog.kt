@@ -49,7 +49,6 @@ import com.fabledsword.minstrel.player.output.upnp.TransportState
  * without a renderer.
  */
 class RemoteStallWatchdog {
-
     /**
      * What the renderer's queue looks like relative to ours, as of this poll.
      * The caller derives it from GetMediaInfo's NrTracks against the local
@@ -99,7 +98,10 @@ class RemoteStallWatchdog {
          * observed while it was actually playing, so the caller can seek back
          * to roughly where the listener was rather than restarting the track.
          */
-        data class Resume(val attempt: Int, val resumeAtMs: Long) : Decision
+        data class Resume(
+            val attempt: Int,
+            val resumeAtMs: Long,
+        ) : Decision
 
         /**
          * The renderer ran off the end of a queue we failed to fully load.
@@ -107,7 +109,9 @@ class RemoteStallWatchdog {
          * next track — re-playing the current one would just replay a track
          * the listener already heard.
          */
-        data class RepairQueue(val attempt: Int) : Decision
+        data class RepairQueue(
+            val attempt: Int,
+        ) : Decision
 
         /** Attempts are exhausted. Report it and stop trying for this track. */
         data object GiveUp : Decision

@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/Fabled-Sword/minstrel/internal/periodic"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -61,10 +62,8 @@ func waitFor(ctx context.Context, logger *slog.Logger, every, limit time.Duratio
 			return fmt.Errorf("db: not reachable after %s: %w", limit, err)
 		}
 		logger.Info("waiting for the database", "attempt", attempt, "err", err)
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case <-time.After(every):
+		if err := periodic.Sleep(ctx, every); err != nil {
+			return err
 		}
 	}
 }

@@ -21,23 +21,27 @@ private const val SHARE_STOP_TIMEOUT_MS = 5_000L
  * sign-out, and role changes pushed via rehydration.
  */
 @HiltViewModel
-class AppBarActionsViewModel @Inject constructor(
-    authController: AuthController,
-    notifications: NotificationsRepository,
-) : ViewModel() {
-    val isAdmin: StateFlow<Boolean> = authController.currentUser
-        .map { it?.isAdmin == true }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(SHARE_STOP_TIMEOUT_MS),
-            initialValue = false,
-        )
+class AppBarActionsViewModel
+    @Inject
+    constructor(
+        authController: AuthController,
+        notifications: NotificationsRepository,
+    ) : ViewModel() {
+        val isAdmin: StateFlow<Boolean> =
+            authController.currentUser
+                .map { it?.isAdmin == true }
+                .stateIn(
+                    scope = viewModelScope,
+                    started = SharingStarted.WhileSubscribed(SHARE_STOP_TIMEOUT_MS),
+                    initialValue = false,
+                )
 
-    /** Unread notices for the bell's badge. */
-    val unreadCount: StateFlow<Int> = notifications.unreadCount
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(SHARE_STOP_TIMEOUT_MS),
-            initialValue = 0,
-        )
-}
+        /** Unread notices for the bell's badge. */
+        val unreadCount: StateFlow<Int> =
+            notifications.unreadCount
+                .stateIn(
+                    scope = viewModelScope,
+                    started = SharingStarted.WhileSubscribed(SHARE_STOP_TIMEOUT_MS),
+                    initialValue = 0,
+                )
+    }

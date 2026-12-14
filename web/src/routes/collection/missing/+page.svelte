@@ -1,8 +1,9 @@
 <script lang="ts">
+  import { copyText } from '#lib/utils/clipboard.js';
   import Cover from '#lib/components/Cover.svelte';
   import { plural } from '#lib/utils/plural.js';
   import { pageTitle } from '#lib/branding.js';
-  import { Copy, Download, FolderX, Trash2 } from 'lucide-svelte';
+  import { Copy, Download, FolderX, Trash2 } from '@lucide/svelte';
   import ConfirmModal from '#lib/components/ConfirmModal.svelte';
   import { createMissingFilesQuery, forgetMissingTracks, MISSING_FILES_CSV_URL } from '#lib/api/admin.js';
   import { errMessage } from '#lib/api/errors.js';
@@ -16,8 +17,9 @@
   // queues, or gone from disk. Each keeps its row, its play history and its
   // likes. A good copy that lands in the library takes the track over: the
   // scanner adopts a file that comes back under a new name, and folds a new
-  // track on the same album and title into the waiting one. Forget is the
-  // only thing here that deletes a track, and it asks first.
+  // track into the waiting one: the same album and title, or the same artist
+  // and title at the same length on another edition. Forget is the only thing
+  // here that deletes a track, and it asks first.
 
   const PAGE_SIZE = 50;
 
@@ -25,8 +27,7 @@
 
   // $derived so paging re-creates the query with a new key — same shape the
   // playback-errors page uses for its tab state.
-  const queryStore = $derived(createMissingFilesQuery(offset, PAGE_SIZE));
-  const query = $derived($queryStore);
+  const query = createMissingFilesQuery(() => offset, () => PAGE_SIZE);
   const groups = $derived((query.data?.groups ?? []) as AdminMissingGroup[]);
   const total = $derived(query.data?.total ?? 0);
   const shown = $derived(groups.reduce((n, g) => n + g.tracks.length, 0));
@@ -73,7 +74,7 @@
     try {
       const res = await fetch(MISSING_FILES_CSV_URL, { credentials: 'same-origin', signal: AbortSignal.timeout(15_000) });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      await navigator.clipboard.writeText(await res.text());
+      if (!(await copyText(await res.text()))) throw new Error('this browser refused to copy');
       pushToast(`Copied ${plural(total, 'track', 'tracks')}`);
     } catch (e) {
       pushToast(`Couldn't copy the list: ${errMessage(e)}`, 'error');

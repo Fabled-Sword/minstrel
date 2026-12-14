@@ -160,10 +160,6 @@ func ResetDB(t *testing.T, pool *pgxpool.Pool) {
 	); err != nil {
 		t.Fatalf("dbtest.ResetDB reset lookup settings: %v", err)
 	}
-	// The change log's trimmed mark, a singleton: nothing has been trimmed.
-	if _, err := pool.Exec(ctx, "UPDATE library_changes_trimmed SET through = 0"); err != nil {
-		t.Fatalf("dbtest.ResetDB reset library_changes_trimmed: %v", err)
-	}
 	// The server's own backup: no runs, and settings back to off.
 	if _, err := pool.Exec(ctx, `
 		DELETE FROM backup_runs;

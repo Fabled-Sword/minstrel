@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"encoding/xml"
-	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -19,7 +18,7 @@ import (
 // against it here never reach the database.
 func mountedRest() http.Handler {
 	r := chi.NewRouter()
-	Mount(r, nil, slog.New(slog.NewTextHandler(io.Discard, nil)), Config{}, nil, nil, func() int { return 0 }, nil, nil, nil)
+	Mount(r, nil, slog.New(slog.DiscardHandler), Config{}, nil, nil, func() int { return 0 }, nil, nil, nil)
 	return r
 }
 

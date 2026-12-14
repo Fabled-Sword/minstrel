@@ -19,7 +19,7 @@ import (
 // a follow-up request to render a track outside an album view.
 func (h *handlers) handleGetTrack(w http.ResponseWriter, r *http.Request) {
 	q := dbq.New(h.pool)
-	track, apiErr := resolveByID(r, "id", q.GetTrackByID, "track")
+	track, apiErr := resolveByID(r, h.logger, "id", q.GetTrackByID, "track")
 	if apiErr != nil {
 		writeErr(w, apiErr)
 		return
@@ -93,7 +93,7 @@ func (h *handlers) handleGetAlbum(w http.ResponseWriter, r *http.Request) {
 	// album that loaded fine. Log and ship the detail without them.
 	genres, err := q.ListGenresForAlbum(r.Context(), album.ID)
 	if err != nil {
-		h.logger.Warn("api: list album genres failed", "err", err, "album_id", uuidToString(album.ID))
+		h.logger.Warn("api: list album genres failed", "err", err, "album_id", album.ID.String())
 		genres = nil
 	}
 	detail := AlbumDetail{
@@ -113,7 +113,7 @@ func (h *handlers) handleGetAlbum(w http.ResponseWriter, r *http.Request) {
 // difference between "feels slow" and "feels instant" on detail nav.
 func (h *handlers) handleGetArtist(w http.ResponseWriter, r *http.Request) {
 	q := dbq.New(h.pool)
-	artist, apiErr := resolveByID(r, "id", q.GetArtistByID, "artist")
+	artist, apiErr := resolveByID(r, h.logger, "id", q.GetArtistByID, "artist")
 	if apiErr != nil {
 		writeErr(w, apiErr)
 		return
@@ -132,7 +132,7 @@ func (h *handlers) handleGetArtist(w http.ResponseWriter, r *http.Request) {
 	}
 	genres, err := q.ListGenresForArtist(r.Context(), artist.ID)
 	if err != nil {
-		h.logger.Warn("api: list artist genres failed", "err", err, "artist_id", uuidToString(artist.ID))
+		h.logger.Warn("api: list artist genres failed", "err", err, "artist_id", artist.ID.String())
 		genres = nil
 	}
 	detail := ArtistDetail{
@@ -157,24 +157,17 @@ func (h *handlers) handleGetArtist(w http.ResponseWriter, r *http.Request) {
 // as a flat list. Used by ArtistCard's play affordance, which shuffles
 // client-side. 404 when the artist doesn't exist.
 func (h *handlers) handleGetArtistTracks(w http.ResponseWriter, r *http.Request) {
-	id, ok := requireURLUUID(w, r, "id")
-	if !ok {
-		return
-	}
 	user, ok := requireUser(w, r)
 	if !ok {
 		return
 	}
 	q := dbq.New(h.pool)
-	if _, err := q.GetArtistByID(r.Context(), id); err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			writeErr(w, apierror.NotFound("artist"))
-			return
-		}
-		h.logger.Error("api: get artist for tracks", "err", err)
-		writeErr(w, apierror.InternalMsg("lookup failed", err))
+	found, apiErr := resolveByID(r, h.logger, "id", q.GetArtistByID, "artist")
+	if apiErr != nil {
+		writeErr(w, apiErr)
 		return
 	}
+	id := found.ID
 	rows, err := q.ListArtistTracksForUser(r.Context(), dbq.ListArtistTracksForUserParams{
 		ArtistID: id, UserID: user.ID,
 	})
@@ -202,20 +195,13 @@ const (
 // ArtistRef list with cover + album count. Empty when the similarity ingest
 // has no matches yet; 404 when the artist doesn't exist.
 func (h *handlers) handleGetSimilarArtists(w http.ResponseWriter, r *http.Request) {
-	id, ok := requireURLUUID(w, r, "id")
-	if !ok {
-		return
-	}
 	q := dbq.New(h.pool)
-	if _, err := q.GetArtistByID(r.Context(), id); err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			writeErr(w, apierror.NotFound("artist"))
-			return
-		}
-		h.logger.Error("api: get artist for similar", "err", err)
-		writeErr(w, apierror.InternalMsg("lookup failed", err))
+	found, apiErr := resolveByID(r, h.logger, "id", q.GetArtistByID, "artist")
+	if apiErr != nil {
+		writeErr(w, apiErr)
 		return
 	}
+	id := found.ID
 	rows, err := q.ListSimilarArtistsForArtist(r.Context(), dbq.ListSimilarArtistsForArtistParams{
 		SeedArtistID: id, ResultLimit: similarArtistsDefaultLimit,
 	})
@@ -236,24 +222,17 @@ func (h *handlers) handleGetSimilarArtists(w http.ResponseWriter, r *http.Reques
 // filtered). Empty when the user hasn't played this artist; 404 when the
 // artist doesn't exist.
 func (h *handlers) handleGetArtistTopTracks(w http.ResponseWriter, r *http.Request) {
-	id, ok := requireURLUUID(w, r, "id")
-	if !ok {
-		return
-	}
 	user, ok := requireUser(w, r)
 	if !ok {
 		return
 	}
 	q := dbq.New(h.pool)
-	if _, err := q.GetArtistByID(r.Context(), id); err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			writeErr(w, apierror.NotFound("artist"))
-			return
-		}
-		h.logger.Error("api: get artist for top tracks", "err", err)
-		writeErr(w, apierror.InternalMsg("lookup failed", err))
+	found, apiErr := resolveByID(r, h.logger, "id", q.GetArtistByID, "artist")
+	if apiErr != nil {
+		writeErr(w, apiErr)
 		return
 	}
+	id := found.ID
 	rows, err := q.ListMostPlayedTracksForArtist(r.Context(), dbq.ListMostPlayedTracksForArtistParams{
 		ArtistID: id, UserID: user.ID, ResultLimit: artistTopTracksDefaultLimit,
 	})

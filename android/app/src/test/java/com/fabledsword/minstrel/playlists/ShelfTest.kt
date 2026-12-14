@@ -11,14 +11,13 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class ShelfTest {
-
     private val utc = ZoneOffset.UTC
     private val now = Instant.parse("2026-11-23T15:00:00Z")
 
     private fun mix(
         covers: List<String> = emptyList(),
         tracks: Int = 100,
-        createdAt: String = "2026-11-23T08:00:00Z",
+        refreshedAt: String = "2026-11-23T08:00:00Z",
         variant: String? = "for_you",
         name: String = "Mix",
     ) = PlaylistRef(
@@ -28,24 +27,26 @@ class ShelfTest {
         systemVariant = variant,
         trackCount = tracks,
         coverAlbumIds = covers,
-        createdAt = createdAt,
+        refreshedAt = refreshedAt,
     )
 
     @Test
     fun `each tile takes the first album no earlier tile shows`() {
-        val got = assignShelfCovers(
-            listOf(mix(listOf("a", "b", "c")), mix(listOf("a", "d")), mix(listOf("a", "d", "e"))),
-            perTile = 1,
-        )
+        val got =
+            assignShelfCovers(
+                listOf(mix(listOf("a", "b", "c")), mix(listOf("a", "d")), mix(listOf("a", "d", "e"))),
+                perTile = 1,
+            )
         assertEquals(listOf(listOf("a"), listOf("d"), listOf("e")), got)
     }
 
     @Test
     fun `a band takes three unused albums`() {
-        val got = assignShelfCovers(
-            listOf(mix(listOf("a", "b", "c", "d")), mix(listOf("b", "c", "e", "f", "g"))),
-            perTile = 3,
-        )
+        val got =
+            assignShelfCovers(
+                listOf(mix(listOf("a", "b", "c", "d")), mix(listOf("b", "c", "e", "f", "g"))),
+                perTile = 3,
+            )
         assertEquals(listOf(listOf("a", "b", "c"), listOf("e", "f", "g")), got)
     }
 
@@ -73,14 +74,14 @@ class ShelfTest {
 
     @Test
     fun `user playlists do not count, and a shelf of only them says nothing`() {
-        val mine = mix(tracks = 3, variant = null, createdAt = "2025-01-01T00:00:00Z")
+        val mine = mix(tracks = 3, variant = null, refreshedAt = "2025-01-01T00:00:00Z")
         assertEquals("", shelfMeta(listOf(mine), now, utc))
         assertEquals("50 songs each · refreshed today", shelfMeta(listOf(mix(tracks = 50), mine), now, utc))
     }
 
     @Test
     fun `different refresh days are not summarised`() {
-        val mixes = listOf(mix(), mix(createdAt = "2026-11-20T08:00:00Z"))
+        val mixes = listOf(mix(), mix(refreshedAt = "2026-11-20T08:00:00Z"))
         assertEquals("100 songs each", shelfMeta(mixes, now, utc))
     }
 
@@ -108,7 +109,10 @@ class ShelfTest {
     // the web client's tiles also hold to.
     @ParameterizedTest(name = "{0} cover")
     @MethodSource("lightCovers")
-    fun `a light or loud cover still leaves the faintest text at 4_5 to 1`(name: String, cover: Rgb) {
+    fun `a light or loud cover still leaves the faintest text at 4_5 to 1`(
+        name: String,
+        cover: Rgb,
+    ) {
         val ground = blend(washTone(cover).toD(), 0.62, Triple(14.0, 16.0, 19.0))
         val text = blend(Triple(232.0, 228.0, 216.0), 0.8, ground)
         val ratio = (lum(text) + 0.05) / (lum(ground) + 0.05)
@@ -117,7 +121,11 @@ class ShelfTest {
 
     private fun Rgb.toD() = Triple(r.toDouble(), g.toDouble(), b.toDouble())
 
-    private fun blend(a: Triple<Double, Double, Double>, t: Double, b: Triple<Double, Double, Double>) = Triple(
+    private fun blend(
+        a: Triple<Double, Double, Double>,
+        t: Double,
+        b: Triple<Double, Double, Double>,
+    ) = Triple(
         a.first * t + b.first * (1 - t),
         a.second * t + b.second * (1 - t),
         a.third * t + b.third * (1 - t),
@@ -133,11 +141,12 @@ class ShelfTest {
 
     companion object {
         @JvmStatic
-        fun lightCovers() = listOf(
-            arrayOf("beige", Rgb(200, 190, 160)),
-            arrayOf("near white", Rgb(245, 245, 245)),
-            arrayOf("acid yellow", Rgb(240, 240, 20)),
-            arrayOf("light grey", Rgb(170, 175, 180)),
-        )
+        fun lightCovers() =
+            listOf(
+                arrayOf("beige", Rgb(200, 190, 160)),
+                arrayOf("near white", Rgb(245, 245, 245)),
+                arrayOf("acid yellow", Rgb(240, 240, 20)),
+                arrayOf("light grey", Rgb(170, 175, 180)),
+            )
     }
 }

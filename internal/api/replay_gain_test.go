@@ -33,7 +33,7 @@ func TestGetReplayGain(t *testing.T) {
 		return rec
 	}
 
-	rec := get("?ids=" + uuidToString(measured.ID) + "," + uuidToString(unmeasured.ID) + ",not-a-uuid")
+	rec := get("?ids=" + measured.ID.String() + "," + unmeasured.ID.String() + ",not-a-uuid")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d; body=%s", rec.Code, rec.Body.String())
 	}
@@ -47,14 +47,14 @@ func TestGetReplayGain(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
-	g, ok := resp.Items[uuidToString(measured.ID)]
+	g, ok := resp.Items[measured.ID.String()]
 	if !ok || g.TrackGain == nil || *g.TrackGain != -5.5 || g.TrackPeak == nil {
 		t.Errorf("measured track = %+v (present %v), want track_gain -5.5 with a peak", g, ok)
 	}
 	if g.AlbumGain != nil {
 		t.Errorf("album_gain present with no album loudness: %v", *g.AlbumGain)
 	}
-	if _, ok := resp.Items[uuidToString(unmeasured.ID)]; ok {
+	if _, ok := resp.Items[unmeasured.ID.String()]; ok {
 		t.Errorf("unmeasured track listed; absent means no adjustment")
 	}
 	if len(resp.Items) != 1 {

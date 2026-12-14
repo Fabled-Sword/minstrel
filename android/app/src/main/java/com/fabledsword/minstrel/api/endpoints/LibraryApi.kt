@@ -30,13 +30,19 @@ import retrofit2.http.Query
  */
 interface LibraryApi {
     @GET("api/tracks/{id}")
-    suspend fun getTrack(@Path("id") id: String): TrackWire
+    suspend fun getTrack(
+        @Path("id") id: String,
+    ): TrackWire
 
     @GET("api/artists/{id}")
-    suspend fun getArtistDetail(@Path("id") id: String): ArtistDetailWire
+    suspend fun getArtistDetail(
+        @Path("id") id: String,
+    ): ArtistDetailWire
 
     @GET("api/artists/{id}/tracks")
-    suspend fun getArtistTracks(@Path("id") id: String): List<TrackWire>
+    suspend fun getArtistTracks(
+        @Path("id") id: String,
+    ): List<TrackWire>
 
     @GET("api/artists/{id}/similar")
     suspend fun getSimilarArtists(
@@ -51,10 +57,14 @@ interface LibraryApi {
     ): List<TrackWire>
 
     @GET("api/albums/{id}")
-    suspend fun getAlbumDetail(@Path("id") id: String): AlbumDetailWire
+    suspend fun getAlbumDetail(
+        @Path("id") id: String,
+    ): AlbumDetailWire
 
     @GET("api/library/shuffle")
-    suspend fun shuffleLibrary(@Query("limit") limit: Int = 100): List<TrackWire>
+    suspend fun shuffleLibrary(
+        @Query("limit") limit: Int = 100,
+    ): List<TrackWire>
 
     // Browse axes. Both indexes are unpaged by design: the client needs
     // the whole set to render a browsable picker, and even a messy library

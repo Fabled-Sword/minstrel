@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/Fabled-Sword/minstrel/internal/coverart"
+	"github.com/Fabled-Sword/minstrel/internal/db"
 	"github.com/Fabled-Sword/minstrel/internal/db/dbq"
 	"github.com/Fabled-Sword/minstrel/internal/eventbus"
 	"github.com/Fabled-Sword/minstrel/internal/playevents"
@@ -55,14 +56,8 @@ func (m *mediaHandlers) handleDownload(w http.ResponseWriter, r *http.Request) {
 }
 
 func (m *mediaHandlers) serveTrack(w http.ResponseWriter, r *http.Request, attachment bool) {
-	idStr := r.URL.Query().Get("id")
-	if idStr == "" {
-		WriteFail(w, r, ErrMissingParameter, "Missing required parameter: id")
-		return
-	}
-	id, ok := parseUUID(idStr)
+	id, ok := requireID(w, r, "Track not found")
 	if !ok {
-		WriteFail(w, r, ErrDataNotFound, "Track not found")
 		return
 	}
 	q := dbq.New(m.pool)
@@ -104,14 +99,8 @@ func (m *mediaHandlers) serveTrack(w http.ResponseWriter, r *http.Request, attac
 // which we key off the album UUID) to an image file. Scanner does not yet
 // populate albums.cover_art_path, so the common path is the sidecar lookup.
 func (m *mediaHandlers) handleGetCoverArt(w http.ResponseWriter, r *http.Request) {
-	idStr := r.URL.Query().Get("id")
-	if idStr == "" {
-		WriteFail(w, r, ErrMissingParameter, "Missing required parameter: id")
-		return
-	}
-	id, ok := parseUUID(idStr)
+	id, ok := requireID(w, r, "Cover art not found")
 	if !ok {
-		WriteFail(w, r, ErrDataNotFound, "Cover art not found")
 		return
 	}
 
@@ -180,7 +169,7 @@ func (m *mediaHandlers) handleScrobble(w http.ResponseWriter, r *http.Request) {
 		WriteFail(w, r, ErrMissingParameter, "Missing required parameter: id")
 		return
 	}
-	trackID, ok := parseUUID(idStr)
+	trackID, ok := db.ParseUUID(idStr)
 	if !ok {
 		WriteFail(w, r, ErrDataNotFound, "Track not found")
 		return

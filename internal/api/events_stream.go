@@ -26,24 +26,10 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgtype"
-
 	"github.com/Fabled-Sword/minstrel/internal/apierror"
 	"github.com/Fabled-Sword/minstrel/internal/auth"
 	"github.com/Fabled-Sword/minstrel/internal/eventbus"
 )
-
-// userUUIDString renders a pgtype.UUID in canonical 8-4-4-4-12 form so
-// the SSE handler can compare against eventbus.Event.UserID strings.
-// Other packages keep their own copies of this same pattern; consolidating
-// is out of scope for this slice.
-func userUUIDString(u pgtype.UUID) string {
-	if !u.Valid {
-		return ""
-	}
-	return fmt.Sprintf("%x-%x-%x-%x-%x",
-		u.Bytes[0:4], u.Bytes[4:6], u.Bytes[6:8], u.Bytes[8:10], u.Bytes[10:16])
-}
 
 const (
 	// sseSubscriberBuffer bounds per-connection event queue depth. Events
@@ -90,7 +76,7 @@ func (h *handlers) handleEventsStream(w http.ResponseWriter, r *http.Request) {
 	heartbeat := time.NewTicker(sseHeartbeatInterval)
 	defer heartbeat.Stop()
 
-	userIDStr := userUUIDString(user.ID)
+	userIDStr := user.ID.String()
 	ctx := r.Context()
 
 	for {

@@ -16,11 +16,11 @@ export async function getSystemPlaylistsStatus(): Promise<SystemPlaylistsStatus>
 // transition appears live on the home page. Stale-time is short; manual
 // invalidations on the server's POST endpoints are out of scope.
 export function createSystemPlaylistsStatusQuery() {
-  return createQuery({
+  return createQuery(() => ({
     queryKey: qk.systemPlaylistsStatus(),
     queryFn: getSystemPlaylistsStatus,
     staleTime: 10_000
-  });
+  }));
 }
 
 // Self-service profile / password / API-token endpoints (U3) ---------------

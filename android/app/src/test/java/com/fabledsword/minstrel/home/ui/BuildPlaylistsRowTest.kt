@@ -8,9 +8,10 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class BuildPlaylistsRowTest {
-
-    private fun user(id: String, cached: Boolean) =
-        PlaylistRef(id = id, userId = "u", name = id, trackCount = 1, fullyCached = cached)
+    private fun user(
+        id: String,
+        cached: Boolean,
+    ) = PlaylistRef(id = id, userId = "u", name = id, trackCount = 1, fullyCached = cached)
 
     @Test
     fun `offline row leads with pools then available before greyed`() {
@@ -26,19 +27,21 @@ class BuildPlaylistsRowTest {
 
     @Test
     fun `offline greys a refreshable system playlist even when fully cached`() {
-        val forYou = PlaylistRef(
-            id = "fy",
-            userId = "u",
-            name = "For You",
-            systemVariant = "for_you",
-            trackCount = 1,
-            fullyCached = true,
-        )
-        val row = buildPlaylistsRow(
-            listOf(forYou, user("u1", cached = true)),
-            SystemPlaylistsStatus(),
-            offline = true,
-        )
+        val forYou =
+            PlaylistRef(
+                id = "fy",
+                userId = "u",
+                name = "For You",
+                systemVariant = "for_you",
+                trackCount = 1,
+                fullyCached = true,
+            )
+        val row =
+            buildPlaylistsRow(
+                listOf(forYou, user("u1", cached = true)),
+                SystemPlaylistsStatus(),
+                offline = true,
+            )
         // The fully-cached user playlist is available; the refreshable system
         // mix needs the server, so it greys out and sorts after.
         val reals = row.filterIsInstance<PlaylistRowItem.Real>().map { it.playlist.id }
@@ -58,7 +61,10 @@ class BuildPlaylistsRowTest {
         assertTrue(row.any { it is PlaylistRowItem.Placeholder })
     }
 
-    private fun songsLike(id: String, cached: Boolean) = PlaylistRef(
+    private fun songsLike(
+        id: String,
+        cached: Boolean,
+    ) = PlaylistRef(
         id = id,
         userId = "u",
         name = "Songs like $id",
@@ -105,7 +111,11 @@ class BuildPlaylistsRowTest {
         assertTrue(buildSongsLikeRow(emptyList(), SystemPlaylistsStatus(), offline = true).isEmpty())
     }
 
-    private fun genreMix(name: String, cached: Boolean, rank: Int = 0) = PlaylistRef(
+    private fun genreMix(
+        name: String,
+        cached: Boolean,
+        rank: Int = 0,
+    ) = PlaylistRef(
         id = name,
         userId = "u",
         name = name,
@@ -117,32 +127,38 @@ class BuildPlaylistsRowTest {
 
     @Test
     fun `genre mixes get their own row in name order and stay out of the carousel`() {
-        val owned = listOf(
-            genreMix("Shoegaze mix", cached = true),
-            genreMix("dub mix", cached = true),
-            genreMix("Jazz mix", cached = true),
-            user("u1", cached = true),
-        )
+        val owned =
+            listOf(
+                genreMix("Shoegaze mix", cached = true),
+                genreMix("dub mix", cached = true),
+                genreMix("Jazz mix", cached = true),
+                user("u1", cached = true),
+            )
         val row = buildGenreMixRow(owned, offline = false)
         val names = row.filterIsInstance<PlaylistRowItem.Real>().map { it.playlist.name }
         assertEquals(listOf("dub mix", "Jazz mix", "Shoegaze mix"), names)
 
-        val carousel = buildPlaylistsRow(owned, SystemPlaylistsStatus(), offline = false)
-            .filterIsInstance<PlaylistRowItem.Real>().map { it.playlist.id }
+        val carousel =
+            buildPlaylistsRow(owned, SystemPlaylistsStatus(), offline = false)
+                .filterIsInstance<PlaylistRowItem.Real>()
+                .map { it.playlist.id }
         assertEquals(listOf("u1"), carousel)
     }
 
     @Test
     fun `ranked genre mixes lead with the genre played most, the unranked follow by name`() {
-        val owned = listOf(
-            genreMix("Ambient mix", cached = true, rank = 3),
-            genreMix("Zydeco mix", cached = true),
-            genreMix("Pop mix", cached = true, rank = 1),
-            genreMix("Blues mix", cached = true),
-            genreMix("Jazz mix", cached = true, rank = 2),
-        )
-        val names = buildGenreMixRow(owned, offline = false)
-            .filterIsInstance<PlaylistRowItem.Real>().map { it.playlist.name }
+        val owned =
+            listOf(
+                genreMix("Ambient mix", cached = true, rank = 3),
+                genreMix("Zydeco mix", cached = true),
+                genreMix("Pop mix", cached = true, rank = 1),
+                genreMix("Blues mix", cached = true),
+                genreMix("Jazz mix", cached = true, rank = 2),
+            )
+        val names =
+            buildGenreMixRow(owned, offline = false)
+                .filterIsInstance<PlaylistRowItem.Real>()
+                .map { it.playlist.name }
         assertEquals(listOf("Pop mix", "Jazz mix", "Ambient mix", "Blues mix", "Zydeco mix"), names)
     }
 
@@ -150,8 +166,10 @@ class BuildPlaylistsRowTest {
     fun `genre mixes are not refreshable, so a cached one plays offline`() {
         assertFalse(genreMix("Jazz mix", cached = true).refreshable)
         val owned = listOf(genreMix("A mix", cached = false), genreMix("B mix", cached = true))
-        val names = buildGenreMixRow(owned, offline = true)
-            .filterIsInstance<PlaylistRowItem.Real>().map { it.playlist.name }
+        val names =
+            buildGenreMixRow(owned, offline = true)
+                .filterIsInstance<PlaylistRowItem.Real>()
+                .map { it.playlist.name }
         assertEquals(listOf("B mix", "A mix"), names)
         assertTrue(buildGenreMixRow(emptyList(), offline = false).isEmpty())
     }

@@ -114,7 +114,7 @@ func (f picksFixture) directory(t *testing.T, id string) (Directory, int) {
 // An artist's folder holds its albums as folders; an album's holds its songs.
 func TestGetMusicDirectory_OpensAnArtistToAlbumsAndAnAlbumToSongs(t *testing.T) {
 	f := seedPicks(t)
-	artistID := uuidToID(f.artist.ID)
+	artistID := f.artist.ID.String()
 
 	dir, code := f.directory(t, artistID)
 	if code != 0 {
@@ -133,7 +133,7 @@ func TestGetMusicDirectory_OpensAnArtistToAlbumsAndAnAlbumToSongs(t *testing.T) 
 		}
 	}
 
-	paper := uuidToID(f.albums["Paper Boats"].ID)
+	paper := f.albums["Paper Boats"].ID.String()
 	if dir.Children[2].ID != paper || dir.Children[2].Year != 2012 {
 		t.Errorf("Paper Boats folder = %+v, want id %s and year 2012", dir.Children[2], paper)
 	}
@@ -153,7 +153,7 @@ func TestGetMusicDirectory_OpensAnArtistToAlbumsAndAnAlbumToSongs(t *testing.T) 
 		}
 	}
 
-	if _, code := f.directory(t, uuidToID(f.tracks["Gale"].ID)); code != ErrDataNotFound {
+	if _, code := f.directory(t, f.tracks["Gale"].ID.String()); code != ErrDataNotFound {
 		t.Errorf("a song id: code %d, want %d", code, ErrDataNotFound)
 	}
 	if _, code := f.directory(t, ""); code != ErrMissingParameter {
@@ -174,7 +174,7 @@ func TestGetAlbumList_IsAlbumList2AsFolders(t *testing.T) {
 		t.Errorf("albums = %v, want %v", names, want)
 	}
 	for _, a := range got.AlbumList.Albums {
-		if !a.IsDir || a.Artist != "Tin Orchard" || a.Parent != uuidToID(f.artist.ID) {
+		if !a.IsDir || a.Artist != "Tin Orchard" || a.Parent != f.artist.ID.String() {
 			t.Errorf("album %s: isDir=%v artist=%q parent=%q, want a folder under Tin Orchard", a.Title, a.IsDir, a.Artist, a.Parent)
 		}
 	}

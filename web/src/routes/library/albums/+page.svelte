@@ -5,8 +5,7 @@
   import AlphaLibrary from '#lib/components/AlphaLibrary.svelte';
   import type { AlbumRef } from '#lib/api/types.js';
 
-  const queryStore = createAlbumsAlphaInfiniteQuery();
-  const query = $derived($queryStore);
+  const query = createAlbumsAlphaInfiniteQuery();
 </script>
 
 <svelte:head><title>{pageTitle('Library · Albums')}</title></svelte:head>

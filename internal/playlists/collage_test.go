@@ -4,7 +4,6 @@ import (
 	"context"
 	"image"
 	_ "image/jpeg"
-	"io"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -18,7 +17,7 @@ import (
 
 func TestGenerateCollage_EmptyPlaylist(t *testing.T) {
 	pool := dbtest.Pool(t)
-	user := seedUser(t, pool, "alice")
+	user := dbtest.SeedUser(t, pool, "alice")
 	dir := t.TempDir()
 	svc := playlists.NewService(pool, nil, dir)
 
@@ -38,7 +37,7 @@ func TestGenerateCollage_EmptyPlaylist(t *testing.T) {
 
 func TestGenerateCollage_OneTrack(t *testing.T) {
 	pool := dbtest.Pool(t)
-	user := seedUser(t, pool, "alice")
+	user := dbtest.SeedUser(t, pool, "alice")
 	tk := seedTrack(t, pool, "Prismatic", "FoO")
 	dir := t.TempDir()
 	svc := playlists.NewService(pool, nil, dir)
@@ -82,7 +81,7 @@ func TestGenerateCollage_OneTrack(t *testing.T) {
 func TestRedrawUserPlaylistCollages_DrawsAMissingCollage(t *testing.T) {
 	pool := dbtest.Pool(t)
 	ctx := context.Background()
-	user := seedUser(t, pool, "alice")
+	user := dbtest.SeedUser(t, pool, "alice")
 	tk := seedTrack(t, pool, "Prismatic", "FoO")
 	dir := t.TempDir()
 	svc := playlists.NewService(pool, nil, dir)
@@ -101,7 +100,7 @@ func TestRedrawUserPlaylistCollages_DrawsAMissingCollage(t *testing.T) {
 		t.Fatalf("remove covers: %v", err)
 	}
 
-	playlists.RedrawUserPlaylistCollages(ctx, pool, slog.New(slog.NewTextHandler(io.Discard, nil)), user.ID, dir)
+	playlists.RedrawUserPlaylistCollages(ctx, pool, slog.New(slog.DiscardHandler), user.ID, dir)
 
 	got, err := svc.Get(ctx, user.ID, pl.ID)
 	if err != nil {

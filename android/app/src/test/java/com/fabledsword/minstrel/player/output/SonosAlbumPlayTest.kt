@@ -11,9 +11,10 @@ import kotlin.test.assertEquals
  * that a track with no album counts as none.
  */
 class SonosAlbumPlayTest {
-
-    private fun t(album: String, n: Int?) =
-        TrackRef(id = "$album-$n", title = "", albumId = album, artistId = "", trackNumber = n)
+    private fun t(
+        album: String,
+        n: Int?,
+    ) = TrackRef(id = "$album-$n", title = "", albumId = album, artistId = "", trackNumber = n)
 
     private fun asAlbum(queue: List<TrackRef>) = queue.indices.map { SonosQueueLoader.playingAsAlbum(queue, it) }
 

@@ -2,7 +2,7 @@
   import SectionLayout from '#lib/components/SectionLayout.svelte';
   import SectionRail from '#lib/components/SectionRail.svelte';
 
-  let { children } = $props<{ children: import('svelte').Snippet }>();
+  let { children }: { children: import('svelte').Snippet } = $props();
 
   // Settings: one page per section down a left rail, laid out as
   // the Collection is. Account is first and is where /settings lands. The

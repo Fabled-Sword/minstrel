@@ -35,7 +35,10 @@ interface CachedNotificationDao {
     }
 
     @Query("UPDATE cached_notifications SET readAt = :at WHERE id = :id AND readAt IS NULL")
-    suspend fun markRead(id: String, at: Instant)
+    suspend fun markRead(
+        id: String,
+        at: Instant,
+    )
 
     @Query("UPDATE cached_notifications SET readAt = :at WHERE readAt IS NULL")
     suspend fun markAllRead(at: Instant)

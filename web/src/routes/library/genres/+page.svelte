@@ -12,8 +12,7 @@
   import EmptyState from '#lib/components/EmptyState.svelte';
   import QuickFilter from '#lib/components/QuickFilter.svelte';
 
-  const indexStore = createGenresQuery();
-  const index = $derived($indexStore);
+  const index = createGenresQuery();
   const genres = $derived(index.data ?? []);
 
   // Selection rides a query parameter rather than a route segment: "Rock/Pop"
@@ -53,8 +52,8 @@
     return list; // server order: count DESC, then name
   });
 
-  const albumsStore = $derived(selected ? createAlbumsByGenreInfiniteQuery(selected) : null);
-  const albums = $derived(albumsStore ? $albumsStore : null);
+  const albumsQ = createAlbumsByGenreInfiniteQuery(() => selected);
+  const albums = $derived(selected ? albumsQ : null);
 
   function genreHref(genre: string): string {
     return `/library/genres?g=${encodeURIComponent(genre)}`;

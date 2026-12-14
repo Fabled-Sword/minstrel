@@ -3,7 +3,6 @@ package playevents
 import (
 	"context"
 	"encoding/json"
-	"io"
 	"log/slog"
 	"testing"
 	"time"
@@ -52,7 +51,7 @@ func newFixture(t *testing.T, durationMs int32) fixture {
 	return fixture{
 		pool:  pool,
 		q:     q,
-		w:     NewWriter(pool, slog.New(slog.NewTextHandler(io.Discard, nil)), 30*time.Minute, 0.5, 30000),
+		w:     NewWriter(pool, slog.New(slog.DiscardHandler), 30*time.Minute, 0.5, 30000),
 		user:  u.ID,
 		track: tr.ID,
 	}

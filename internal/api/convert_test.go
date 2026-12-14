@@ -9,43 +9,6 @@ import (
 	"github.com/Fabled-Sword/minstrel/internal/db/dbq"
 )
 
-func TestUUIDToString(t *testing.T) {
-	var u pgtype.UUID
-	if err := u.Scan("00112233-4455-6677-8899-aabbccddeeff"); err != nil {
-		t.Fatalf("scan: %v", err)
-	}
-	got := uuidToString(u)
-	want := "00112233-4455-6677-8899-aabbccddeeff"
-	if got != want {
-		t.Errorf("uuidToString = %q, want %q", got, want)
-	}
-
-	var zero pgtype.UUID
-	if s := uuidToString(zero); s != "" {
-		t.Errorf("uuidToString(invalid) = %q, want empty", s)
-	}
-}
-
-func TestParseUUID(t *testing.T) {
-	u, ok := parseUUID("00112233-4455-6677-8899-aabbccddeeff")
-	if !ok || !u.Valid {
-		t.Fatalf("parseUUID valid: ok=%v valid=%v", ok, u.Valid)
-	}
-	if _, ok := parseUUID("not-a-uuid"); ok {
-		t.Error("parseUUID accepted garbage")
-	}
-	if _, ok := parseUUID(""); ok {
-		t.Error("parseUUID accepted empty string")
-	}
-}
-
-func TestYearFromDate(t *testing.T) {
-	var d pgtype.Date
-	if y := yearFromDate(d); y != 0 {
-		t.Errorf("yearFromDate(invalid) = %d, want 0", y)
-	}
-}
-
 func TestDurationMsToSec(t *testing.T) {
 	cases := []struct {
 		ms   int32

@@ -91,8 +91,9 @@ data class SyncDeletesWire(
  * from there. The empty-delta case is signaled by HTTP 204 — the
  * SyncController handles that without parsing.
  *
- * 410 Gone means the cursor is too old to be useful; SyncController
- * destructively wipes the cache and retries from cursor=0.
+ * 410 Gone means the cursor is past anything the server has handed out
+ * (a server restored from an older backup); SyncController resets the
+ * cursor and retries from cursor=0.
  */
 @Serializable
 data class SyncResponseWire(

@@ -3,7 +3,6 @@ package server
 import (
 	"context"
 	"encoding/json"
-	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -22,7 +21,7 @@ import (
 )
 
 func TestHealthz(t *testing.T) {
-	s := New(slog.New(slog.NewTextHandler(io.Discard, nil)), nil, nil, subsonic.Config{}, config.EventsConfig{}, config.RecommendationConfig{}, "", config.BrandingConfig{}, nil, nil, nil, library.RunScanConfig{})
+	s := New(slog.New(slog.DiscardHandler), nil, nil, subsonic.Config{}, config.EventsConfig{}, config.RecommendationConfig{}, "", config.BrandingConfig{}, nil, nil, nil, library.RunScanConfig{})
 	ts := httptest.NewServer(s.Router())
 	defer ts.Close()
 
@@ -74,7 +73,7 @@ func TestHealthz_IncludesMinClientVersion(t *testing.T) {
 // but an unknown /api or /rest path is a 404 that is never HTML, so an API
 // client never parses the web app as an answer.
 func TestRouter_TheWebAppAndTheAPIsKeepTheirOwnPaths(t *testing.T) {
-	s := New(slog.New(slog.NewTextHandler(io.Discard, nil)), nil, nil, subsonic.Config{}, config.EventsConfig{}, config.RecommendationConfig{}, "", config.BrandingConfig{}, nil, nil, nil, library.RunScanConfig{})
+	s := New(slog.New(slog.DiscardHandler), nil, nil, subsonic.Config{}, config.EventsConfig{}, config.RecommendationConfig{}, "", config.BrandingConfig{}, nil, nil, nil, library.RunScanConfig{})
 	ts := httptest.NewServer(s.Router())
 	defer ts.Close()
 	for _, tc := range []struct {
@@ -144,7 +143,7 @@ func TestRouter_AdminSubtreeNotShadowed(t *testing.T) {
 		t.Fatalf("insert session: %v", err)
 	}
 
-	s := New(slog.New(slog.NewTextHandler(io.Discard, nil)), pool,
+	s := New(slog.New(slog.DiscardHandler), pool,
 		stubScanner{}, subsonic.Config{}, config.EventsConfig{}, config.RecommendationConfig{}, "", config.BrandingConfig{}, nil, nil, nil, library.RunScanConfig{})
 	ts := httptest.NewServer(s.Router())
 	defer ts.Close()

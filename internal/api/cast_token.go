@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/Fabled-Sword/minstrel/internal/apierror"
+	"github.com/Fabled-Sword/minstrel/internal/db"
 	"github.com/Fabled-Sword/minstrel/internal/db/dbq"
 	"github.com/Fabled-Sword/minstrel/internal/library"
 )
@@ -110,7 +111,7 @@ func (h *handlers) handleCastStreamToken(w http.ResponseWriter, r *http.Request)
 	if !decodeBody(w, r, &req) {
 		return
 	}
-	trackUUID, ok := parseUUID(req.TrackID)
+	trackUUID, ok := db.ParseUUID(req.TrackID)
 	if !ok || !trackUUID.Valid {
 		writeErr(w, apierror.BadRequest("invalid_track_id", "trackId must be a UUID"))
 		return

@@ -26,41 +26,41 @@ const SET_KEY_BY_KIND: Record<EntityKind, keyof LikedIdsResponse> = {
 };
 
 export function createLikedIdsQuery() {
-  return createQuery({
+  return createQuery(() => ({
     queryKey: qk.likedIds(),
     queryFn: () => api.get<LikedIdsResponse>('/api/likes/ids'),
     staleTime: 60_000
-  });
+  }));
 }
 
 export function createLikedTracksInfiniteQuery() {
-  return createInfiniteQuery({
+  return createInfiniteQuery(() => ({
     queryKey: qk.likedTracks(),
     queryFn: ({ pageParam = 0 }) =>
       api.get<Page<TrackRef>>(`/api/likes/tracks?limit=${ARTIST_PAGE_SIZE}&offset=${pageParam}`),
     initialPageParam: 0,
     getNextPageParam: pageGetNextPageParam<TrackRef>()
-  });
+  }));
 }
 
 export function createLikedAlbumsInfiniteQuery() {
-  return createInfiniteQuery({
+  return createInfiniteQuery(() => ({
     queryKey: qk.likedAlbums(),
     queryFn: ({ pageParam = 0 }) =>
       api.get<Page<AlbumRef>>(`/api/likes/albums?limit=${ARTIST_PAGE_SIZE}&offset=${pageParam}`),
     initialPageParam: 0,
     getNextPageParam: pageGetNextPageParam<AlbumRef>()
-  });
+  }));
 }
 
 export function createLikedArtistsInfiniteQuery() {
-  return createInfiniteQuery({
+  return createInfiniteQuery(() => ({
     queryKey: qk.likedArtists(),
     queryFn: ({ pageParam = 0 }) =>
       api.get<Page<ArtistRef>>(`/api/likes/artists?limit=${ARTIST_PAGE_SIZE}&offset=${pageParam}`),
     initialPageParam: 0,
     getNextPageParam: pageGetNextPageParam<ArtistRef>()
-  });
+  }));
 }
 
 // setLiked marks one id liked or not in the cached liked sets, leaving every

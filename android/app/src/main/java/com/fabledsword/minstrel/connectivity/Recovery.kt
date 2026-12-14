@@ -19,9 +19,10 @@ import kotlinx.coroutines.flow.map
  * heals itself the moment connectivity returns instead of sitting in the
  * failed state until a manual pull-to-refresh.
  */
-fun NetworkStatusController.recoveries(): Flow<Unit> = state
-    .map { it == ServerHealth.Healthy }
-    .distinctUntilChanged()
-    .drop(1)
-    .filter { it }
-    .map { }
+fun NetworkStatusController.recoveries(): Flow<Unit> =
+    state
+        .map { it == ServerHealth.Healthy }
+        .distinctUntilChanged()
+        .drop(1)
+        .filter { it }
+        .map { }

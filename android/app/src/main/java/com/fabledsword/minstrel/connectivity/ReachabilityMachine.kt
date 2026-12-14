@@ -41,7 +41,6 @@ internal const val CORROBORATION_MIN_SPACING_MS = 3_000L
  * sustained-time backstop.
  */
 class ReachabilityMachine {
-
     private enum class Reachability { Reachable, Unstable, Unreachable }
 
     private var linkUp = true
@@ -89,12 +88,13 @@ class ReachabilityMachine {
         }
     }
 
-    fun health(): ServerHealth = when {
-        !linkUp -> ServerHealth.Offline
-        reachability == Reachability.Reachable -> ServerHealth.Healthy
-        reachability == Reachability.Unstable -> ServerHealth.Unstable
-        else -> ServerHealth.ServerDown
-    }
+    fun health(): ServerHealth =
+        when {
+            !linkUp -> ServerHealth.Offline
+            reachability == Reachability.Reachable -> ServerHealth.Healthy
+            reachability == Reachability.Unstable -> ServerHealth.Unstable
+            else -> ServerHealth.ServerDown
+        }
 
     private fun shouldEscalate(nowMs: Long): Boolean {
         val corroborated = recentOpFailures.size >= CORROBORATION_OP_THRESHOLD

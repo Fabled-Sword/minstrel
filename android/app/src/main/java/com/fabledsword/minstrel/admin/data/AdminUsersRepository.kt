@@ -16,26 +16,33 @@ import javax.inject.Singleton
  * admin repositories.
  */
 @Singleton
-class AdminUsersRepository @Inject constructor(
-    retrofit: Retrofit,
-) {
-    private val api: AdminUsersApi = retrofit.create()
+class AdminUsersRepository
+    @Inject
+    constructor(
+        retrofit: Retrofit,
+    ) {
+        private val api: AdminUsersApi = retrofit.create()
 
-    suspend fun list(): List<AdminUserRef> = api.list().users.map { it.toDomain() }
+        suspend fun list(): List<AdminUserRef> = api.list().users.map { it.toDomain() }
 
-    suspend fun setAdmin(id: String, isAdmin: Boolean) =
-        api.setAdmin(id, SetAdminBody(isAdmin))
+        suspend fun setAdmin(
+            id: String,
+            isAdmin: Boolean,
+        ) = api.setAdmin(id, SetAdminBody(isAdmin))
 
-    suspend fun resetPassword(id: String, newPassword: String) =
-        api.resetPassword(id, ResetPasswordBody(newPassword))
+        suspend fun resetPassword(
+            id: String,
+            newPassword: String,
+        ) = api.resetPassword(id, ResetPasswordBody(newPassword))
 
-    suspend fun delete(id: String) = api.delete(id)
-}
+        suspend fun delete(id: String) = api.delete(id)
+    }
 
-private fun AdminUserWire.toDomain(): AdminUserRef = AdminUserRef(
-    id = id,
-    username = username,
-    displayName = displayName,
-    isAdmin = isAdmin,
-    createdAt = createdAt,
-)
+private fun AdminUserWire.toDomain(): AdminUserRef =
+    AdminUserRef(
+        id = id,
+        username = username,
+        displayName = displayName,
+        isAdmin = isAdmin,
+        createdAt = createdAt,
+    )

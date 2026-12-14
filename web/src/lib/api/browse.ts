@@ -26,20 +26,20 @@ export async function listAlbumYears(): Promise<YearCount[]> {
 // The indexes are cached, so bouncing between browse and a drill-down doesn't
 // refetch them.
 export function createGenresQuery() {
-  return createQuery({
+  return createQuery(() => ({
     queryKey: qk.genres(),
     queryFn: listGenres,
     // Genres only change when the library is rescanned.
     staleTime: 5 * 60_000
-  });
+  }));
 }
 
 export function createAlbumYearsQuery() {
-  return createQuery({
+  return createQuery(() => ({
     queryKey: qk.albumYears(),
     queryFn: listAlbumYears,
     staleTime: 5 * 60_000
-  });
+  }));
 }
 
 // Genre travels as a QUERY parameter, never a path segment. Raw ID3 genres
@@ -80,20 +80,24 @@ export async function listAlbumsByYear(
 // selection: `$derived(genre ? createAlbumsByGenreInfiniteQuery(genre) : null)`.
 // Each selection has its own cache key, so a late page for the previous one
 // never lands in the current list.
-export function createAlbumsByGenreInfiniteQuery(genre: string) {
-  return createInfiniteQuery({
-    queryKey: qk.albumsByGenre(genre),
-    queryFn: ({ pageParam = 0 }) => listAlbumsByGenre(genre, BROWSE_PAGE_SIZE, pageParam),
+// Loads nothing until a genre is chosen (an empty name).
+export function createAlbumsByGenreInfiniteQuery(genre: () => string) {
+  return createInfiniteQuery(() => ({
+    queryKey: qk.albumsByGenre(genre()),
+    queryFn: ({ pageParam = 0 }) => listAlbumsByGenre(genre(), BROWSE_PAGE_SIZE, pageParam),
+    enabled: genre() !== '',
     initialPageParam: 0,
     getNextPageParam: pageGetNextPageParam<AlbumRef>()
-  });
+  }));
 }
 
-export function createAlbumsByYearInfiniteQuery(year: number) {
-  return createInfiniteQuery({
-    queryKey: qk.albumsByYear(year),
-    queryFn: ({ pageParam = 0 }) => listAlbumsByYear(year, BROWSE_PAGE_SIZE, pageParam),
+// Loads nothing until a year is chosen (null).
+export function createAlbumsByYearInfiniteQuery(year: () => number | null) {
+  return createInfiniteQuery(() => ({
+    queryKey: qk.albumsByYear(year() ?? 0),
+    queryFn: ({ pageParam = 0 }) => listAlbumsByYear(year() ?? 0, BROWSE_PAGE_SIZE, pageParam),
+    enabled: year() !== null,
     initialPageParam: 0,
     getNextPageParam: pageGetNextPageParam<AlbumRef>()
-  });
+  }));
 }

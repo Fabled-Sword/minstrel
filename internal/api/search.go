@@ -9,6 +9,7 @@ import (
 
 	"github.com/Fabled-Sword/minstrel/internal/apierror"
 	"github.com/Fabled-Sword/minstrel/internal/auth"
+	"github.com/Fabled-Sword/minstrel/internal/db"
 	"github.com/Fabled-Sword/minstrel/internal/db/dbq"
 )
 
@@ -29,10 +30,8 @@ func (h *handlers) handleSearch(w http.ResponseWriter, r *http.Request) {
 	}
 
 	dbQ := dbq.New(h.pool)
-	needle := &q
-
 	artists, err := dbQ.SearchArtists(r.Context(), dbq.SearchArtistsParams{
-		Column1: needle, Limit: int32(limit), Offset: int32(offset),
+		Query: q, RowLimit: int32(limit), RowOffset: int32(offset),
 	})
 	if err != nil {
 		h.logger.Error("api: search artists failed", "err", err)
@@ -57,7 +56,7 @@ func (h *handlers) handleSearch(w http.ResponseWriter, r *http.Request) {
 	}
 
 	albums, err := dbQ.SearchAlbums(r.Context(), dbq.SearchAlbumsParams{
-		Column1: needle, Limit: int32(limit), Offset: int32(offset),
+		Query: q, RowLimit: int32(limit), RowOffset: int32(offset),
 	})
 	if err != nil {
 		h.logger.Error("api: search albums failed", "err", err)
@@ -116,7 +115,7 @@ func (h *handlers) handleSearch(w http.ResponseWriter, r *http.Request) {
 // query each). Acceptable at limit=200 page size.
 func (h *handlers) resolveAlbumRefs(ctx context.Context, q *dbq.Queries, albums []dbq.Album) ([]AlbumRef, error) {
 	items := make([]AlbumRef, 0, len(albums))
-	names, err := resolveArtistNames(ctx, q, collectArtistIDs(albums))
+	names, err := db.AlbumArtistNames(ctx, q, albums)
 	if err != nil {
 		h.logger.Error("api: resolve artist names failed", "err", err)
 		return nil, err
@@ -129,7 +128,7 @@ func (h *handlers) resolveAlbumRefs(ctx context.Context, q *dbq.Queries, albums 
 		}
 		// durationSec=0: not aggregated for search album refs per spec data
 		// flow.
-		items = append(items, albumRefFrom(a, names[uuidToString(a.ArtistID)], int(count), 0))
+		items = append(items, albumRefFrom(a, names[a.ArtistID.String()], int(count), 0))
 	}
 	return items, nil
 }
@@ -153,34 +152,4 @@ func (h *handlers) resolveTrackRefs(ctx context.Context, q *dbq.Queries, tracks 
 		items = append(items, trackRefFrom(t, album.Title, artist.Name))
 	}
 	return items, nil
-}
-
-// collectArtistIDs extracts the distinct-preserving ordered list of artist
-// ids from a slice of albums. resolveArtistNames dedupes internally.
-func collectArtistIDs(albums []dbq.Album) []pgtype.UUID {
-	ids := make([]pgtype.UUID, 0, len(albums))
-	for _, a := range albums {
-		ids = append(ids, a.ArtistID)
-	}
-	return ids
-}
-
-// resolveArtistNames fetches each distinct artist id and returns a
-// uuid-string → name map. Duplicated from subsonic intentionally.
-func resolveArtistNames(ctx context.Context, q *dbq.Queries, ids []pgtype.UUID) (map[string]string, error) {
-	seen := make(map[string]struct{}, len(ids))
-	out := make(map[string]string, len(ids))
-	for _, id := range ids {
-		key := uuidToString(id)
-		if _, ok := seen[key]; ok {
-			continue
-		}
-		seen[key] = struct{}{}
-		a, err := q.GetArtistByID(ctx, id)
-		if err != nil {
-			return nil, err
-		}
-		out[key] = a.Name
-	}
-	return out, nil
 }

@@ -23,18 +23,20 @@ import javax.inject.Singleton
  * `MinstrelApplication`.
  */
 @Singleton
-class CacheBudgetSync @Inject constructor(
-    likes: LikesRepository,
-    authStore: AuthStore,
-    evictor: TwoBucketCacheEvictor,
-    @ApplicationScope scope: CoroutineScope,
-) {
-    init {
-        scope.launch(Dispatchers.IO) {
-            combine(likes.observeSignedInLikedTrackIds(), authStore.cacheSettings, ::Pair)
-                .collect { (ids, settings) ->
-                    evictor.update(ids, settings.likedCapBytes, settings.rollingCapBytes)
-                }
+class CacheBudgetSync
+    @Inject
+    constructor(
+        likes: LikesRepository,
+        authStore: AuthStore,
+        evictor: TwoBucketCacheEvictor,
+        @ApplicationScope scope: CoroutineScope,
+    ) {
+        init {
+            scope.launch(Dispatchers.IO) {
+                combine(likes.observeSignedInLikedTrackIds(), authStore.cacheSettings, ::Pair)
+                    .collect { (ids, settings) ->
+                        evictor.update(ids, settings.likedCapBytes, settings.rollingCapBytes)
+                    }
+            }
         }
     }
-}

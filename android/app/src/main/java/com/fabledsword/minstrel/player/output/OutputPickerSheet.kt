@@ -61,9 +61,10 @@ fun OutputPickerSheet(
         sheetState = sheetState,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 8.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(
@@ -73,9 +74,10 @@ fun OutputPickerSheet(
                 modifier = Modifier.padding(vertical = 8.dp),
             )
             LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = ROUTE_LIST_MAX_HEIGHT_DP.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = ROUTE_LIST_MAX_HEIGHT_DP.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 items(items = snapshot.available, key = { it.id }) { route ->
@@ -102,20 +104,22 @@ private fun RouteRow(
     isSelected: Boolean,
     onClick: () -> Unit,
 ) {
-    val tint = if (isSelected) {
-        MaterialTheme.colorScheme.primary
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
-    }
+    val tint =
+        if (isSelected) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        }
     Surface(
         onClick = onClick,
         color = MaterialTheme.colorScheme.surface,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 12.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
@@ -155,9 +159,10 @@ private fun RouteRow(
 @Composable
 private fun PermissionHintRow() {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 12.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -178,9 +183,10 @@ private fun PermissionHintRow() {
 @Composable
 private fun MulticastHintRow() {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 12.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -201,13 +207,17 @@ private fun MulticastHintRow() {
 // isSelected (route == the active/selected route) drives the Bluetooth
 // "Connected" subtitle. RouteInfo.connectionState can't — it stays
 // DISCONNECTED for local SYSTEM routes even when they're in use.
-private fun defaultSubtitle(route: OutputRoute, isSelected: Boolean): String = when (route.kind) {
-    OutputRoute.Kind.BuiltIn -> "Phone speaker"
-    OutputRoute.Kind.Wired -> "Wired"
-    OutputRoute.Kind.Bluetooth -> if (isSelected) "Connected" else "Available"
-    OutputRoute.Kind.Cast -> "Cast"
-    OutputRoute.Kind.Other -> "Available"
-}
+private fun defaultSubtitle(
+    route: OutputRoute,
+    isSelected: Boolean,
+): String =
+    when (route.kind) {
+        OutputRoute.Kind.BuiltIn -> "Phone speaker"
+        OutputRoute.Kind.Wired -> "Wired"
+        OutputRoute.Kind.Bluetooth -> if (isSelected) "Connected" else "Available"
+        OutputRoute.Kind.Cast -> "Cast"
+        OutputRoute.Kind.Other -> "Available"
+    }
 
 private const val ROW_ICON_DP = 24
 private const val HINT_ICON_DP = 20

@@ -29,11 +29,11 @@ export async function getAdminSummary(): Promise<AdminSummary> {
 // admin navigation by the layout and every 30s while an admin page is open,
 // so a queue someone just cleared doesn't keep its count for long.
 export function createAdminSummaryQuery() {
-  return createQuery({
+  return createQuery(() => ({
     queryKey: qk.adminSummary(),
     queryFn: getAdminSummary,
     refetchInterval: 30_000
-  });
+  }));
 }
 
 // Admin status: who is listening, the library and disk,
@@ -44,11 +44,11 @@ export async function getAdminStatus(): Promise<AdminStatus> {
 }
 
 export function createAdminStatusQuery() {
-  return createQuery({
+  return createQuery(() => ({
     queryKey: qk.adminStatus(),
     queryFn: getAdminStatus,
     refetchInterval: 15_000
-  });
+  }));
 }
 
 // Admin quarantine --------------------------------------------------------
@@ -81,19 +81,20 @@ export async function listQuarantineActions(
 }
 
 export function createAdminQuarantineQuery() {
-  return createQuery({
+  return createQuery(() => ({
     queryKey: qk.adminQuarantine(),
     queryFn: listAdminQuarantine,
     staleTime: 30_000
-  });
+  }));
 }
 
-export function createQuarantineActionsQuery(limit: number = 50) {
-  return createQuery({
-    queryKey: qk.adminQuarantineActions(limit),
-    queryFn: () => listQuarantineActions(limit),
+export function createQuarantineActionsQuery(limit: () => number = () => 50, enabled: () => boolean = () => true) {
+  return createQuery(() => ({
+    queryKey: qk.adminQuarantineActions(limit()),
+    queryFn: () => listQuarantineActions(limit()),
+    enabled: enabled(),
     staleTime: 60_000
-  });
+  }));
 }
 
 // Admin playback errors ---------------------------------------------------
@@ -116,12 +117,13 @@ export async function resolvePlaybackError(
   );
 }
 
-export function createAdminPlaybackErrorsQuery(resolved: boolean = false) {
-  return createQuery({
-    queryKey: qk.adminPlaybackErrors(resolved),
-    queryFn: () => listAdminPlaybackErrors(resolved),
+export function createAdminPlaybackErrorsQuery(resolved: () => boolean = () => false, enabled: () => boolean = () => true) {
+  return createQuery(() => ({
+    queryKey: qk.adminPlaybackErrors(resolved()),
+    queryFn: () => listAdminPlaybackErrors(resolved()),
+    enabled: enabled(),
     staleTime: 30_000
-  });
+  }));
 }
 
 // Admin cover art ---------------------------------------------------------
@@ -198,12 +200,12 @@ export async function triggerScan(): Promise<TriggerScanResp> {
 // Polls every 3s while a scan is in flight; falls back to a 30s stale-time
 // when idle so the section auto-updates as workers complete each stage.
 export function createScanStatusQuery() {
-  return createQuery({
+  return createQuery(() => ({
     queryKey: qk.scanStatus(),
     queryFn: getScanStatus,
     staleTime: 30_000,
     refetchInterval: 3_000
-  });
+  }));
 }
 
 // Library coverage --------------------------------------------------------
@@ -224,12 +226,12 @@ export async function getCoverageRollup(): Promise<CoverageRollup> {
 // query is cheap server-side (one aggregate per call) and we want
 // the gauge to tick during a scan.
 export function createCoverageQuery() {
-  return createQuery({
+  return createQuery(() => ({
     queryKey: qk.coverage(),
     queryFn: getCoverageRollup,
     staleTime: 30_000,
     refetchInterval: 3_000
-  });
+  }));
 }
 
 // Fingerprint backfill --------------------------------------------
@@ -251,12 +253,12 @@ export async function getFingerprintCoverage(): Promise<FingerprintCoverage> {
 // Polled far less often than the cover gauge: the backfill decodes files two at
 // a time, so the count moves by a few tracks a minute and a 3s poll is noise.
 export function createFingerprintCoverageQuery() {
-  return createQuery({
+  return createQuery(() => ({
     queryKey: qk.fingerprintCoverage(),
     queryFn: getFingerprintCoverage,
     staleTime: 30_000,
     refetchInterval: 30_000
-  });
+  }));
 }
 
 // Fingerprinting settings ------------------------------------------
@@ -489,11 +491,11 @@ export async function researchMissingArt(): Promise<ResearchMissingArtResponse> 
 // Settings rarely change in operator time. 60s staleTime; refetches
 // on window focus + after any mutation rather than polling.
 export function createCoverProvidersQuery() {
-  return createQuery({
+  return createQuery(() => ({
     queryKey: qk.coverProviders(),
     queryFn: getCoverProviders,
     staleTime: 60_000
-  });
+  }));
 }
 
 // Tag-enrichment providers -------------------------------------------------
@@ -550,11 +552,11 @@ export async function testTagProvider(id: string): Promise<TestTagProviderRespon
 }
 
 export function createTagProvidersQuery() {
-  return createQuery({
+  return createQuery(() => ({
     queryKey: qk.tagProviders(),
     queryFn: getTagProviders,
     staleTime: 60_000
-  });
+  }));
 }
 
 // Admin user-management ------------------------------------------------------
@@ -628,17 +630,17 @@ export async function updateUserDebugMode(id: string, enabled: boolean): Promise
 }
 
 export function createAdminUsersQuery() {
-  return createQuery({
+  return createQuery(() => ({
     queryKey: qk.adminUsers(),
     queryFn: listUsers
-  });
+  }));
 }
 
 export function createAdminInvitesQuery() {
-  return createQuery({
+  return createQuery(() => ({
     queryKey: qk.adminInvites(),
     queryFn: listInvites
-  });
+  }));
 }
 
 // SMTP config (U3) ----------------------------------------------------------
@@ -658,7 +660,8 @@ export async function getSMTPConfig(): Promise<SMTPConfig> {
   return api.get<SMTPConfig>('/api/admin/smtp-config');
 }
 
-export async function updateSMTPConfig(input: SMTPConfig): Promise<void> {
+/** A save. An empty password keeps the stored one; clear_password removes it. */
+export async function updateSMTPConfig(input: SMTPConfig & { clear_password?: boolean }): Promise<void> {
   await api.put('/api/admin/smtp-config', input);
 }
 
@@ -667,11 +670,11 @@ export async function testSMTPConfig(): Promise<void> {
 }
 
 export function createSMTPConfigQuery() {
-  return createQuery({
+  return createQuery(() => ({
     queryKey: qk.smtpConfig(),
     queryFn: getSMTPConfig,
     staleTime: 60_000
-  });
+  }));
 }
 
 // Device diagnostics ---------------------------------------------------
@@ -734,23 +737,23 @@ export async function listDiagnosticDevices(userId?: string): Promise<AdminDiagn
   return api.get<AdminDiagnosticDevice[]>(`/api/admin/diagnostics/devices${qs}`);
 }
 
-export function createAdminDiagnosticsQuery(f: DiagnosticsFilter) {
-  return createQuery({
-    queryKey: qk.adminDiagnostics(f as Record<string, string | number | undefined>),
-    queryFn: () => listAdminDiagnostics(f),
+export function createAdminDiagnosticsQuery(f: () => DiagnosticsFilter) {
+  return createQuery(() => ({
+    queryKey: qk.adminDiagnostics(f() as Record<string, string | number | undefined>),
+    queryFn: () => listAdminDiagnostics(f()),
     // An admin enables debug then watches events stream in; a short
     // poll keeps the timeline live without manual refresh.
     refetchInterval: 10_000,
     staleTime: 5_000
-  });
+  }));
 }
 
-export function createDiagnosticDevicesQuery(userId?: string) {
-  return createQuery({
-    queryKey: qk.adminDiagnosticDevices(userId),
-    queryFn: () => listDiagnosticDevices(userId),
+export function createDiagnosticDevicesQuery(userId: () => string | undefined = () => undefined) {
+  return createQuery(() => ({
+    queryKey: qk.adminDiagnosticDevices(userId()),
+    queryFn: () => listDiagnosticDevices(userId()),
     staleTime: 15_000
-  });
+  }));
 }
 
 // Trusted-proxy depth ---------------------------------------------
@@ -809,15 +812,15 @@ export function duplicatesNextOffset(last: AdminDuplicatesResponse): number | un
 
 // Loads as the page scrolls, one tab at a time. Polls so a sweep
 // or resolver pass finishing shows up while an admin is on the page.
-export function createDuplicatesQuery(view: DuplicatesView = 'review') {
-  return createInfiniteQuery({
-    queryKey: qk.adminDuplicates(view),
-    queryFn: ({ pageParam }) => listDuplicates(view, pageParam as number),
+export function createDuplicatesQuery(view: () => DuplicatesView = () => 'review') {
+  return createInfiniteQuery(() => ({
+    queryKey: qk.adminDuplicates(view()),
+    queryFn: ({ pageParam }) => listDuplicates(view(), pageParam as number),
     initialPageParam: 0,
     getNextPageParam: duplicatesNextOffset,
     staleTime: 30_000,
     refetchInterval: 30_000
-  });
+  }));
 }
 
 export async function listResolvedDuplicates(offset: number = 0): Promise<ResolvedDuplicatesResponse> {
@@ -833,13 +836,13 @@ export function resolvedDuplicatesNextOffset(last: ResolvedDuplicatesResponse): 
 
 // What the resolver did by itself, newest first.
 export function createResolvedDuplicatesQuery() {
-  return createInfiniteQuery({
+  return createInfiniteQuery(() => ({
     queryKey: qk.adminResolvedDuplicates(),
     queryFn: ({ pageParam }) => listResolvedDuplicates(pageParam as number),
     initialPageParam: 0,
     getNextPageParam: resolvedDuplicatesNextOffset,
     staleTime: 60_000
-  });
+  }));
 }
 
 export async function runDuplicateSweep(): Promise<{ started: boolean }> {
@@ -894,12 +897,12 @@ export async function listMissingFiles(
 //
 // staleTime is generous because this list only changes when a scan runs —
 // no point re-fetching on every focus like a live triage queue.
-export function createMissingFilesQuery(offset: number = 0, limit: number = 50) {
-  return createQuery({
-    queryKey: qk.adminMissingFiles(offset),
-    queryFn: () => listMissingFiles(offset, limit),
+export function createMissingFilesQuery(offset: () => number = () => 0, limit: () => number = () => 50) {
+  return createQuery(() => ({
+    queryKey: qk.adminMissingFiles(offset()),
+    queryFn: () => listMissingFiles(offset(), limit()),
     staleTime: 120_000
-  });
+  }));
 }
 
 // Forgets tracks waiting for a file, for good: each goes with its likes, plays
@@ -931,13 +934,13 @@ export function suspectSourcesNextOffset(last: AdminSuspectResponse): number | u
 // Loads as the page scrolls. Changes only when files are added or
 // removed, so it is not re-fetched on every focus.
 export function createSuspectSourcesQuery() {
-  return createInfiniteQuery({
+  return createInfiniteQuery(() => ({
     queryKey: qk.adminSuspectSources(),
     queryFn: ({ pageParam }) => listSuspectSources(pageParam as number),
     initialPageParam: 0,
     getNextPageParam: suspectSourcesNextOffset,
     staleTime: 120_000
-  });
+  }));
 }
 
 // 'fine' lets a flagged track back into radio and the mixes; 'suspect' holds
@@ -1036,8 +1039,8 @@ export type BackupStatus = {
   music: BackupMusicProgress | null;
 };
 
-/** A save or test. An empty secret_key keeps the stored one. */
-export type BackupUpdate = Omit<BackupConfig, 'has_secret_key'> & { secret_key: string };
+/** A save or test. An empty secret_key keeps the stored one; clear_secret_key removes it. */
+export type BackupUpdate = Omit<BackupConfig, 'has_secret_key'> & { secret_key: string; clear_secret_key?: boolean };
 
 export type BackupTestResult = { backups: number; latest: string | null };
 

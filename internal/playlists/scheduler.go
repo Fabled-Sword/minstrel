@@ -101,7 +101,7 @@ func (s *Scheduler) Start(ctx context.Context) error {
 	for _, u := range users {
 		if err := s.registerLocked(ctx, u.ID, u.Timezone); err != nil {
 			s.logger.Warn("scheduler: register at startup failed",
-				"user_id", uuidStringPL(u.ID), "err", err)
+				"user_id", u.ID.String(), "err", err)
 		}
 	}
 	s.mu.Unlock()
@@ -156,7 +156,7 @@ func (s *Scheduler) registerLocked(ctx context.Context, userID pgtype.UUID, tz s
 	if existing, ok := s.jobs[userID]; ok {
 		if err := s.gocron.RemoveJob(existing); err != nil {
 			s.logger.Warn("scheduler: remove existing job failed",
-				"user_id", uuidStringPL(userID), "err", err)
+				"user_id", userID.String(), "err", err)
 		}
 		delete(s.jobs, userID)
 	}
@@ -204,7 +204,7 @@ func (s *Scheduler) reconcile(ctx context.Context) {
 		if _, ok := s.jobs[id]; !ok {
 			if err := s.registerLocked(ctx, id, tz); err != nil {
 				s.logger.Warn("scheduler: reconcile add failed",
-					"user_id", uuidStringPL(id), "err", err)
+					"user_id", id.String(), "err", err)
 			}
 		}
 	}
@@ -215,7 +215,7 @@ func (s *Scheduler) reconcile(ctx context.Context) {
 			if jobID, exists := s.jobs[id]; exists {
 				if err := s.gocron.RemoveJob(jobID); err != nil {
 					s.logger.Warn("scheduler: reconcile remove failed",
-						"user_id", uuidStringPL(id), "err", err)
+						"user_id", id.String(), "err", err)
 				}
 				delete(s.jobs, id)
 			}
@@ -239,12 +239,12 @@ func (s *Scheduler) runStartupCatchUp(ctx context.Context, users []dbq.ListActiv
 func (s *Scheduler) rebuildUserDaily(ctx context.Context, userID pgtype.UUID, now time.Time) {
 	if err := taste.BuildTasteProfile(ctx, s.pool, s.logger, userID, currentTasteConfig()); err != nil {
 		s.logger.Warn("scheduler: taste profile rebuild failed",
-			"user_id", uuidStringPL(userID), "err", err)
+			"user_id", userID.String(), "err", err)
 	}
 	RedrawUserPlaylistCollages(ctx, s.pool, s.logger, userID, s.dataDir)
 	if err := BuildSystemPlaylists(ctx, s.pool, s.logger, userID, now, s.dataDir); err != nil {
 		s.logger.Warn("scheduler: build failed",
-			"user_id", uuidStringPL(userID), "err", err)
+			"user_id", userID.String(), "err", err)
 		return
 	}
 	// Tell the user's connected clients their home content was regenerated, so
@@ -262,7 +262,7 @@ func (s *Scheduler) publishRebuilt(userID pgtype.UUID) {
 	}
 	s.bus.Publish(eventbus.Event{
 		Kind:   "playlist.system_rebuilt",
-		UserID: uuidStringPL(userID),
+		UserID: userID.String(),
 		Data:   map[string]any{},
 	})
 }

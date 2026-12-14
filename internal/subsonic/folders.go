@@ -6,8 +6,8 @@ import (
 	"net/http"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/Fabled-Sword/minstrel/internal/db"
 	"github.com/Fabled-Sword/minstrel/internal/db/dbq"
 )
 
@@ -58,15 +58,15 @@ type SearchResult2Response struct {
 // albumFolder is an album as a folder inside its artist's.
 func albumFolder(a dbq.Album, artistName string) SongRef {
 	return SongRef{
-		ID:       uuidToID(a.ID),
-		Parent:   uuidToID(a.ArtistID),
+		ID:       a.ID.String(),
+		Parent:   a.ArtistID.String(),
 		Title:    a.Title,
 		Album:    a.Title,
-		AlbumID:  uuidToID(a.ID),
+		AlbumID:  a.ID.String(),
 		Artist:   artistName,
-		ArtistID: uuidToID(a.ArtistID),
+		ArtistID: a.ArtistID.String(),
 		CoverArt: coverArtID(a),
-		Year:     yearFromDate(a.ReleaseDate),
+		Year:     db.Year(a.ReleaseDate),
 		Created:  timestamptzToRFC3339(a.CreatedAt),
 		IsDir:    true,
 	}
@@ -78,16 +78,12 @@ func albumFolders(ctx context.Context, q *dbq.Queries, albums []dbq.Album) ([]So
 	if len(albums) == 0 {
 		return out, nil
 	}
-	ids := make([]pgtype.UUID, 0, len(albums))
-	for _, a := range albums {
-		ids = append(ids, a.ArtistID)
-	}
-	names, err := resolveArtistNames(ctx, q, ids)
+	names, err := db.AlbumArtistNames(ctx, q, albums)
 	if err != nil {
 		return nil, err
 	}
 	for _, a := range albums {
-		out = append(out, albumFolder(a, names[uuidToID(a.ArtistID)]))
+		out = append(out, albumFolder(a, names[a.ArtistID.String()]))
 	}
 	return out, nil
 }
@@ -95,14 +91,8 @@ func albumFolders(ctx context.Context, q *dbq.Queries, albums []dbq.Album) ([]So
 // getMusicDirectory opens a folder: an artist id gives the artist's albums,
 // an album id gives the album's songs.
 func (b *browseHandlers) getMusicDirectory(w http.ResponseWriter, r *http.Request) {
-	idStr := r.URL.Query().Get("id")
-	if idStr == "" {
-		WriteFail(w, r, ErrMissingParameter, "Missing required parameter: id")
-		return
-	}
-	id, ok := parseUUID(idStr)
+	id, ok := requireID(w, r, "Directory not found")
 	if !ok {
-		WriteFail(w, r, ErrDataNotFound, "Directory not found")
 		return
 	}
 	q := dbq.New(b.pool)
@@ -122,7 +112,7 @@ func (b *browseHandlers) getMusicDirectory(w http.ResponseWriter, r *http.Reques
 		}
 		Write(w, r, DirectoryResponse{
 			Envelope:  NewEnvelope("ok"),
-			Directory: Directory{ID: uuidToID(artist.ID), Name: artist.Name, Children: children},
+			Directory: Directory{ID: artist.ID.String(), Name: artist.Name, Children: children},
 		})
 		return
 	case !errors.Is(err, pgx.ErrNoRows):
@@ -152,7 +142,7 @@ func (b *browseHandlers) getMusicDirectory(w http.ResponseWriter, r *http.Reques
 	Write(w, r, DirectoryResponse{
 		Envelope: NewEnvelope("ok"),
 		Directory: Directory{
-			ID: uuidToID(album.ID), Parent: uuidToID(album.ArtistID), Name: album.Title, Children: songs,
+			ID: album.ID.String(), Parent: album.ArtistID.String(), Name: album.Title, Children: songs,
 		},
 	})
 }

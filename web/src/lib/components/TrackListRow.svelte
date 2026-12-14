@@ -7,7 +7,7 @@
   // (selection, reorder, remove); this component owns how a row looks, so
   // the lists cannot drift apart.
   import type { Snippet } from 'svelte';
-  import { Plus, Radio } from 'lucide-svelte';
+  import { Plus, Radio } from '@lucide/svelte';
   import type { TrackRef } from '#lib/api/types.js';
   import { formatDuration } from '#lib/media/duration.js';
   import { player, enqueueTrack, playRadio } from '#lib/player/store.svelte.js';

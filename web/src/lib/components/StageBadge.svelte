@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Loader2, Check } from 'lucide-svelte';
+  import { Loader2, Check } from '@lucide/svelte';
 
   type Props = { state: 'pending' | 'in_progress' | 'done' | 'skipped' };
   let { state }: Props = $props();

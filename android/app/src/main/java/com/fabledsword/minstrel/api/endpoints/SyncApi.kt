@@ -11,7 +11,8 @@ import retrofit2.http.Query
  * branches on:
  *   - 200: parsed body with cursor + upserts + deletes
  *   - 204: no changes since the cursor; advance lastSyncAt only
- *   - 410: cursor is too old; wipe + retry with cursor=0
+ *   - 410: cursor is past anything the server has handed out (a server
+ *     restored from an older backup); retry with cursor=0
  *
  * The Retrofit return type is `Response<SyncResponseWire>` so the
  * controller can read `code()` directly instead of having to wrap
@@ -19,5 +20,7 @@ import retrofit2.http.Query
  */
 interface SyncApi {
     @GET("api/library/sync")
-    suspend fun sync(@Query("since") since: Long): Response<SyncResponseWire>
+    suspend fun sync(
+        @Query("since") since: Long,
+    ): Response<SyncResponseWire>
 }

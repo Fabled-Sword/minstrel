@@ -13,7 +13,6 @@ import kotlin.test.assertTrue
  * from the list the user curated.
  */
 class PlaylistTrackAvailabilityTest {
-
     private fun row(
         position: Int = 0,
         trackId: String? = "t-$position",
@@ -59,12 +58,13 @@ class PlaylistTrackAvailabilityTest {
 
     @Test
     fun `queue building drops both kinds of dead row and keeps the rest`() {
-        val queue = listOf(
-            row(position = 0),
-            row(position = 1, trackId = null, streamUrl = null),
-            row(position = 2, unavailable = true, streamUrl = null),
-            row(position = 3),
-        ).toPlayableTrackRefs()
+        val queue =
+            listOf(
+                row(position = 0),
+                row(position = 1, trackId = null, streamUrl = null),
+                row(position = 2, unavailable = true, streamUrl = null),
+                row(position = 3),
+            ).toPlayableTrackRefs()
 
         assertEquals(listOf("t-0", "t-3"), queue.map { it.id })
     }

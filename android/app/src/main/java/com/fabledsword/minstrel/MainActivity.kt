@@ -30,8 +30,8 @@ import com.fabledsword.minstrel.auth.AuthStore
 import com.fabledsword.minstrel.auth.ui.AuthGateViewModel
 import com.fabledsword.minstrel.cache.CachedTrackIds
 import com.fabledsword.minstrel.connectivity.LocalServerHealth
-import com.fabledsword.minstrel.connectivity.ServerHealth
 import com.fabledsword.minstrel.connectivity.NetworkStatusController
+import com.fabledsword.minstrel.connectivity.ServerHealth
 import com.fabledsword.minstrel.nav.DetailSeedCache
 import com.fabledsword.minstrel.nav.LocalDetailSeedCache
 import com.fabledsword.minstrel.nav.Login
@@ -56,8 +56,11 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     @Inject lateinit var seedCache: DetailSeedCache
+
     @Inject lateinit var cachedTrackIds: CachedTrackIds
+
     @Inject lateinit var serverHealth: NetworkStatusController
+
     @Inject lateinit var authStore: AuthStore
 
     // Set when the user taps a notification: the media one asks for the full
@@ -120,8 +123,9 @@ class MainActivity : ComponentActivity() {
             val signedIn = authStore.sessionCookie.map { !it.isNullOrEmpty() }
             combine(signedIn, authStore.backgroundDelivery, ::deliveryWanted).first { it }
             val permission = Manifest.permission.POST_NOTIFICATIONS
-            val granted = ContextCompat.checkSelfPermission(this@MainActivity, permission) ==
-                PackageManager.PERMISSION_GRANTED
+            val granted =
+                ContextCompat.checkSelfPermission(this@MainActivity, permission) ==
+                    PackageManager.PERMISSION_GRANTED
             if (!granted) askToNotify.launch(permission)
         }
     }
@@ -196,7 +200,10 @@ private fun App(
  * request fails.
  */
 @Composable
-private fun SignInWhenSessionRejected(gate: AuthGateViewModel, navController: NavHostController) {
+private fun SignInWhenSessionRejected(
+    gate: AuthGateViewModel,
+    navController: NavHostController,
+) {
     val sessionRejected by gate.sessionRejected.collectAsStateWithLifecycle()
     LaunchedEffect(sessionRejected, navController) {
         if (!sessionRejected) return@LaunchedEffect

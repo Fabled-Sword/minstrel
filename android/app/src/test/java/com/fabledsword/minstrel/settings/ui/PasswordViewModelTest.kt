@@ -17,7 +17,10 @@ import kotlin.test.assertEquals
 class PasswordViewModelTest {
     private val repository: MeRepository = mockk(relaxed = true)
 
-    private fun attempt(next: String, confirm: String): PasswordViewModel =
+    private fun attempt(
+        next: String,
+        confirm: String,
+    ): PasswordViewModel =
         PasswordViewModel(repository).apply {
             setCurrent("old-password")
             setNext(next)

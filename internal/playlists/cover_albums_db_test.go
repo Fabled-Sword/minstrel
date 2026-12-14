@@ -20,7 +20,7 @@ func TestCoverAlbums_DistinctCoveredInTrackOrderCappedAtSix(t *testing.T) {
 	pool := dbtest.Pool(t)
 	ctx := context.Background()
 	q := dbq.New(pool)
-	user := seedUser(t, pool, "covers")
+	user := dbtest.SeedUser(t, pool, "covers")
 	svc := playlists.NewService(pool, nil, t.TempDir())
 
 	// Eight albums, one track each; album B has no art. A second track on
@@ -58,12 +58,12 @@ func TestCoverAlbums_DistinctCoveredInTrackOrderCappedAtSix(t *testing.T) {
 
 	var want []string
 	for _, name := range []string{"A", "C", "D", "E", "F", "G"} {
-		want = append(want, uuidString(tracks[name].AlbumID))
+		want = append(want, tracks[name].AlbumID.String())
 	}
 	ids := func(in []pgtype.UUID) []string {
 		out := make([]string, 0, len(in))
 		for _, id := range in {
-			out = append(out, uuidString(id))
+			out = append(out, id.String())
 		}
 		return out
 	}
@@ -94,7 +94,7 @@ func TestCoverAlbums_DistinctCoveredInTrackOrderCappedAtSix(t *testing.T) {
 func TestCoverAlbums_EmptyPlaylistHasNone(t *testing.T) {
 	pool := dbtest.Pool(t)
 	ctx := context.Background()
-	user := seedUser(t, pool, "nocovers")
+	user := dbtest.SeedUser(t, pool, "nocovers")
 	svc := playlists.NewService(pool, nil, t.TempDir())
 	pl, err := svc.Create(ctx, user.ID, "Empty", "", false)
 	if err != nil {

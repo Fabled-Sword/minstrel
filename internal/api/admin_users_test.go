@@ -58,7 +58,7 @@ func TestAdminUsers_Promote(t *testing.T) {
 	target := seedUser(t, pool, "promtarget", "pw", false)
 
 	body := `{"is_admin": true}`
-	req := httptest.NewRequest(http.MethodPut, "/api/admin/users/"+uuidToString(target.ID)+"/admin",
+	req := httptest.NewRequest(http.MethodPut, "/api/admin/users/"+target.ID.String()+"/admin",
 		bytes.NewReader([]byte(body)))
 	req = withUser(req, admin)
 	rec := httptest.NewRecorder()
@@ -123,7 +123,7 @@ func TestAdminDeleteUser_Happy(t *testing.T) {
 	admin := seedUser(t, pool, "delcaller", "pw", true)
 	target := seedUser(t, pool, "deltarget", "pw", false)
 
-	req := httptest.NewRequest(http.MethodDelete, "/api/admin/users/"+uuidToString(target.ID), nil)
+	req := httptest.NewRequest(http.MethodDelete, "/api/admin/users/"+target.ID.String(), nil)
 	req = withUser(req, admin)
 	rec := httptest.NewRecorder()
 	newAdminUsersRouter(h).ServeHTTP(rec, req)
@@ -148,7 +148,7 @@ func TestAdminDeleteUser_LastAdmin_Refused(t *testing.T) {
 	}
 	soleAdmin := seedUser(t, pool, "soleadmin", "pw", true)
 
-	req := httptest.NewRequest(http.MethodDelete, "/api/admin/users/"+uuidToString(soleAdmin.ID), nil)
+	req := httptest.NewRequest(http.MethodDelete, "/api/admin/users/"+soleAdmin.ID.String(), nil)
 	req = withUser(req, soleAdmin)
 	rec := httptest.NewRecorder()
 	newAdminUsersRouter(h).ServeHTTP(rec, req)
@@ -164,7 +164,7 @@ func TestAdminResetPassword_Happy(t *testing.T) {
 	target := seedUser(t, pool, "rtarget", "oldpw1234", false)
 
 	body := `{"password":"newpassword1"}`
-	req := httptest.NewRequest(http.MethodPost, "/api/admin/users/"+uuidToString(target.ID)+"/reset-password",
+	req := httptest.NewRequest(http.MethodPost, "/api/admin/users/"+target.ID.String()+"/reset-password",
 		bytes.NewReader([]byte(body)))
 	req = withUser(req, admin)
 	rec := httptest.NewRecorder()
@@ -190,7 +190,7 @@ func TestAdminResetPassword_TooShort_400(t *testing.T) {
 	target := seedUser(t, pool, "rstgt", "pw", false)
 
 	body := `{"password":"abc"}`
-	req := httptest.NewRequest(http.MethodPost, "/api/admin/users/"+uuidToString(target.ID)+"/reset-password",
+	req := httptest.NewRequest(http.MethodPost, "/api/admin/users/"+target.ID.String()+"/reset-password",
 		bytes.NewReader([]byte(body)))
 	req = withUser(req, admin)
 	rec := httptest.NewRecorder()
@@ -208,7 +208,7 @@ func TestAdminResetPassword_SignsOutSubsonicApps(t *testing.T) {
 	giveSubsonicPassword(t, h, target)
 	before, _ := subsonicCredentials(t, h, target)
 
-	req := httptest.NewRequest(http.MethodPost, "/api/admin/users/"+uuidToString(target.ID)+"/reset-password",
+	req := httptest.NewRequest(http.MethodPost, "/api/admin/users/"+target.ID.String()+"/reset-password",
 		bytes.NewReader([]byte(`{"password":"newpassword1"}`)))
 	rec := httptest.NewRecorder()
 	newAdminUsersRouter(h).ServeHTTP(rec, withUser(req, admin))
@@ -236,7 +236,7 @@ func TestAdminUsers_DemotingStopsAtTheLastAdmin(t *testing.T) {
 		{caller, http.StatusConflict}, // the last admin stays
 	} {
 		req := withUser(httptest.NewRequest(http.MethodPut,
-			"/api/admin/users/"+uuidToString(step.target.ID)+"/admin",
+			"/api/admin/users/"+step.target.ID.String()+"/admin",
 			bytes.NewReader([]byte(`{"is_admin": false}`))), caller)
 		rec := httptest.NewRecorder()
 		newAdminUsersRouter(h).ServeHTTP(rec, req)

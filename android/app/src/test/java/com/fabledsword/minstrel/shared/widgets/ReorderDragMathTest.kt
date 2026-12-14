@@ -12,7 +12,6 @@ import kotlin.test.assertEquals
  * one row off on one platform only.
  */
 class ReorderDragMathTest {
-
     @ParameterizedTest(name = "{0}px on {1}px rows -> {2}")
     @CsvSource(
         "0, 64, 0",

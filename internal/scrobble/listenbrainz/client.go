@@ -103,29 +103,66 @@ func (c *Client) SubmitListens(ctx context.Context, token string, listens []List
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Token "+token)
 
+	resp, err := c.send(req)
+	if err != nil {
+		return err
+	}
+	_ = resp.Body.Close()
+	return nil
+}
+
+// send runs req and maps ListenBrainz's answer to this package's errors.
+// A 2xx returns the response, whose body the caller reads and closes. A 401
+// is ErrAuth, a 429 a RetryAfterError, a 5xx or a request that never got an
+// answer ErrTransient, and any other status ErrPermanent.
+func (c *Client) send(req *http.Request) (*http.Response, error) {
 	httpClient := c.HTTP
 	if httpClient == nil {
 		httpClient = http.DefaultClient
 	}
 	resp, err := httpClient.Do(req)
 	if err != nil {
-		return fmt.Errorf("%w: %v", ErrTransient, err)
+		return nil, fmt.Errorf("%w: %v", ErrTransient, err)
+	}
+	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
+		return resp, nil
+	}
+	_ = resp.Body.Close()
+	switch {
+	case resp.StatusCode == http.StatusUnauthorized:
+		return nil, ErrAuth
+	case resp.StatusCode == http.StatusTooManyRequests:
+		return nil, &RetryAfterError{Wait: parseRetryAfter(resp.Header.Get("Retry-After"))}
+	case resp.StatusCode >= 500:
+		return nil, fmt.Errorf("%w: status %d", ErrTransient, resp.StatusCode)
+	default:
+		return nil, fmt.Errorf("%w: status %d", ErrPermanent, resp.StatusCode)
+	}
+}
+
+// labsGet fetches one Labs endpoint for an MBID and decodes the JSON list it
+// answers with. endpoint is the path ("similar-artists"), param the query
+// name the MBID goes in, and algorithm the endpoint's algorithm enum.
+func labsGet[T any](ctx context.Context, c *Client, endpoint, param, mbid, algorithm string) ([]T, error) {
+	base := c.LabsBaseURL
+	if base == "" {
+		base = defaultLabsBaseURL
+	}
+	url := fmt.Sprintf("%s/%s/json?%s=%s&algorithm=%s", base, endpoint, param, mbid, algorithm)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return nil, fmt.Errorf("listenbrainz: build %s request: %w", endpoint, err)
+	}
+	resp, err := c.send(req)
+	if err != nil {
+		return nil, err
 	}
 	defer func() { _ = resp.Body.Close() }()
-
-	switch {
-	case resp.StatusCode >= 200 && resp.StatusCode < 300:
-		return nil
-	case resp.StatusCode == http.StatusUnauthorized:
-		return ErrAuth
-	case resp.StatusCode == http.StatusTooManyRequests:
-		wait := parseRetryAfter(resp.Header.Get("Retry-After"))
-		return &RetryAfterError{Wait: wait}
-	case resp.StatusCode >= 500:
-		return fmt.Errorf("%w: status %d", ErrTransient, resp.StatusCode)
-	default:
-		return fmt.Errorf("%w: status %d", ErrPermanent, resp.StatusCode)
+	var out []T
+	if derr := json.NewDecoder(resp.Body).Decode(&out); derr != nil {
+		return nil, fmt.Errorf("%w: decode %s: %v", ErrTransient, endpoint, derr)
 	}
+	return out, nil
 }
 
 func parseRetryAfter(header string) time.Duration {
@@ -211,43 +248,7 @@ type SimilarRecording struct {
 // caller applies its own top-K. Returns the same typed errors as
 // SubmitListens.
 func (c *Client) SimilarRecordings(ctx context.Context, mbid string, _ int) ([]SimilarRecording, error) {
-	base := c.LabsBaseURL
-	if base == "" {
-		base = defaultLabsBaseURL
-	}
-	url := fmt.Sprintf("%s/similar-recordings/json?recording_mbids=%s&algorithm=%s",
-		base, mbid, lbSimilarRecordingsAlgorithm)
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
-	if err != nil {
-		return nil, fmt.Errorf("listenbrainz: build similar-recordings request: %w", err)
-	}
-
-	httpClient := c.HTTP
-	if httpClient == nil {
-		httpClient = http.DefaultClient
-	}
-	resp, err := httpClient.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("%w: %v", ErrTransient, err)
-	}
-	defer func() { _ = resp.Body.Close() }()
-
-	switch {
-	case resp.StatusCode >= 200 && resp.StatusCode < 300:
-		var out []SimilarRecording
-		if derr := json.NewDecoder(resp.Body).Decode(&out); derr != nil {
-			return nil, fmt.Errorf("%w: decode similar-recordings: %v", ErrTransient, derr)
-		}
-		return out, nil
-	case resp.StatusCode == http.StatusUnauthorized:
-		return nil, ErrAuth
-	case resp.StatusCode == http.StatusTooManyRequests:
-		return nil, &RetryAfterError{Wait: parseRetryAfter(resp.Header.Get("Retry-After"))}
-	case resp.StatusCode >= 500:
-		return nil, fmt.Errorf("%w: status %d", ErrTransient, resp.StatusCode)
-	default:
-		return nil, fmt.Errorf("%w: status %d", ErrPermanent, resp.StatusCode)
-	}
+	return labsGet[SimilarRecording](ctx, c, "similar-recordings", "recording_mbids", mbid, lbSimilarRecordingsAlgorithm)
 }
 
 // lbSimilarArtistsAlgorithm is a Labs-API-valid algorithm enum (verified
@@ -272,41 +273,5 @@ type SimilarArtist struct {
 // result count is fixed by the algorithm (limit_50); the caller applies
 // its own top-K. Returns the same typed errors as SubmitListens.
 func (c *Client) SimilarArtists(ctx context.Context, mbid string, _ int) ([]SimilarArtist, error) {
-	base := c.LabsBaseURL
-	if base == "" {
-		base = defaultLabsBaseURL
-	}
-	url := fmt.Sprintf("%s/similar-artists/json?artist_mbids=%s&algorithm=%s",
-		base, mbid, lbSimilarArtistsAlgorithm)
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
-	if err != nil {
-		return nil, fmt.Errorf("listenbrainz: build similar-artists request: %w", err)
-	}
-
-	httpClient := c.HTTP
-	if httpClient == nil {
-		httpClient = http.DefaultClient
-	}
-	resp, err := httpClient.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("%w: %v", ErrTransient, err)
-	}
-	defer func() { _ = resp.Body.Close() }()
-
-	switch {
-	case resp.StatusCode >= 200 && resp.StatusCode < 300:
-		var out []SimilarArtist
-		if derr := json.NewDecoder(resp.Body).Decode(&out); derr != nil {
-			return nil, fmt.Errorf("%w: decode similar-artists: %v", ErrTransient, derr)
-		}
-		return out, nil
-	case resp.StatusCode == http.StatusUnauthorized:
-		return nil, ErrAuth
-	case resp.StatusCode == http.StatusTooManyRequests:
-		return nil, &RetryAfterError{Wait: parseRetryAfter(resp.Header.Get("Retry-After"))}
-	case resp.StatusCode >= 500:
-		return nil, fmt.Errorf("%w: status %d", ErrTransient, resp.StatusCode)
-	default:
-		return nil, fmt.Errorf("%w: status %d", ErrPermanent, resp.StatusCode)
-	}
+	return labsGet[SimilarArtist](ctx, c, "similar-artists", "artist_mbids", mbid, lbSimilarArtistsAlgorithm)
 }

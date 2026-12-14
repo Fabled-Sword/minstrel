@@ -75,7 +75,7 @@ SELECT count(*) FROM tracks WHERE album_id = $1;
 -- $1 = title query, $2 = user_id (NULL to skip quarantine filter),
 -- $3 = limit, $4 = offset.
 SELECT * FROM tracks
-WHERE title ILIKE '%' || $1::text || '%'
+WHERE title ILIKE '%' || like_literal($1::text) || '%'
   AND NOT EXISTS (
     SELECT 1 FROM quarantine q
     WHERE q.user_id = $2 AND q.track_id = tracks.id
@@ -90,7 +90,7 @@ LIMIT $3 OFFSET $4;
 -- library with this, so the filter is here rather than after the LIMIT:
 -- a short page reads to an app as the end of the results.
 SELECT * FROM tracks
-WHERE title ILIKE '%' || sqlc.arg(query)::text || '%'
+WHERE title ILIKE '%' || like_literal(sqlc.arg(query)::text) || '%'
   AND missing_since IS NULL
   AND NOT EXISTS (
     SELECT 1 FROM quarantine q
@@ -115,7 +115,7 @@ GROUP BY album_id;
 -- name: CountTracksMatching :one
 -- $1 = title query, $2 = user_id (NULL to skip quarantine filter).
 SELECT COUNT(*) FROM tracks
-WHERE title ILIKE '%' || $1::text || '%'
+WHERE title ILIKE '%' || like_literal($1::text) || '%'
   AND NOT EXISTS (
     SELECT 1 FROM quarantine q
     WHERE q.user_id = $2 AND q.track_id = tracks.id

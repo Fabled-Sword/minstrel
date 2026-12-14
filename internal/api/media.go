@@ -69,7 +69,7 @@ func audioContentType(format string) string {
 // / ETag for free.
 func (h *handlers) handleGetCover(w http.ResponseWriter, r *http.Request) {
 	q := dbq.New(h.pool)
-	album, apiErr := resolveByID(r, "id", q.GetAlbumByID, "album")
+	album, apiErr := resolveByID(r, h.logger, "id", q.GetAlbumByID, "album")
 	if apiErr != nil {
 		writeErr(w, apiErr)
 		return
@@ -83,7 +83,7 @@ func (h *handlers) handleGetCover(w http.ResponseWriter, r *http.Request) {
 // apps get the same image from getCoverArt.
 func (h *handlers) handleGetArtistImage(w http.ResponseWriter, r *http.Request) {
 	q := dbq.New(h.pool)
-	artist, apiErr := resolveByID(r, "id", q.GetArtistByID, "artist")
+	artist, apiErr := resolveByID(r, h.logger, "id", q.GetArtistByID, "artist")
 	if apiErr != nil {
 		writeErr(w, apiErr)
 		return
@@ -172,7 +172,7 @@ func (h *handlers) handleGetStream(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, apierror.ErrUnauthorized)
 		return
 	}
-	track, apiErr := resolveByID(r, "id", dbq.New(h.pool).GetTrackByID, "track")
+	track, apiErr := resolveByID(r, h.logger, "id", dbq.New(h.pool).GetTrackByID, "track")
 	if apiErr != nil {
 		writeErr(w, apiErr)
 		return

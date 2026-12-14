@@ -204,15 +204,17 @@ class UpdateVeilController(
         val raiser = scope.launch { raiseWhenContentChanges(raised) }
         // Floor and ceiling are measured from the raise, not the request,
         // so a late raise still gets its full no-flash minimum.
-        val floor = scope.launch {
-            raised.await()
-            delay(timings.minHoldMs)
-        }
-        val ceiling = scope.launch {
-            raised.await()
-            delay(timings.maxHoldMs)
-            visibleInternal.value = false
-        }
+        val floor =
+            scope.launch {
+                raised.await()
+                delay(timings.minHoldMs)
+            }
+        val ceiling =
+            scope.launch {
+                raised.await()
+                delay(timings.maxHoldMs)
+                visibleInternal.value = false
+            }
         var succeeded = false
         try {
             succeeded = drainWork()
@@ -259,12 +261,17 @@ class UpdateVeilController(
         raised.complete(Unit)
     }
 
-    private fun finish(succeeded: Boolean, changed: Boolean, userInitiated: Boolean) {
-        val outcome = when {
-            !succeeded -> VeilOutcome.FAILED
-            changed -> VeilOutcome.CHANGED
-            else -> VeilOutcome.UNCHANGED
-        }
+    private fun finish(
+        succeeded: Boolean,
+        changed: Boolean,
+        userInitiated: Boolean,
+    ) {
+        val outcome =
+            when {
+                !succeeded -> VeilOutcome.FAILED
+                changed -> VeilOutcome.CHANGED
+                else -> VeilOutcome.UNCHANGED
+            }
         onSessionEnd(
             VeilSessionResult(
                 outcome = outcome,

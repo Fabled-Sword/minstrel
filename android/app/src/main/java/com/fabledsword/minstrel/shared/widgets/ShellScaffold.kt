@@ -21,8 +21,8 @@ import com.fabledsword.minstrel.cache.mutations.OfflineWriteHintViewModel
 import com.fabledsword.minstrel.connectivity.ui.ConnectionErrorBanner
 import com.fabledsword.minstrel.player.ui.MiniPlayer
 import com.fabledsword.minstrel.player.ui.PlaybackErrorViewModel
-import com.fabledsword.minstrel.update.ui.VersionTooOldBanner
 import com.fabledsword.minstrel.shared.widgets.trackactions.TrackActionsViewModel
+import com.fabledsword.minstrel.update.ui.VersionTooOldBanner
 
 /**
  * `contentWindowInsets` for a screen's own Scaffold when that screen
@@ -111,10 +111,11 @@ fun ShellScaffold(
         // Un-owned, the inset re-appears inside each screen as a dead
         // strip between the last list row and the MiniPlayer.
         Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .consumeWindowInsets(WindowInsets.navigationBars),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .consumeWindowInsets(WindowInsets.navigationBars),
         ) {
             content()
         }

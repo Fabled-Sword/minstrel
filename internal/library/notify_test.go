@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"io"
 	"log/slog"
 	"path/filepath"
 	"testing"
@@ -136,7 +135,7 @@ func TestNotifyStillMissing_NamesOnlyTheTracksStillGone(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	s := New(pool, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, nil)
+	s := New(pool, slog.New(slog.DiscardHandler), nil, nil)
 	s.notifyStillMissing(ctx, marked)
 	got := unreadNotices(t, pool, admin)
 	if len(got) != 1 || got[0].kind != string(notifications.KindTracksMissing) || got[0].count != 1 ||

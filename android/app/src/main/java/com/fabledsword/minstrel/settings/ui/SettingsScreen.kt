@@ -28,7 +28,6 @@ import com.composables.icons.lucide.Shield
 import com.fabledsword.minstrel.nav.Admin
 import com.fabledsword.minstrel.nav.NotificationSettings
 import com.fabledsword.minstrel.nav.ServerUrl
-import com.fabledsword.minstrel.nav.Settings as SettingsRoute
 import com.fabledsword.minstrel.shared.widgets.ConfirmDestructiveDialog
 import com.fabledsword.minstrel.shared.widgets.MinstrelTopAppBar
 import com.fabledsword.minstrel.shared.widgets.ShellContentWindowInsets
@@ -45,6 +44,7 @@ import com.fabledsword.minstrel.theme.ThemePreferenceViewModel
 import com.fabledsword.minstrel.update.ui.AppVersionCard
 import com.fabledsword.minstrel.update.ui.CheckWhileShown
 import com.fabledsword.minstrel.update.ui.UpdateViewModel
+import com.fabledsword.minstrel.nav.Settings as SettingsRoute
 
 @Composable
 fun SettingsScreen(
@@ -110,11 +110,12 @@ private fun SettingsList(
     onSignOutClick: () -> Unit,
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(inner)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = SectionEdge, vertical = SectionEdge),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .padding(inner)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = SectionEdge, vertical = SectionEdge),
         verticalArrangement = Arrangement.spacedBy(SectionGap),
     ) {
         AccountSection(
@@ -137,11 +138,15 @@ private fun SettingsList(
 }
 
 @Composable
-private fun SignOutConfirmDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+private fun SignOutConfirmDialog(
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
     ConfirmDestructiveDialog(
         title = "Sign out?",
-        text = "Sign out of this server? Your downloaded music and " +
-            "settings on this device will be removed.",
+        text =
+            "Sign out of this server? Your downloaded music and " +
+                "settings on this device will be removed.",
         confirmLabel = "Sign out",
         onConfirm = onConfirm,
         onDismiss = onDismiss,
@@ -190,7 +195,10 @@ private fun AccountSection(
 // the user turn reporting OFF on this device (battery/privacy) without
 // touching the account flag. Checked = reporting on = NOT opted out.
 @Composable
-private fun DiagnosticsSection(optOut: Boolean, onToggle: (Boolean) -> Unit) {
+private fun DiagnosticsSection(
+    optOut: Boolean,
+    onToggle: (Boolean) -> Unit,
+) {
     Section("Diagnostics") {
         SwitchRow(
             title = "Send diagnostic reports",
@@ -202,7 +210,10 @@ private fun DiagnosticsSection(optOut: Boolean, onToggle: (Boolean) -> Unit) {
 }
 
 @Composable
-private fun AppearanceSection(themeMode: ThemeMode, onPick: (ThemeMode) -> Unit) {
+private fun AppearanceSection(
+    themeMode: ThemeMode,
+    onPick: (ThemeMode) -> Unit,
+) {
     Section("Appearance") {
         ChoiceRow(
             title = "Theme",
@@ -214,11 +225,12 @@ private fun AppearanceSection(themeMode: ThemeMode, onPick: (ThemeMode) -> Unit)
     }
 }
 
-private fun displayName(mode: ThemeMode): String = when (mode) {
-    ThemeMode.SYSTEM -> "System"
-    ThemeMode.LIGHT -> "Light"
-    ThemeMode.DARK -> "Dark"
-}
+private fun displayName(mode: ThemeMode): String =
+    when (mode) {
+        ThemeMode.SYSTEM -> "System"
+        ThemeMode.LIGHT -> "Light"
+        ThemeMode.DARK -> "Dark"
+    }
 
 /**
  * The About card is the app-version card Home's update sheet holds too; on

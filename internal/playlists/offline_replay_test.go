@@ -42,8 +42,8 @@ func TestOrderByTracks_ArrangesNamedEntriesInTheirOwnPlaces(t *testing.T) {
 
 func TestCreateWithID_ASecondSendFindsTheSameList(t *testing.T) {
 	pool := dbtest.Pool(t)
-	alice := seedUser(t, pool, "alice")
-	bob := seedUser(t, pool, "bob")
+	alice := dbtest.SeedUser(t, pool, "alice")
+	bob := dbtest.SeedUser(t, pool, "bob")
 	svc := playlists.NewService(pool, nil, t.TempDir())
 	ctx := context.Background()
 	chosen := randomUUID()
@@ -53,11 +53,11 @@ func TestCreateWithID_ASecondSendFindsTheSameList(t *testing.T) {
 		t.Fatalf("create: %v", err)
 	}
 	if first.ID != chosen {
-		t.Fatalf("id = %s, want the client's %s", uuidString(first.ID), uuidString(chosen))
+		t.Fatalf("id = %s, want the client's %s", first.ID.String(), chosen.String())
 	}
 	again, err := svc.CreateWithID(ctx, alice.ID, chosen, "Road Songs", "", false)
 	if err != nil || again.ID != chosen {
-		t.Fatalf("second send: %v, id %s; want the same list", err, uuidString(again.ID))
+		t.Fatalf("second send: %v, id %s; want the same list", err, again.ID.String())
 	}
 	lists, err := svc.List(ctx, alice.ID)
 	if err != nil {
@@ -73,7 +73,7 @@ func TestCreateWithID_ASecondSendFindsTheSameList(t *testing.T) {
 
 func TestRemoveTrack_ASecondSendRemovesNothingMore(t *testing.T) {
 	pool := dbtest.Pool(t)
-	user := seedUser(t, pool, "alice")
+	user := dbtest.SeedUser(t, pool, "alice")
 	a := seedTrack(t, pool, "A", "Artist")
 	b := seedTrack(t, pool, "B", "Artist")
 	c := seedTrack(t, pool, "C", "Artist")
@@ -97,7 +97,7 @@ func TestRemoveTrack_ASecondSendRemovesNothingMore(t *testing.T) {
 
 func TestReorderTracks_ASecondSendChangesNothing(t *testing.T) {
 	pool := dbtest.Pool(t)
-	user := seedUser(t, pool, "alice")
+	user := dbtest.SeedUser(t, pool, "alice")
 	a := seedTrack(t, pool, "A", "Artist")
 	b := seedTrack(t, pool, "B", "Artist")
 	c := seedTrack(t, pool, "C", "Artist")
@@ -120,7 +120,7 @@ func TestReorderTracks_ASecondSendChangesNothing(t *testing.T) {
 // Every change tells the owner's clients, whichever client made it.
 func TestChanges_TellTheOwnersClients(t *testing.T) {
 	pool := dbtest.Pool(t)
-	user := seedUser(t, pool, "alice")
+	user := dbtest.SeedUser(t, pool, "alice")
 	a := seedTrack(t, pool, "A", "Artist")
 	bus := eventbus.New()
 	events, stop := bus.Subscribe(16)
@@ -139,7 +139,7 @@ func TestChanges_TellTheOwnersClients(t *testing.T) {
 	for range 4 {
 		select {
 		case e := <-events:
-			if e.UserID != uuidString(user.ID) || e.Data["playlist_id"] != uuidString(pl.ID) {
+			if e.UserID != user.ID.String() || e.Data["playlist_id"] != pl.ID.String() {
 				t.Errorf("%s went to %s about %v", e.Kind, e.UserID, e.Data["playlist_id"])
 			}
 			kinds = append(kinds, e.Kind)
@@ -163,7 +163,7 @@ func trackTitles(d *playlists.PlaylistDetail) []string {
 
 func TestAppendTracksOnce_ASecondSendWithTheSameRequestAddsNothing(t *testing.T) {
 	pool := dbtest.Pool(t)
-	user := seedUser(t, pool, "alice")
+	user := dbtest.SeedUser(t, pool, "alice")
 	a := seedTrack(t, pool, "A", "Artist")
 	b := seedTrack(t, pool, "B", "Artist")
 	svc := playlists.NewService(pool, nil, t.TempDir())
@@ -188,7 +188,7 @@ func TestAppendTracksOnce_ASecondSendWithTheSameRequestAddsNothing(t *testing.T)
 
 func TestAppendTracksOnce_AFailedAppendDoesNotUseUpItsRequest(t *testing.T) {
 	pool := dbtest.Pool(t)
-	user := seedUser(t, pool, "alice")
+	user := dbtest.SeedUser(t, pool, "alice")
 	a := seedTrack(t, pool, "A", "Artist")
 	svc := playlists.NewService(pool, nil, t.TempDir())
 	ctx := context.Background()

@@ -156,7 +156,7 @@ func (h *handlers) handleListUnsettledAcoustID(w http.ResponseWriter, r *http.Re
 	out := make([]acoustIDUnsettledResp, 0, len(rows))
 	for _, row := range rows {
 		out = append(out, acoustIDUnsettledResp{
-			TrackID:    uuidToString(row.ID),
+			TrackID:    row.ID.String(),
 			Title:      row.Title,
 			Artist:     row.ArtistName,
 			Album:      row.AlbumTitle,

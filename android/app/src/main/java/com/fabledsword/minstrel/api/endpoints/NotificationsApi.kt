@@ -15,20 +15,28 @@ import retrofit2.http.Query
  */
 interface NotificationsApi {
     @GET("api/me/notifications")
-    suspend fun list(@Query("limit") limit: Int): NotificationsPageWire
+    suspend fun list(
+        @Query("limit") limit: Int,
+    ): NotificationsPageWire
 
     /** 204; 404 when the notice is gone, which a replay treats as done. */
     @POST("api/me/notifications/{id}/read")
-    suspend fun markRead(@Path("id") id: String)
+    suspend fun markRead(
+        @Path("id") id: String,
+    )
 
     @POST("api/me/notifications/read-all")
-    suspend fun readAll(@Body body: ReadAllBody)
+    suspend fun readAll(
+        @Body body: ReadAllBody,
+    )
 
     @GET("api/me/notification-settings")
     suspend fun getSettings(): NotificationSettingsWire
 
     @PUT("api/me/notification-settings")
-    suspend fun putSettings(@Body body: PutNotificationSettingsBody): NotificationSettingsWire
+    suspend fun putSettings(
+        @Body body: PutNotificationSettingsBody,
+    ): NotificationSettingsWire
 }
 
 @Serializable
@@ -55,7 +63,9 @@ data class NotificationsPageWire(
  * the app's Json drops default-valued fields.
  */
 @Serializable
-data class ReadAllBody(@SerialName("up_to") val upTo: String?)
+data class ReadAllBody(
+    @SerialName("up_to") val upTo: String?,
+)
 
 @Serializable
 data class NotificationKindSettingWire(
@@ -87,4 +97,6 @@ data class NotificationSettingChangeWire(
 )
 
 @Serializable
-data class PutNotificationSettingsBody(val kinds: List<NotificationSettingChangeWire>)
+data class PutNotificationSettingsBody(
+    val kinds: List<NotificationSettingChangeWire>,
+)

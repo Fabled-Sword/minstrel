@@ -88,19 +88,19 @@ export async function reorderPlaylist(playlistID: string, orderedPositions: numb
   );
 }
 
-export function createPlaylistsQuery(kind?: PlaylistKind) {
-  return createQuery({
-    queryKey: qk.playlists(kind),
-    queryFn: () => listPlaylists(kind),
+export function createPlaylistsQuery(kind: () => PlaylistKind | undefined = () => undefined) {
+  return createQuery(() => ({
+    queryKey: qk.playlists(kind()),
+    queryFn: () => listPlaylists(kind()),
     staleTime: 30_000
-  });
+  }));
 }
 
-export function createPlaylistQuery(id: string) {
-  return createQuery({
-    queryKey: qk.playlist(id),
-    queryFn: () => getPlaylist(id),
+export function createPlaylistQuery(id: () => string) {
+  return createQuery(() => ({
+    queryKey: qk.playlist(id()),
+    queryFn: () => getPlaylist(id()),
     staleTime: 30_000
-  });
+  }));
 }
 

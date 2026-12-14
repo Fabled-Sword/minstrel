@@ -103,7 +103,7 @@ func loadDiscoverPools(ctx context.Context, q *dbq.Queries, logger *slog.Logger,
 	})
 	if err != nil {
 		logger.Warn("discover: taste-unheard bucket failed; continuing with empty pool",
-			"user_id", uuidStringPL(userID), "err", err)
+			"user_id", userID.String(), "err", err)
 		tasteRows = nil
 	}
 	dormantRows, err := q.ListDormantArtistTracksForDiscover(ctx, dbq.ListDormantArtistTracksForDiscoverParams{
@@ -111,7 +111,7 @@ func loadDiscoverPools(ctx context.Context, q *dbq.Queries, logger *slog.Logger,
 	})
 	if err != nil {
 		logger.Warn("discover: dormant bucket failed; continuing with empty pool",
-			"user_id", uuidStringPL(userID), "err", err)
+			"user_id", userID.String(), "err", err)
 		dormantRows = nil
 	}
 	crossUserRows, err := q.ListCrossUserLikedTracksForDiscover(ctx, dbq.ListCrossUserLikedTracksForDiscoverParams{
@@ -119,7 +119,7 @@ func loadDiscoverPools(ctx context.Context, q *dbq.Queries, logger *slog.Logger,
 	})
 	if err != nil {
 		logger.Warn("discover: cross-user bucket failed; continuing with empty pool",
-			"user_id", uuidStringPL(userID), "err", err)
+			"user_id", userID.String(), "err", err)
 		crossUserRows = nil
 	}
 	randomRows, err := q.ListRandomUnheardTracksForDiscover(ctx, dbq.ListRandomUnheardTracksForDiscoverParams{
@@ -127,7 +127,7 @@ func loadDiscoverPools(ctx context.Context, q *dbq.Queries, logger *slog.Logger,
 	})
 	if err != nil {
 		logger.Warn("discover: random bucket failed; continuing with empty pool",
-			"user_id", uuidStringPL(userID), "err", err)
+			"user_id", userID.String(), "err", err)
 		randomRows = nil
 	}
 	return discoverPools{

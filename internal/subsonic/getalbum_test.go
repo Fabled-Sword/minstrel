@@ -41,7 +41,7 @@ func TestGetAlbum_EachSongCreditsItsOwnArtist(t *testing.T) {
 	}
 
 	b := &browseHandlers{pool: pool}
-	req := httptest.NewRequest(http.MethodGet, "/rest/getAlbum?f=json&id="+uuidToID(album.ID), nil)
+	req := httptest.NewRequest(http.MethodGet, "/rest/getAlbum?f=json&id="+album.ID.String(), nil)
 	w := httptest.NewRecorder()
 	b.getAlbum(w, req)
 	if w.Code != http.StatusOK {

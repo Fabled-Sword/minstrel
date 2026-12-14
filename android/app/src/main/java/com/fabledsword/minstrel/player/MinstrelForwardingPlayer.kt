@@ -1,4 +1,7 @@
-@file:Suppress("TooManyFunctions") // Mirrors Player surface: ~16 methods is the API.
+// Mirrors the Media3 Player surface: its ~16 methods and their remote
+// (UPnP) branches are the API, so both the function count and the size
+// follow from it.
+@file:Suppress("TooManyFunctions", "LargeClass")
 
 package com.fabledsword.minstrel.player
 
@@ -21,21 +24,21 @@ import com.fabledsword.minstrel.player.output.upnp.PositionInfo
 import com.fabledsword.minstrel.player.output.upnp.SoapFaultException
 import com.fabledsword.minstrel.player.output.upnp.TransportInfo
 import com.fabledsword.minstrel.player.output.upnp.TransportState
-import java.io.IOException
-import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.onTimeout
 import kotlinx.coroutines.selects.select
 import timber.log.Timber
+import java.io.IOException
+import kotlin.math.abs
 
 /**
  * Integration point for UPnP transport parity. Wraps the local
@@ -85,7 +88,6 @@ class MinstrelForwardingPlayer(
     private val singleTrack: SingleTrackLoader,
     private val events: RemoteEvents = RemoteEvents(),
 ) : ForwardingPlayer(delegate) {
-
     /**
      * The ways remote playback reports trouble outward. Grouped rather than
      * passed as three more constructor lambdas: they share a lifetime, they
@@ -134,6 +136,7 @@ class MinstrelForwardingPlayer(
     // a stopped renderer is polled once a second and its queue does not change
     // by itself, so re-asking every tick is pure round-trips.
     @Volatile private var cachedNrTracks: Int = 0
+
     @Volatile private var lastMediaInfoAtMs: Long = 0L
 
     // Previous raw transport reading, so [TransportObservation]s are emitted
@@ -161,13 +164,15 @@ class MinstrelForwardingPlayer(
     private val externalListeners = mutableListOf<Player.Listener>()
 
     @Volatile private var lastNotifiedIsPlaying: Boolean = false
+
     @Volatile private var lastNotifiedTrackIdx: Int = -1
 
-    private val lifecycleObserver = object : DefaultLifecycleObserver {
-        override fun onResume(owner: LifecycleOwner) {
-            pollTrigger.trySend(Unit)
+    private val lifecycleObserver =
+        object : DefaultLifecycleObserver {
+            override fun onResume(owner: LifecycleOwner) {
+                pollTrigger.trySend(Unit)
+            }
         }
-    }
 
     init {
         scope.launch {
@@ -202,8 +207,7 @@ class MinstrelForwardingPlayer(
      * window we drop transport commands silently -- they would hit Sonos's
      * stale state from a prior session and trigger restarts.
      */
-    private fun isLoadingUpnp(): Boolean =
-        holder.target.value != null && holder.active.value == null
+    private fun isLoadingUpnp(): Boolean = holder.target.value != null && holder.active.value == null
 
     // ─── setMediaItems intercepts ──────────────────────────────────────
     // When PlayerController.setQueue replaces the queue while Sonos is the
@@ -230,13 +234,20 @@ class MinstrelForwardingPlayer(
         afterQueueSet(sameQueue)
     }
 
-    override fun setMediaItems(mediaItems: List<MediaItem>, resetPosition: Boolean) {
+    override fun setMediaItems(
+        mediaItems: List<MediaItem>,
+        resetPosition: Boolean,
+    ) {
         val sameQueue = holdsSameItems(mediaItems)
         super.setMediaItems(mediaItems, resetPosition)
         afterQueueSet(sameQueue)
     }
 
-    override fun setMediaItems(mediaItems: List<MediaItem>, startIndex: Int, startPositionMs: Long) {
+    override fun setMediaItems(
+        mediaItems: List<MediaItem>,
+        startIndex: Int,
+        startPositionMs: Long,
+    ) {
         val sameQueue = holdsSameItems(mediaItems)
         super.setMediaItems(mediaItems, startIndex, startPositionMs)
         afterQueueSet(sameQueue)
@@ -290,8 +301,7 @@ class MinstrelForwardingPlayer(
                     .onSuccess {
                         remoteState.applyTransportPlaying()
                         notifyRemoteStateChanged()
-                    }
-                    .onFailure { handleTransportFailure(active, it) }
+                    }.onFailure { handleTransportFailure(active, it) }
             }
         }
     }
@@ -312,8 +322,7 @@ class MinstrelForwardingPlayer(
                     .onSuccess {
                         remoteState.applyTransportPaused()
                         notifyRemoteStateChanged()
-                    }
-                    .onFailure { handleTransportFailure(active, it) }
+                    }.onFailure { handleTransportFailure(active, it) }
             }
         }
     }
@@ -347,7 +356,10 @@ class MinstrelForwardingPlayer(
      * Seeks Sonos to the correct queue slot, then seeks within-track if
      * [positionMs] is non-zero.
      */
-    override fun seekTo(mediaItemIndex: Int, positionMs: Long) {
+    override fun seekTo(
+        mediaItemIndex: Int,
+        positionMs: Long,
+    ) {
         if (isLoadingUpnp()) {
             Timber.w("ForwardingPlayer.seekTo(idx, positionMs) dropped -- UPnP loading")
             return
@@ -355,7 +367,9 @@ class MinstrelForwardingPlayer(
         val active = holder.active.value
         Timber.w(
             "ForwardingPlayer.seekTo(idx=%d, %dms) active=%s",
-            mediaItemIndex, positionMs, active?.routeName,
+            mediaItemIndex,
+            positionMs,
+            active?.routeName,
         )
         if (active == null) {
             super.seekTo(mediaItemIndex, positionMs)
@@ -368,7 +382,11 @@ class MinstrelForwardingPlayer(
         }
     }
 
-    private fun seekNativeQueue(active: ActiveUpnp, index: Int, positionMs: Long) {
+    private fun seekNativeQueue(
+        active: ActiveUpnp,
+        index: Int,
+        positionMs: Long,
+    ) {
         sendNativeQueueCommand(active) {
             active.avTransport.seekToTrack(index + 1)
             if (positionMs > 0L) {
@@ -423,7 +441,10 @@ class MinstrelForwardingPlayer(
      * already moved; the pending window holds the poll's cursor sync off
      * until Sonos reports the new track, so it can't undo the press.
      */
-    private fun sendNativeQueueCommand(active: ActiveUpnp, command: suspend () -> Unit) {
+    private fun sendNativeQueueCommand(
+        active: ActiveUpnp,
+        command: suspend () -> Unit,
+    ) {
         remoteState.beginPendingTransport(
             SystemClock.elapsedRealtime() + PENDING_TRANSPORT_SAFETY_TIMEOUT_MS,
         )
@@ -441,7 +462,11 @@ class MinstrelForwardingPlayer(
      * best-effort: a renderer still loading the URI may refuse it, and the
      * track playing from the start beats it not playing.
      */
-    private fun playSingleTrackAt(active: ActiveUpnp, index: Int, positionMs: Long = 0L) {
+    private fun playSingleTrackAt(
+        active: ActiveUpnp,
+        index: Int,
+        positionMs: Long = 0L,
+    ) {
         if (index == singleTrack.currentIndex) {
             if (positionMs > 0L) seekTo(positionMs)
         } else {
@@ -449,7 +474,11 @@ class MinstrelForwardingPlayer(
         }
     }
 
-    private fun startSingleTrack(active: ActiveUpnp, index: Int, positionMs: Long) {
+    private fun startSingleTrack(
+        active: ActiveUpnp,
+        index: Int,
+        positionMs: Long,
+    ) {
         remoteState.beginPendingTransport(
             SystemClock.elapsedRealtime() + PENDING_TRANSPORT_SAFETY_TIMEOUT_MS,
         )
@@ -461,8 +490,7 @@ class MinstrelForwardingPlayer(
                             .onFailure { Timber.w(it, "UPnP seek after track change refused") }
                     }
                     pollTrigger.trySend(Unit)
-                }
-                .onFailure { handleTransportFailure(active, it) }
+                }.onFailure { handleTransportFailure(active, it) }
         }
     }
 
@@ -483,25 +511,20 @@ class MinstrelForwardingPlayer(
         if (isRemote() || isLoadingUpnp()) seekToPreviousMediaItem() else super.seekToPrevious()
     }
 
-    override fun getCurrentPosition(): Long =
-        if (isRemote()) remoteState.positionMs else super.getCurrentPosition()
+    override fun getCurrentPosition(): Long = if (isRemote()) remoteState.positionMs else super.getCurrentPosition()
 
-    override fun getDuration(): Long =
-        if (isRemote()) remoteState.durationMs else super.getDuration()
+    override fun getDuration(): Long = if (isRemote()) remoteState.durationMs else super.getDuration()
 
-    override fun isPlaying(): Boolean =
-        if (isRemote()) remoteState.isPlaying else super.isPlaying()
+    override fun isPlaying(): Boolean = if (isRemote()) remoteState.isPlaying else super.isPlaying()
 
-    override fun getPlaybackState(): Int =
-        if (isRemote()) Player.STATE_READY else super.getPlaybackState()
+    override fun getPlaybackState(): Int = if (isRemote()) Player.STATE_READY else super.getPlaybackState()
 
     // Mirror remote state so any consumer that gates on playWhenReady --
     // notably MediaSessionService's foreground-keepalive checks and our own
     // onTaskRemoved -- sees the remote renderer as the source of truth.
     // Without this, swiping the app away with Sonos playing would stop the
     // service, kill the poll loop, and leave Sonos orphaned.
-    override fun getPlayWhenReady(): Boolean =
-        if (isRemote()) remoteState.isPlaying else super.getPlayWhenReady()
+    override fun getPlayWhenReady(): Boolean = if (isRemote()) remoteState.isPlaying else super.getPlayWhenReady()
 
     override fun addListener(listener: Player.Listener) {
         super.addListener(listener)
@@ -540,11 +563,12 @@ class MinstrelForwardingPlayer(
                     l.onPlaybackStateChanged(Player.STATE_READY)
                 }
                 if (trackChanged) {
-                    val item = if (trackIdx < delegate.mediaItemCount) {
-                        delegate.getMediaItemAt(trackIdx)
-                    } else {
-                        null
-                    }
+                    val item =
+                        if (trackIdx < delegate.mediaItemCount) {
+                            delegate.getMediaItemAt(trackIdx)
+                        } else {
+                            null
+                        }
                     l.onMediaItemTransition(item, Player.MEDIA_ITEM_TRANSITION_REASON_AUTO)
                 }
             }
@@ -581,7 +605,10 @@ class MinstrelForwardingPlayer(
      * poll so the UI reconciles to Sonos's actual state -- if the renderer is
      * truly gone, the poll loop trips the drop on its own.
      */
-    private fun handleTransportFailure(active: ActiveUpnp, t: Throwable) {
+    private fun handleTransportFailure(
+        active: ActiveUpnp,
+        t: Throwable,
+    ) {
         if (t is SoapFaultException) {
             Timber.w(t, "UPnP transport rejected by %s -- device alive, no drop", active.routeName)
         } else {
@@ -678,11 +705,15 @@ class MinstrelForwardingPlayer(
      * the first post-recovery hiccup. Returns the (latched) suppression flag so
      * the rationale logs once per outage, not every tick.
      */
-    private fun suppressDropForNetwork(active: ActiveUpnp, alreadySuppressed: Boolean): Boolean {
+    private fun suppressDropForNetwork(
+        active: ActiveUpnp,
+        alreadySuppressed: Boolean,
+    ): Boolean {
         if (!alreadySuppressed) {
             Timber.w(
                 "UPnP drop suppressed for %s -- phone network %s, holding route",
-                active.routeName, networkStatus.state.value,
+                active.routeName,
+                networkStatus.state.value,
             )
         }
         remoteState.recordPollSuccess() // clear streak; not a renderer failure
@@ -705,17 +736,19 @@ class MinstrelForwardingPlayer(
         val rendererTrack = single?.trackNumber ?: info.track
         val trackUri = if (advanced) "" else info.trackUri
         val now = SystemClock.elapsedRealtime()
-        val inSeekAckWindow = lastSeekIssuedAtMs > 0L &&
-            (now - lastSeekIssuedAtMs) < SEEK_ACK_WINDOW_MS
+        val inSeekAckWindow =
+            lastSeekIssuedAtMs > 0L &&
+                (now - lastSeekIssuedAtMs) < SEEK_ACK_WINDOW_MS
         // Inside the seek-ack window, keep the optimistic position we wrote in
         // seekTo -- the poll's reported position is stale until Sonos finishes
         // processing the Seek SOAP. Other fields still refresh from the poll.
         remoteState.applyPositionInfo(
-            positionMs = when {
-                advanced -> 0L
-                inSeekAckWindow -> remoteState.positionMs
-                else -> info.relTimeMs
-            },
+            positionMs =
+                when {
+                    advanced -> 0L
+                    inSeekAckWindow -> remoteState.positionMs
+                    else -> info.relTimeMs
+                },
             durationMs = durationFor(info, single),
             trackUri = trackUri,
             trackNumber = rendererTrack,
@@ -782,8 +815,10 @@ class MinstrelForwardingPlayer(
      * that reports none (some leave TrackDuration at 0:00:00) falls back to
      * the library's duration, so the scrubber has an end to run to.
      */
-    private fun durationFor(info: PositionInfo, single: SingleTrackLoader.PollOutcome?): Long =
-        if (single != null && info.trackDurationMs <= 0L) single.knownDurationMs else info.trackDurationMs
+    private fun durationFor(
+        info: PositionInfo,
+        single: SingleTrackLoader.PollOutcome?,
+    ): Long = if (single != null && info.trackDurationMs <= 0L) single.knownDurationMs else info.trackDurationMs
 
     /**
      * Ask the watchdog what to make of this poll, and act on its answer.
@@ -799,23 +834,27 @@ class MinstrelForwardingPlayer(
         trackUri: String,
         transport: TransportInfo,
     ) {
-        val decision = stallWatchdog.onPoll(
-            RemoteStallWatchdog.Poll(
-                trackUri = trackUri,
-                state = transport.state,
-                statusOk = transport.statusOk,
-                playIntent = remoteState.lastPlayIntent,
-                positionMs = remoteState.positionMs,
-                nowMs = SystemClock.elapsedRealtime(),
-                queue = queueStateFor(active, transport),
-            ),
-        )
+        val decision =
+            stallWatchdog.onPoll(
+                RemoteStallWatchdog.Poll(
+                    trackUri = trackUri,
+                    state = transport.state,
+                    statusOk = transport.statusOk,
+                    playIntent = remoteState.lastPlayIntent,
+                    positionMs = remoteState.positionMs,
+                    nowMs = SystemClock.elapsedRealtime(),
+                    queue = queueStateFor(active, transport),
+                ),
+            )
         when (decision) {
             is RemoteStallWatchdog.Decision.Resume -> {
                 Timber.w(
                     "UPnP stall on %s: renderer stopped unasked (status_ok=%b), " +
                         "resume attempt %d at %dms",
-                    active.routeName, transport.statusOk, decision.attempt, decision.resumeAtMs,
+                    active.routeName,
+                    transport.statusOk,
+                    decision.attempt,
+                    decision.resumeAtMs,
                 )
                 runCatching {
                     retryTransport { active.avTransport.play() }
@@ -832,7 +871,9 @@ class MinstrelForwardingPlayer(
                 Timber.w(
                     "UPnP queue truncated on %s: renderer ended at its last track " +
                         "while %d local tracks remain; repair attempt %d",
-                    active.routeName, delegate.mediaItemCount, decision.attempt,
+                    active.routeName,
+                    delegate.mediaItemCount,
+                    decision.attempt,
                 )
                 // The renderer isn't broken -- it played everything it was
                 // given. Rebuilding the queue is the fix; the controller owns
@@ -861,7 +902,10 @@ class MinstrelForwardingPlayer(
      * playback happens a couple of times per track, and during a flap
      * repeatedly within a few seconds.
      */
-    private fun observeTransport(transport: TransportInfo, info: PositionInfo) {
+    private fun observeTransport(
+        transport: TransportInfo,
+        info: PositionInfo,
+    ) {
         val key = transport.state to transport.statusOk
         if (key == lastObservedTransport) return
         lastObservedTransport = key
@@ -905,9 +949,10 @@ class MinstrelForwardingPlayer(
         val now = SystemClock.elapsedRealtime()
         if (now - lastMediaInfoAtMs > MEDIA_INFO_TTL_MS) {
             lastMediaInfoAtMs = now
-            cachedNrTracks = runCatching { active.avTransport.getMediaInfo().nrTracks }
-                .onFailure { Timber.w(it, "UPnP GetMediaInfo failed on %s", active.routeName) }
-                .getOrDefault(0)
+            cachedNrTracks =
+                runCatching { active.avTransport.getMediaInfo().nrTracks }
+                    .onFailure { Timber.w(it, "UPnP GetMediaInfo failed on %s", active.routeName) }
+                    .getOrDefault(0)
         }
         val nrTracks = cachedNrTracks
         val rendererTrack = remoteState.trackNumber
@@ -949,7 +994,10 @@ class MinstrelForwardingPlayer(
      *    user's press. The pending deadline is honoured directly so a missed
      *    clear can't wedge the sync.
      */
-    private fun syncLocalCursorToRemote(sonosTrack: Int, trackUri: String) {
+    private fun syncLocalCursorToRemote(
+        sonosTrack: Int,
+        trackUri: String,
+    ) {
         if (isLoadingUpnp()) return
         val pendingDeadline = remoteState.pendingTransportDeadlineMs
         if (pendingDeadline > 0L && SystemClock.elapsedRealtime() < pendingDeadline) return
@@ -958,7 +1006,8 @@ class MinstrelForwardingPlayer(
             if (target != delegate.currentMediaItemIndex) {
                 Timber.w(
                     "UPnP cursor sync: local=%d -> %d",
-                    delegate.currentMediaItemIndex, target,
+                    delegate.currentMediaItemIndex,
+                    target,
                 )
                 delegate.seekTo(target, 0L)
             }
@@ -971,10 +1020,14 @@ class MinstrelForwardingPlayer(
      * index; else null (leave the cursor put rather than surface a wrong track).
      * Must run on the application looper -- reads the delegate timeline.
      */
-    private fun resolveRemoteCursorIndex(sonosTrack: Int, trackUri: String): Int? {
-        val byId = streamUriTrackId(trackUri)?.let { id ->
-            nearestIndexWithMediaId(id, preferNear = sonosTrack - 1)
-        }
+    private fun resolveRemoteCursorIndex(
+        sonosTrack: Int,
+        trackUri: String,
+    ): Int? {
+        val byId =
+            streamUriTrackId(trackUri)?.let { id ->
+                nearestIndexWithMediaId(id, preferNear = sonosTrack - 1)
+            }
         return byId ?: (sonosTrack - 1).takeIf { it in 0 until delegate.mediaItemCount }
     }
 
@@ -983,7 +1036,10 @@ class MinstrelForwardingPlayer(
      * occurrence nearest [preferNear] so a track that appears twice in the queue
      * doesn't snap the cursor across the queue. null if the id isn't present.
      */
-    private fun nearestIndexWithMediaId(mediaId: String, preferNear: Int): Int? {
+    private fun nearestIndexWithMediaId(
+        mediaId: String,
+        preferNear: Int,
+    ): Int? {
         var best: Int? = null
         var bestDist = Int.MAX_VALUE
         for (i in 0 until delegate.mediaItemCount) {
@@ -1002,15 +1058,18 @@ class MinstrelForwardingPlayer(
         const val POLL_INTERVAL_MS = 1_000L
         const val NON_PLAYING_CONFIRM = 2
         const val SEEK_ACK_WINDOW_MS = 2_000L
+
         // How long a GetMediaInfo queue-length reading stays good for. The
         // watchdog needs three agreeing polls (~3s) before it acts, so one
         // read comfortably covers a decision without asking every tick.
         const val MEDIA_INFO_TTL_MS = 5_000L
+
         // Safety upper bound on how long the polling tick will wait for
         // Sonos to ack a user transport. The common case clears event-driven
         // when Sonos's reported Track matches the wrapped player; this only
         // kicks in if SOAP fails or Sonos drops the ack entirely.
         const val PENDING_TRANSPORT_SAFETY_TIMEOUT_MS = 5_000L
+
         // Transport commands retry transient IO failures so a single WiFi
         // power-save stall (locked phone) doesn't abandon the command. 3
         // attempts x the SoapClient's 2s connect timeout + backoff bounds the

@@ -11,12 +11,12 @@ import com.fabledsword.minstrel.cache.db.dao.CachedHomeIndexDao
 import com.fabledsword.minstrel.cache.db.dao.CachedLikeDao
 import com.fabledsword.minstrel.cache.db.dao.CachedMutationDao
 import com.fabledsword.minstrel.cache.db.dao.CachedNotificationDao
-import com.fabledsword.minstrel.cache.db.dao.DiagnosticEventDao
 import com.fabledsword.minstrel.cache.db.dao.CachedPlaylistDao
 import com.fabledsword.minstrel.cache.db.dao.CachedPlaylistTrackDao
 import com.fabledsword.minstrel.cache.db.dao.CachedQuarantineDao
 import com.fabledsword.minstrel.cache.db.dao.CachedResumeStateDao
 import com.fabledsword.minstrel.cache.db.dao.CachedTrackDao
+import com.fabledsword.minstrel.cache.db.dao.DiagnosticEventDao
 import com.fabledsword.minstrel.cache.db.dao.SyncMetadataDao
 import dagger.Module
 import dagger.Provides
@@ -31,8 +31,11 @@ import javax.inject.Singleton
 object DatabaseModule {
     @Provides
     @Singleton
-    fun provideDatabase(@ApplicationContext context: Context): AppDatabase =
-        Room.databaseBuilder(context, AppDatabase::class.java, DATABASE_NAME)
+    fun provideDatabase(
+        @ApplicationContext context: Context,
+    ): AppDatabase =
+        Room
+            .databaseBuilder(context, AppDatabase::class.java, DATABASE_NAME)
             // Explicit migrations from v8 onward; an older schema has no path
             // and rebuilds. The sync controller refills the cache from the
             // server on first launch, so a rebuild loses only the unsynced
@@ -45,8 +48,7 @@ object DatabaseModule {
                 MIGRATION_12_13,
                 MIGRATION_13_14,
                 MIGRATION_14_15,
-            )
-            .fallbackToDestructiveMigration(dropAllTables = true)
+            ).fallbackToDestructiveMigration(dropAllTables = true)
             .build()
 
     // DAO @Provides — Hilt can't inject AppDatabase abstract accessors
@@ -69,33 +71,27 @@ object DatabaseModule {
 
     @Provides
     @Singleton
-    fun provideCachedResumeStateDao(db: AppDatabase): CachedResumeStateDao =
-        db.cachedResumeStateDao()
+    fun provideCachedResumeStateDao(db: AppDatabase): CachedResumeStateDao = db.cachedResumeStateDao()
 
     @Provides
     @Singleton
-    fun provideCachedHomeIndexDao(db: AppDatabase): CachedHomeIndexDao =
-        db.cachedHomeIndexDao()
+    fun provideCachedHomeIndexDao(db: AppDatabase): CachedHomeIndexDao = db.cachedHomeIndexDao()
 
     @Provides
     @Singleton
-    fun provideCachedHistorySnapshotDao(db: AppDatabase): CachedHistorySnapshotDao =
-        db.cachedHistorySnapshotDao()
+    fun provideCachedHistorySnapshotDao(db: AppDatabase): CachedHistorySnapshotDao = db.cachedHistorySnapshotDao()
 
     @Provides
     @Singleton
-    fun provideCachedQuarantineDao(db: AppDatabase): CachedQuarantineDao =
-        db.cachedQuarantineDao()
+    fun provideCachedQuarantineDao(db: AppDatabase): CachedQuarantineDao = db.cachedQuarantineDao()
 
     @Provides
     @Singleton
-    fun provideCachedPlaylistDao(db: AppDatabase): CachedPlaylistDao =
-        db.cachedPlaylistDao()
+    fun provideCachedPlaylistDao(db: AppDatabase): CachedPlaylistDao = db.cachedPlaylistDao()
 
     @Provides
     @Singleton
-    fun provideCachedPlaylistTrackDao(db: AppDatabase): CachedPlaylistTrackDao =
-        db.cachedPlaylistTrackDao()
+    fun provideCachedPlaylistTrackDao(db: AppDatabase): CachedPlaylistTrackDao = db.cachedPlaylistTrackDao()
 
     @Provides
     @Singleton
@@ -103,8 +99,7 @@ object DatabaseModule {
 
     @Provides
     @Singleton
-    fun provideCachedMutationDao(db: AppDatabase): CachedMutationDao =
-        db.cachedMutationDao()
+    fun provideCachedMutationDao(db: AppDatabase): CachedMutationDao = db.cachedMutationDao()
 
     @Provides
     @Singleton
@@ -112,18 +107,15 @@ object DatabaseModule {
 
     @Provides
     @Singleton
-    fun provideAudioCacheIndexDao(db: AppDatabase): AudioCacheIndexDao =
-        db.audioCacheIndexDao()
+    fun provideAudioCacheIndexDao(db: AppDatabase): AudioCacheIndexDao = db.audioCacheIndexDao()
 
     @Provides
     @Singleton
-    fun provideDiagnosticEventDao(db: AppDatabase): DiagnosticEventDao =
-        db.diagnosticEventDao()
+    fun provideDiagnosticEventDao(db: AppDatabase): DiagnosticEventDao = db.diagnosticEventDao()
 
     @Provides
     @Singleton
-    fun provideCachedNotificationDao(db: AppDatabase): CachedNotificationDao =
-        db.cachedNotificationDao()
+    fun provideCachedNotificationDao(db: AppDatabase): CachedNotificationDao = db.cachedNotificationDao()
 
     private const val DATABASE_NAME = "minstrel.db"
 }

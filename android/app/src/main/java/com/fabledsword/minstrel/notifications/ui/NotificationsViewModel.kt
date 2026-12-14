@@ -26,45 +26,49 @@ private const val SHARE_STOP_TIMEOUT_MS = 5_000L
  * [fresh], so it still looks new while the screen is up.
  */
 @HiltViewModel
-class NotificationsViewModel @Inject constructor(
-    private val repository: NotificationsRepository,
-    networkStatus: NetworkStatusController,
-) : ViewModel() {
-    val items: StateFlow<List<CachedNotificationEntity>?> = repository.notifications
-        .map<List<CachedNotificationEntity>, List<CachedNotificationEntity>?> { it }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(SHARE_STOP_TIMEOUT_MS), null)
+class NotificationsViewModel
+    @Inject
+    constructor(
+        private val repository: NotificationsRepository,
+        networkStatus: NetworkStatusController,
+    ) : ViewModel() {
+        val items: StateFlow<List<CachedNotificationEntity>?> =
+            repository.notifications
+                .map<List<CachedNotificationEntity>, List<CachedNotificationEntity>?> { it }
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(SHARE_STOP_TIMEOUT_MS), null)
 
-    private val freshIds = MutableStateFlow<Set<String>>(emptySet())
+        private val freshIds = MutableStateFlow<Set<String>>(emptySet())
 
-    /** Notices that were unread when the screen showed them. */
-    val fresh: StateFlow<Set<String>> = freshIds.asStateFlow()
+        /** Notices that were unread when the screen showed them. */
+        val fresh: StateFlow<Set<String>> = freshIds.asStateFlow()
 
-    init {
-        refresh()
-        // Back online: the cached page may be stale, so refetch it.
-        viewModelScope.launch { networkStatus.recoveries().collect { refresh() } }
+        init {
+            refresh()
+            // Back online: the cached page may be stale, so refetch it.
+            viewModelScope.launch { networkStatus.recoveries().collect { refresh() } }
+        }
+
+        /** Offline, the cached page stands. */
+        fun refresh(): Job =
+            viewModelScope.launch {
+                runCatching { repository.refresh() }
+            }
+
+        fun open(item: CachedNotificationEntity) {
+            if (item.readAt != null) return
+            viewModelScope.launch { repository.markRead(item.id) }
+        }
+
+        /** The screen is showing [shown]: any unread among them are now read. */
+        fun seen(shown: List<CachedNotificationEntity>) {
+            val unread = shown.filter { it.readAt == null && it.id !in freshIds.value }
+            if (unread.isEmpty()) return
+            freshIds.update { it + unread.map(CachedNotificationEntity::id) }
+            viewModelScope.launch { repository.markAllRead() }
+        }
+
+        /** The screen has gone: next time, only what arrived since looks new. */
+        fun left() {
+            freshIds.value = emptySet()
+        }
     }
-
-    /** Offline, the cached page stands. */
-    fun refresh(): Job = viewModelScope.launch {
-        runCatching { repository.refresh() }
-    }
-
-    fun open(item: CachedNotificationEntity) {
-        if (item.readAt != null) return
-        viewModelScope.launch { repository.markRead(item.id) }
-    }
-
-    /** The screen is showing [shown]: any unread among them are now read. */
-    fun seen(shown: List<CachedNotificationEntity>) {
-        val unread = shown.filter { it.readAt == null && it.id !in freshIds.value }
-        if (unread.isEmpty()) return
-        freshIds.update { it + unread.map(CachedNotificationEntity::id) }
-        viewModelScope.launch { repository.markAllRead() }
-    }
-
-    /** The screen has gone: next time, only what arrived since looks new. */
-    fun left() {
-        freshIds.value = emptySet()
-    }
-}

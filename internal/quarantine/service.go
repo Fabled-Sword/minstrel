@@ -174,12 +174,9 @@ func validReason(r string) bool {
 // track that already had no reports").
 func (s *Service) Resolve(ctx context.Context, trackID, adminID pgtype.UUID) (dbq.QuarantineAction, error) {
 	q := dbq.New(s.pool)
-	track, err := q.GetTrackByID(ctx, trackID)
+	track, err := getTrack(ctx, q, trackID)
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return dbq.QuarantineAction{}, ErrTrackNotFound
-		}
-		return dbq.QuarantineAction{}, fmt.Errorf("get track: %w", err)
+		return dbq.QuarantineAction{}, err
 	}
 	snap, err := s.snapshot(ctx, q, track)
 	if err != nil {
@@ -237,12 +234,9 @@ func (s *Service) snapshot(ctx context.Context, q *dbq.Queries, track dbq.Track)
 // handler turns into an answer naming the cause. No partial state.
 func (s *Service) DeleteFile(ctx context.Context, trackID, adminID pgtype.UUID) (dbq.QuarantineAction, error) {
 	q := dbq.New(s.pool)
-	track, err := q.GetTrackByID(ctx, trackID)
+	track, err := getTrack(ctx, q, trackID)
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return dbq.QuarantineAction{}, ErrTrackNotFound
-		}
-		return dbq.QuarantineAction{}, fmt.Errorf("get track: %w", err)
+		return dbq.QuarantineAction{}, err
 	}
 	snap, err := s.snapshot(ctx, q, track)
 	if err != nil {
@@ -279,12 +273,9 @@ func (s *Service) DeleteFile(ctx context.Context, trackID, adminID pgtype.UUID) 
 // *library.FileRemoveError.
 func (s *Service) RemoveFile(ctx context.Context, trackID, adminID pgtype.UUID) (dbq.QuarantineAction, error) {
 	q := dbq.New(s.pool)
-	track, err := q.GetTrackByID(ctx, trackID)
+	track, err := getTrack(ctx, q, trackID)
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return dbq.QuarantineAction{}, ErrTrackNotFound
-		}
-		return dbq.QuarantineAction{}, fmt.Errorf("get track: %w", err)
+		return dbq.QuarantineAction{}, err
 	}
 	snap, err := s.snapshot(ctx, q, track)
 	if err != nil {
@@ -330,4 +321,17 @@ func (s *Service) RemoveFile(ctx context.Context, trackID, adminID pgtype.UUID) 
 		return dbq.QuarantineAction{}, fmt.Errorf("remove file: %w", err)
 	}
 	return action, nil
+}
+
+// getTrack reads the track an admin action is about, or ErrTrackNotFound
+// when the id names none.
+func getTrack(ctx context.Context, q *dbq.Queries, trackID pgtype.UUID) (dbq.Track, error) {
+	track, err := q.GetTrackByID(ctx, trackID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return dbq.Track{}, ErrTrackNotFound
+	}
+	if err != nil {
+		return dbq.Track{}, fmt.Errorf("get track: %w", err)
+	}
+	return track, nil
 }

@@ -1,10 +1,7 @@
 package com.fabledsword.minstrel.history.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
@@ -26,12 +23,12 @@ import com.fabledsword.minstrel.history.data.HistoryRepository
 import com.fabledsword.minstrel.models.TrackRef
 import com.fabledsword.minstrel.player.PlayerController
 import com.fabledsword.minstrel.shared.UiState
-import com.fabledsword.minstrel.shared.widgets.TrackRow
 import com.fabledsword.minstrel.shared.widgets.EmptyState
 import com.fabledsword.minstrel.shared.widgets.ErrorRetry
 import com.fabledsword.minstrel.shared.widgets.LoadingCentered
 import com.fabledsword.minstrel.shared.widgets.PullToRefreshScaffold
 import com.fabledsword.minstrel.shared.widgets.TrackCoverThumb
+import com.fabledsword.minstrel.shared.widgets.TrackRow
 import com.fabledsword.minstrel.shared.widgets.trackactions.TrackActionsButton
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -56,55 +53,57 @@ private const val SHARE_STOP_TIMEOUT_MS = 5_000L
 // ─── ViewModel ───────────────────────────────────────────────────────
 
 @HiltViewModel
-class HistoryTabViewModel @Inject constructor(
-    private val repository: HistoryRepository,
-    private val player: PlayerController,
-    networkStatus: NetworkStatusController,
-) : ViewModel() {
+class HistoryTabViewModel
+    @Inject
+    constructor(
+        private val repository: HistoryRepository,
+        private val player: PlayerController,
+        networkStatus: NetworkStatusController,
+    ) : ViewModel() {
+        private val refreshError = MutableStateFlow<String?>(null)
 
-    private val refreshError = MutableStateFlow<String?>(null)
+        /**
+         * Cache-first: emits the cached snapshot instantly (paints from
+         * disk on cold open), then SWR-refreshes underneath. Shows Error
+         * only when there's nothing cached AND the refresh failed — a
+         * failed refresh over a populated cache stays silent.
+         */
+        val uiState: StateFlow<UiState<List<HistoryEntry>>> =
+            combine(repository.observeHistory(), refreshError) { page, err ->
+                when {
+                    page != null && page.entries.isNotEmpty() -> UiState.Success(page.entries)
+                    page != null -> UiState.Empty
+                    err != null -> UiState.Error(err)
+                    else -> UiState.Loading
+                }
+            }.stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(SHARE_STOP_TIMEOUT_MS),
+                initialValue = UiState.Loading,
+            )
 
-    /**
-     * Cache-first: emits the cached snapshot instantly (paints from
-     * disk on cold open), then SWR-refreshes underneath. Shows Error
-     * only when there's nothing cached AND the refresh failed — a
-     * failed refresh over a populated cache stays silent.
-     */
-    val uiState: StateFlow<UiState<List<HistoryEntry>>> =
-        combine(repository.observeHistory(), refreshError) { page, err ->
-            when {
-                page != null && page.entries.isNotEmpty() -> UiState.Success(page.entries)
-                page != null -> UiState.Empty
-                err != null -> UiState.Error(err)
-                else -> UiState.Loading
+        init {
+            refresh()
+            // Screen-level auto-recovery: re-pull when server
+            // health returns, so a load that failed offline heals unprompted.
+            viewModelScope.launch {
+                networkStatus.recoveries().collect { refresh() }
             }
-        }.stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(SHARE_STOP_TIMEOUT_MS),
-            initialValue = UiState.Loading,
-        )
+        }
 
-    init {
-        refresh()
-        // Screen-level auto-recovery: re-pull when server
-        // health returns, so a load that failed offline heals unprompted.
-        viewModelScope.launch {
-            networkStatus.recoveries().collect { refresh() }
+        fun refresh(): Job =
+            viewModelScope.launch {
+                refreshError.value = null
+                runCatching { repository.refresh() }
+                    .onFailure { refreshError.value = ErrorCopy.fromThrowable(it) }
+            }
+
+        /** Plays the tapped track on its own. */
+        fun playTrack(track: TrackRef) {
+            if (track.streamUrl.isEmpty()) return
+            player.setQueue(listOf(track), initialIndex = 0, source = "history")
         }
     }
-
-    fun refresh(): Job = viewModelScope.launch {
-        refreshError.value = null
-        runCatching { repository.refresh() }
-            .onFailure { refreshError.value = ErrorCopy.fromThrowable(it) }
-    }
-
-    /** Plays the tapped track on its own. */
-    fun playTrack(track: TrackRef) {
-        if (track.streamUrl.isEmpty()) return
-        player.setQueue(listOf(track), initialIndex = 0, source = "history")
-    }
-}
 
 // ─── Composable ──────────────────────────────────────────────────────
 
@@ -121,22 +120,25 @@ fun HistoryTab(
     PullToRefreshScaffold(onRefresh = { viewModel.refresh().join() }) {
         when (val s = state) {
             UiState.Loading -> LoadingCentered()
-            UiState.Empty -> EmptyState(
-                title = "No listening history yet",
-                body = "Play something — your recent plays will show up here.",
-            )
-            is UiState.Error -> ErrorRetry(
-                title = "Couldn't load history",
-                message = s.message,
-                onRetry = { viewModel.refresh() },
-            )
-            is UiState.Success -> HistoryList(
-                entries = s.data,
-                playingTrackId = playingTrackId,
-                onPlay = viewModel::playTrack,
-                onNavigateToAlbum = onNavigateToAlbum,
-                onNavigateToArtist = onNavigateToArtist,
-            )
+            UiState.Empty ->
+                EmptyState(
+                    title = "No listening history yet",
+                    body = "Play something — your recent plays will show up here.",
+                )
+            is UiState.Error ->
+                ErrorRetry(
+                    title = "Couldn't load history",
+                    message = s.message,
+                    onRetry = { viewModel.refresh() },
+                )
+            is UiState.Success ->
+                HistoryList(
+                    entries = s.data,
+                    playingTrackId = playingTrackId,
+                    onPlay = viewModel::playTrack,
+                    onNavigateToAlbum = onNavigateToAlbum,
+                    onNavigateToArtist = onNavigateToArtist,
+                )
         }
     }
 }
@@ -215,8 +217,9 @@ private const val DAYS_PER_WEEK = 7L
  * up the row over malformed timestamps.
  */
 private fun relativeTime(iso: String): String {
-    val parsed = runCatching { OffsetDateTime.parse(iso) }.getOrNull()
-        ?: return iso
+    val parsed =
+        runCatching { OffsetDateTime.parse(iso) }.getOrNull()
+            ?: return iso
     val local = parsed.atZoneSameInstant(ZoneId.systemDefault())
     val now = OffsetDateTime.now(ZoneId.systemDefault())
     val minutes = ChronoUnit.MINUTES.between(local, now)

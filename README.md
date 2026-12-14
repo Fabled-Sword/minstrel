@@ -32,7 +32,7 @@ services:
     depends_on: [db]
 
   db:
-    image: postgres:17
+    image: postgres:19
     environment:
       POSTGRES_USER: minstrel
       POSTGRES_PASSWORD: minstrel
@@ -75,7 +75,7 @@ ListenBrainz, email, metadata sources and recommendation tuning are set in the w
 
 ## Setup pitfalls
 
-- **The library mount has to be writable by uid 1000.** Minstrel deletes a file only when an admin asks it to, such as merging duplicates. It never adds, moves, renames or retags files there (album art it finds or fetches is kept in its own data folder), so a tagger or download manager can keep filing into the same folder. Mount the library `:ro` to forbid writes: those actions then refuse and say why.
+- **The library mount has to be writable by uid 1000.** Minstrel deletes a file only when an admin asks it to, such as merging duplicates. It never adds, moves, renames or retags files there (album art it finds or fetches is kept in its own data folder), so a tagger or another program can keep filing into the same folder. Mount the library `:ro` to forbid writes: those actions then refuse and say why.
 - **`MINSTREL_LIBRARY_SCAN_PATHS` names the path inside the container** (`/music`), not the folder on your host.
 - **On the internet, put it behind HTTPS.** Plain `http://` is fine on a network you trust. For a public server, bind the port to `127.0.0.1` and put a reverse proxy in front: see [docs/hosting.md](docs/hosting.md).
 
@@ -93,6 +93,8 @@ Database migrations run at startup. Image tags:
 Every image carries a signed Android app, all with the same key, so a phone can move between versions without reinstalling. Rolling back to an older version rolls back the app it carries too.
 
 **Back up the Postgres volume** with `pg_dump`. It holds accounts, likes, play history, playlists and settings, and a migration can only be undone by restoring a dump. The `minstrel-data` volume holds artwork and caches that Minstrel rebuilds if lost.
+
+**Keep the Postgres image on the major version your database was created with.** The quick start uses `postgres:19`. Postgres can't open a data folder made by another major version, so moving an existing database to a newer one takes a `pg_dump`, a fresh volume and a restore.
 
 ## Features
 
@@ -114,12 +116,6 @@ Every image carries a signed Android app, all with the same key, so a phone can 
 - A native Android app that ships inside the server image, keeps playing what it has cached when the server is out of reach, and updates itself from your server.
 - OpenSubsonic-compatible, so Subsonic apps such as Symfonium, DSub, play:Sub and Amperfy can browse by artist, album, genre or folder, search, play, like and scrobble, carry a play queue from one device to another, show lyrics (from a `.lrc` file beside the song, or the song's own tags), see the daily mixes, make and edit your playlists, and get Minstrel's smart shuffle and radio when they ask for random songs or similar songs.
 - Separate accounts for each person, with invites, and an inbox for what happened while you were away.
-
-## Scope and responsible use
-
-Minstrel indexes the files you point it at and streams them to your own clients. It does not find or download music, and it does no DRM circumvention.
-
-What you put in your library is your responsibility. Copyright law applies to your collection as it does to any other software that plays a file; please respect it, and the terms of any service you connect.
 
 Minstrel is not affiliated with or endorsed by ListenBrainz, MusicBrainz or Subsonic.
 

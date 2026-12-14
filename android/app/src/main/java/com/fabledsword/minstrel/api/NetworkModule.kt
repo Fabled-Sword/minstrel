@@ -28,7 +28,6 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
-
     @Provides
     @Singleton
     fun provideHttpLogging(): HttpLoggingInterceptor =
@@ -49,7 +48,8 @@ object NetworkModule {
         reachability: ReachabilityReportingInterceptor,
         logging: HttpLoggingInterceptor,
     ): OkHttpClient =
-        OkHttpClient.Builder()
+        OkHttpClient
+            .Builder()
             // ReachabilityReportingInterceptor MUST run first: it identifies
             // Minstrel-bound requests by the still-unrewritten PLACEHOLDER_HOST
             // (so external artwork fetches don't read as server reachability)
@@ -82,7 +82,8 @@ object NetworkModule {
         okHttp: OkHttpClient,
         json: Json,
     ): Retrofit =
-        Retrofit.Builder()
+        Retrofit
+            .Builder()
             // Placeholder base URL — BaseUrlInterceptor rewrites every
             // outgoing request to the live AuthStore value, so this
             // string only has to satisfy Retrofit's parser and is

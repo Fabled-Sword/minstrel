@@ -25,19 +25,28 @@ import kotlin.coroutines.cancellation.CancellationException
 /** What asking the server for its app came to. */
 sealed interface Offer {
     /** The server's app is another build than this one, and installs over it. */
-    data class Newer(val info: UpdateInfo) : Offer
+    data class Newer(
+        val info: UpdateInfo,
+    ) : Offer
 
     /** This is the server's app, or the same app built again, or the server has none to offer. */
     data object Current : Offer
 
     /** The server could not be asked. [message] says why, for the About card. */
-    data class Problem(val message: String) : Offer
+    data class Problem(
+        val message: String,
+    ) : Offer
 }
 
 /** What a download came to. */
 sealed interface Download {
-    data class Ready(val apk: File) : Download
-    data class Problem(val message: String) : Download
+    data class Ready(
+        val apk: File,
+    ) : Download
+
+    data class Problem(
+        val message: String,
+    ) : Download
 }
 
 /** Opens the server's APK for reading. The caller closes the body. */
@@ -102,16 +111,17 @@ class UpdateRepository(
     }
 
     /** The package for [info], when it is already here and whole. */
-    fun ready(info: UpdateInfo): File? =
-        waiting(info).takeIf { it.isFile && it.length() == info.sizeBytes }
+    fun ready(info: UpdateInfo): File? = waiting(info).takeIf { it.isFile && it.length() == info.sizeBytes }
 
     /**
      * The server's app, checked against the size and digest the server gave,
      * so what is handed to the installer is the build that was offered, all
      * of it. [progress] is called with 0 to 1 as it arrives.
      */
-    suspend fun download(info: UpdateInfo, progress: (Float) -> Unit): Download =
-        turns.withLock { ready(info)?.let { Download.Ready(it) } ?: fetch(info, progress) }
+    suspend fun download(
+        info: UpdateInfo,
+        progress: (Float) -> Unit,
+    ): Download = turns.withLock { ready(info)?.let { Download.Ready(it) } ?: fetch(info, progress) }
 
     /** Drops every package kept here: none is on offer any more. */
     suspend fun tidy() {
@@ -128,17 +138,21 @@ class UpdateRepository(
      * checks out, so a download cut off partway is never taken for one that
      * finished. Any package for another build goes then.
      */
-    private suspend fun fetch(info: UpdateInfo, progress: (Float) -> Unit): Download {
+    private suspend fun fetch(
+        info: UpdateInfo,
+        progress: (Float) -> Unit,
+    ): Download {
         val target = waiting(info)
         val part = File(dir, target.name + PART)
         fetched.value = 0f
         return try {
-            val digest = withContext(Dispatchers.IO) {
-                save(apk.open(info.apkUrl), part, info.sizeBytes) { done ->
-                    fetched.value = done
-                    progress(done)
+            val digest =
+                withContext(Dispatchers.IO) {
+                    save(apk.open(info.apkUrl), part, info.sizeBytes) { done ->
+                        fetched.value = done
+                        progress(done)
+                    }
                 }
-            }
             withContext(Dispatchers.IO) { settle(info, part, target, digest) }
         } catch (e: CancellationException) {
             part.delete()
@@ -151,10 +165,16 @@ class UpdateRepository(
         }
     }
 
-    private fun settle(info: UpdateInfo, part: File, target: File, digest: String): Download {
+    private fun settle(
+        info: UpdateInfo,
+        part: File,
+        target: File,
+        digest: String,
+    ): Download {
         // A server that predates the digest leaves the size as the only check.
-        val whole = part.length() == info.sizeBytes &&
-            (info.sha256.isEmpty() || digest.equals(info.sha256, ignoreCase = true))
+        val whole =
+            part.length() == info.sizeBytes &&
+                (info.sha256.isEmpty() || digest.equals(info.sha256, ignoreCase = true))
         return if (whole && part.renameTo(target)) {
             dir.listFiles()?.filter { it != target }?.forEach { it.delete() }
             Download.Ready(target)
@@ -174,17 +194,23 @@ class UpdateRepository(
     }
 }
 
-private fun UpdateInfoWire.toDomain(): UpdateInfo = UpdateInfo(
-    version = version,
-    code = code,
-    channel = channel,
-    apkUrl = apkUrl,
-    sizeBytes = sizeBytes,
-    sha256 = sha256,
-)
+private fun UpdateInfoWire.toDomain(): UpdateInfo =
+    UpdateInfo(
+        version = version,
+        code = code,
+        channel = channel,
+        apkUrl = apkUrl,
+        sizeBytes = sizeBytes,
+        sha256 = sha256,
+    )
 
 /** Writes [body] to [file], reporting progress against [size], and returns the SHA-256 written, in hex. */
-internal fun save(body: ResponseBody, file: File, size: Long, progress: (Float) -> Unit): String {
+internal fun save(
+    body: ResponseBody,
+    file: File,
+    size: Long,
+    progress: (Float) -> Unit,
+): String {
     file.parentFile?.mkdirs()
     val digest = MessageDigest.getInstance("SHA-256")
     // Closing the stream closes the body.
@@ -194,7 +220,12 @@ internal fun save(body: ResponseBody, file: File, size: Long, progress: (Float) 
     return digest.digest().joinToString("") { "%02x".format(it) }
 }
 
-private fun copy(input: InputStream, output: OutputStream, digest: MessageDigest, written: (Long) -> Unit) {
+private fun copy(
+    input: InputStream,
+    output: OutputStream,
+    digest: MessageDigest,
+    written: (Long) -> Unit,
+) {
     val buffer = ByteArray(BUFFER_BYTES)
     var total = 0L
     var read = input.read(buffer)
@@ -207,7 +238,11 @@ private fun copy(input: InputStream, output: OutputStream, digest: MessageDigest
     }
 }
 
-private fun report(written: Long, size: Long, progress: (Float) -> Unit) {
+private fun report(
+    written: Long,
+    size: Long,
+    progress: (Float) -> Unit,
+) {
     if (size > 0) progress((written.toFloat() / size).coerceAtMost(1f))
 }
 
@@ -256,7 +291,10 @@ fun isUpdateAvailable(
  * non-zero component (branch-name builds like "main" vs "dev") so
  * a dev build still gets the banner.
  */
-fun isVersionNewer(server: String, installed: String): Boolean {
+fun isVersionNewer(
+    server: String,
+    installed: String,
+): Boolean {
     val svr = parseVersion(server)
     val ins = parseVersion(installed)
     if (svr.all { it == 0 } && ins.all { it == 0 }) {
@@ -268,11 +306,14 @@ fun isVersionNewer(server: String, installed: String): Boolean {
     return compareComponentWise(svrPadded, insPadded)
 }
 
-private fun parseVersion(v: String): List<Int> =
-    v.removePrefix("v").split('.').map { it.toIntOrNull() ?: 0 }
+private fun parseVersion(v: String): List<Int> = v.removePrefix("v").split('.').map { it.toIntOrNull() ?: 0 }
 
-private fun compareComponentWise(svr: List<Int>, ins: List<Int>): Boolean =
-    svr.zip(ins)
+private fun compareComponentWise(
+    svr: List<Int>,
+    ins: List<Int>,
+): Boolean =
+    svr
+        .zip(ins)
         .firstOrNull { (a, b) -> a != b }
         ?.let { (a, b) -> a > b }
         ?: false

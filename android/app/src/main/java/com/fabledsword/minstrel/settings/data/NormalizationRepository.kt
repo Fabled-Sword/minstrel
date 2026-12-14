@@ -23,44 +23,46 @@ import javax.inject.Singleton
  * best effort, and a failed PUT is queued for the MutationReplayer.
  */
 @Singleton
-class NormalizationRepository @Inject constructor(
-    retrofit: Retrofit,
-    private val authStore: AuthStore,
-    private val mutationQueue: MutationQueue,
-    private val mutationDao: CachedMutationDao,
-) {
-    private val api: MeApi = retrofit.create()
+class NormalizationRepository
+    @Inject
+    constructor(
+        retrofit: Retrofit,
+        private val authStore: AuthStore,
+        private val mutationQueue: MutationQueue,
+        private val mutationDao: CachedMutationDao,
+    ) {
+        private val api: MeApi = retrofit.create()
 
-    val prefs: StateFlow<NormalizationPrefs> = authStore.normalization
+        val prefs: StateFlow<NormalizationPrefs> = authStore.normalization
 
-    /**
-     * Takes the server's value, unless a change made here is still queued:
-     * the server has not seen it yet, and taking its older value would undo
-     * the change on screen until the replay landed. Throws on a network
-     * failure; the device's copy then stands.
-     */
-    suspend fun refresh() {
-        val server = api.getNormalization()
-        if (mutationDao.hasPending(MutationKind.NORMALIZATION_SET)) return
-        authStore.setNormalization(server)
-    }
-
-    suspend fun set(next: NormalizationPrefs) {
-        authStore.setNormalization(next)
-        // An earlier change still queued would be replayed after this PUT
-        // and undo it. Queue behind it instead: the replayer sends only the
-        // newest queued preference.
-        if (mutationDao.hasPending(MutationKind.NORMALIZATION_SET)) {
-            mutationQueue.enqueueNormalizationSet(next)
-            return
+        /**
+         * Takes the server's value, unless a change made here is still queued:
+         * the server has not seen it yet, and taking its older value would undo
+         * the change on screen until the replay landed. Throws on a network
+         * failure; the device's copy then stands.
+         */
+        suspend fun refresh() {
+            val server = api.getNormalization()
+            if (mutationDao.hasPending(MutationKind.NORMALIZATION_SET)) return
+            authStore.setNormalization(server)
         }
-        sendOrQueue(
-            send = { api.putNormalization(next) },
-            queue = { mutationQueue.enqueueNormalizationSet(next) },
-            onRefused = { e ->
-                Timber.i(e, "normalization: PUT refused (%d)", e.code())
-                WriteOutcome.Refused
-            },
-        )
+
+        suspend fun set(next: NormalizationPrefs) {
+            authStore.setNormalization(next)
+            // An earlier change still queued would be replayed after this PUT
+            // and undo it. Queue behind it instead: the replayer sends only the
+            // newest queued preference.
+            if (mutationDao.hasPending(MutationKind.NORMALIZATION_SET)) {
+                mutationQueue.enqueueNormalizationSet(next)
+                return
+            }
+            sendOrQueue(
+                send = { api.putNormalization(next) },
+                queue = { mutationQueue.enqueueNormalizationSet(next) },
+                onRefused = { e ->
+                    Timber.i(e, "normalization: PUT refused (%d)", e.code())
+                    WriteOutcome.Refused
+                },
+            )
+        }
     }
-}

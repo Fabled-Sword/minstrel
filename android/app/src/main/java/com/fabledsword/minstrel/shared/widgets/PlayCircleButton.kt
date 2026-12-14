@@ -54,9 +54,10 @@ fun PlayCircleButton(
                 }
             }
         },
-        modifier = modifier
-            .size(size)
-            .alpha(alpha),
+        modifier =
+            modifier
+                .size(size)
+                .alpha(alpha),
         enabled = enabled && !starting,
         shape = CircleShape,
         color = MaterialTheme.colorScheme.primary,

@@ -4,10 +4,8 @@ import com.fabledsword.minstrel.api.endpoints.NotificationSettingsWire
 import com.fabledsword.minstrel.cache.db.entities.CachedNotificationEntity
 import kotlinx.datetime.Instant
 
-/**
- * The decisions behind phone notifications, kept free of Android
- * so they can be tested as plain functions.
- */
+// The decisions behind phone notifications, kept free of Android
+// so they can be tested as plain functions.
 
 /** A handful each get a line; more than this become one line with a count. */
 internal const val INDIVIDUAL_LIMIT = 3
@@ -41,16 +39,19 @@ internal fun planCatchUp(
 ): CatchUp {
     val newest = page.maxOfOrNull { it.createdAt }
     if (mark == null) return CatchUp(emptyList(), newest ?: Instant.DISTANT_PAST)
-    val fresh = page
-        .filter { it.readAt == null && it.createdAt > mark && phoneOn(it.kind) }
-        .sortedBy { it.createdAt }
+    val fresh =
+        page
+            .filter { it.readAt == null && it.createdAt > mark && phoneOn(it.kind) }
+            .sortedBy { it.createdAt }
     val upTo = if (newest != null && newest > mark) newest else mark
     return CatchUp(fresh, upTo)
 }
 
 /** How a catch-up reaches the shade. */
 internal sealed interface Announcement {
-    data class Each(val items: List<CachedNotificationEntity>) : Announcement
+    data class Each(
+        val items: List<CachedNotificationEntity>,
+    ) : Announcement
 
     /**
      * Coming back from a day offline is one line, not forty buzzes. [lines]
@@ -66,21 +67,24 @@ internal sealed interface Announcement {
 /** How many titles an expanded pile lists, newest first. */
 internal const val PILE_LINES = 5
 
-internal fun announcementFor(fresh: List<CachedNotificationEntity>): Announcement? = when {
-    fresh.isEmpty() -> null
-    fresh.size <= INDIVIDUAL_LIMIT -> Announcement.Each(fresh)
-    else -> Announcement.Pile(
-        count = fresh.size,
-        // A pile goes where its notices would: library health only when every
-        // one of them is, so a listener's own news is never filed under it.
-        channel = if (fresh.all { shadeChannelFor(it.kind) == ShadeChannel.LIBRARY_HEALTH }) {
-            ShadeChannel.LIBRARY_HEALTH
-        } else {
-            ShadeChannel.NEW_MUSIC
-        },
-        lines = fresh.sortedByDescending { it.createdAt }.take(PILE_LINES).map { it.title },
-    )
-}
+internal fun announcementFor(fresh: List<CachedNotificationEntity>): Announcement? =
+    when {
+        fresh.isEmpty() -> null
+        fresh.size <= INDIVIDUAL_LIMIT -> Announcement.Each(fresh)
+        else ->
+            Announcement.Pile(
+                count = fresh.size,
+                // A pile goes where its notices would: library health only when every
+                // one of them is, so a listener's own news is never filed under it.
+                channel =
+                    if (fresh.all { shadeChannelFor(it.kind) == ShadeChannel.LIBRARY_HEALTH }) {
+                        ShadeChannel.LIBRARY_HEALTH
+                    } else {
+                        ShadeChannel.NEW_MUSIC
+                    },
+                lines = fresh.sortedByDescending { it.createdAt }.take(PILE_LINES).map { it.title },
+            )
+    }
 
 /** The phone channel per kind, as the user set it. No settings cached: on, the default for every kind. */
 internal fun phoneOnFor(settings: NotificationSettingsWire?): (String) -> Boolean {
@@ -93,7 +97,11 @@ internal fun phoneOnFor(settings: NotificationSettingsWire?): (String) -> Boolea
  * well as in Minstrel's. The ids are permanent: renaming one orphans the
  * user's system-level choice for it.
  */
-internal enum class ShadeChannel(val id: String, val title: String, val description: String) {
+internal enum class ShadeChannel(
+    val id: String,
+    val title: String,
+    val description: String,
+) {
     NEW_MUSIC("new_music", "New music", "Albums arriving in the library"),
     LIBRARY_HEALTH("library_health", "Library health", "For admins: flagged tracks and library problems"),
 }
@@ -108,7 +116,10 @@ internal fun shadeChannelFor(kind: String): ShadeChannel =
     if (kind in listenerKinds) ShadeChannel.NEW_MUSIC else ShadeChannel.LIBRARY_HEALTH
 
 /** The delivery service runs exactly while signed in with background delivery on. */
-internal fun deliveryWanted(signedIn: Boolean, enabled: Boolean): Boolean = signedIn && enabled
+internal fun deliveryWanted(
+    signedIn: Boolean,
+    enabled: Boolean,
+): Boolean = signedIn && enabled
 
 /** One line for a pile. */
 internal fun pileText(count: Int): String = "$count new notifications"

@@ -87,195 +87,222 @@ data class LikeTogglePayload(
  */
 @Suppress("TooManyFunctions") // one enqueue per mutation kind, like the replayer's dispatchers
 @Singleton
-class MutationQueue @Inject constructor(
-    private val dao: CachedMutationDao,
-    private val json: Json,
-) {
-    // capacity=1 DROP_OLDEST so a burst of user enqueues (e.g. liking N
-    // tracks while offline) surfaces as one snackbar rather than queueing
-    // N. replay=0 because a hint observed at enqueue time isn't useful
-    // to a screen that mounts later.
-    private val _userEnqueueHints = MutableSharedFlow<String>(
-        replay = 0,
-        extraBufferCapacity = 1,
-        onBufferOverflow = BufferOverflow.DROP_OLDEST,
-    )
+class MutationQueue
+    @Inject
+    constructor(
+        private val dao: CachedMutationDao,
+        private val json: Json,
+    ) {
+        // capacity=1 DROP_OLDEST so a burst of user enqueues (e.g. liking N
+        // tracks while offline) surfaces as one snackbar rather than queueing
+        // N. replay=0 because a hint observed at enqueue time isn't useful
+        // to a screen that mounts later.
+        private val _userEnqueueHints =
+            MutableSharedFlow<String>(
+                replay = 0,
+                extraBufferCapacity = 1,
+                onBufferOverflow = BufferOverflow.DROP_OLDEST,
+            )
 
-    /**
-     * Hint stream consumed by [com.fabledsword.minstrel.shared.widgets.ShellScaffold]
-     * to surface "Saved — will sync when online" as a snackbar whenever a
-     * user-driven write hits the offline-fallback path. Background-only
-     * enqueues (play-events, playback-error reports) do not emit — those
-     * fire from non-foreground paths where a snackbar would be either
-     * dropped (no shell mounted) or jarring (lock-screen toggle).
-     */
-    val userEnqueueHints: SharedFlow<String> = _userEnqueueHints.asSharedFlow()
+        /**
+         * Hint stream consumed by [com.fabledsword.minstrel.shared.widgets.ShellScaffold]
+         * to surface "Saved — will sync when online" as a snackbar whenever a
+         * user-driven write hits the offline-fallback path. Background-only
+         * enqueues (play-events, playback-error reports) do not emit — those
+         * fire from non-foreground paths where a snackbar would be either
+         * dropped (no shell mounted) or jarring (lock-screen toggle).
+         */
+        val userEnqueueHints: SharedFlow<String> = _userEnqueueHints.asSharedFlow()
 
-    suspend fun enqueueLikeToggle(
-        entityType: String,
-        entityId: String,
-        desiredState: Boolean,
-    ): Long = insertUserDriven(
-        MutationKind.LIKE_TOGGLE,
-        json.encodeToString(
-            LikeTogglePayload.serializer(),
-            LikeTogglePayload(entityType, entityId, desiredState),
-        ),
-    )
+        suspend fun enqueueLikeToggle(
+            entityType: String,
+            entityId: String,
+            desiredState: Boolean,
+        ): Long =
+            insertUserDriven(
+                MutationKind.LIKE_TOGGLE,
+                json.encodeToString(
+                    LikeTogglePayload.serializer(),
+                    LikeTogglePayload(entityType, entityId, desiredState),
+                ),
+            )
 
-    suspend fun enqueueQuarantineUnflag(trackId: String): Long = insertUserDriven(
-        MutationKind.QUARANTINE_UNFLAG,
-        json.encodeToString(
-            QuarantineUnflagPayload.serializer(),
-            QuarantineUnflagPayload(trackId),
-        ),
-    )
+        suspend fun enqueueQuarantineUnflag(trackId: String): Long =
+            insertUserDriven(
+                MutationKind.QUARANTINE_UNFLAG,
+                json.encodeToString(
+                    QuarantineUnflagPayload.serializer(),
+                    QuarantineUnflagPayload(trackId),
+                ),
+            )
 
-    suspend fun enqueuePlaylistAppend(payload: PlaylistAppendPayload): Long = insertUserDriven(
-        MutationKind.PLAYLIST_APPEND,
-        json.encodeToString(PlaylistAppendPayload.serializer(), payload),
-    )
+        suspend fun enqueuePlaylistAppend(payload: PlaylistAppendPayload): Long =
+            insertUserDriven(
+                MutationKind.PLAYLIST_APPEND,
+                json.encodeToString(PlaylistAppendPayload.serializer(), payload),
+            )
 
-    suspend fun enqueuePlaylistCreate(payload: PlaylistCreatePayload): Long = insertUserDriven(
-        MutationKind.PLAYLIST_CREATE,
-        json.encodeToString(PlaylistCreatePayload.serializer(), payload),
-    )
+        suspend fun enqueuePlaylistCreate(payload: PlaylistCreatePayload): Long =
+            insertUserDriven(
+                MutationKind.PLAYLIST_CREATE,
+                json.encodeToString(PlaylistCreatePayload.serializer(), payload),
+            )
 
-    suspend fun enqueuePlaylistUpdate(payload: PlaylistUpdatePayload): Long = insertUserDriven(
-        MutationKind.PLAYLIST_UPDATE,
-        json.encodeToString(PlaylistUpdatePayload.serializer(), payload),
-    )
+        suspend fun enqueuePlaylistUpdate(payload: PlaylistUpdatePayload): Long =
+            insertUserDriven(
+                MutationKind.PLAYLIST_UPDATE,
+                json.encodeToString(PlaylistUpdatePayload.serializer(), payload),
+            )
 
-    suspend fun enqueuePlaylistDelete(playlistId: String): Long = insertUserDriven(
-        MutationKind.PLAYLIST_DELETE,
-        json.encodeToString(PlaylistDeletePayload.serializer(), PlaylistDeletePayload(playlistId)),
-    )
+        suspend fun enqueuePlaylistDelete(playlistId: String): Long =
+            insertUserDriven(
+                MutationKind.PLAYLIST_DELETE,
+                json.encodeToString(PlaylistDeletePayload.serializer(), PlaylistDeletePayload(playlistId)),
+            )
 
-    suspend fun enqueuePlaylistRemoveTrack(payload: PlaylistRemoveTrackPayload): Long = insertUserDriven(
-        MutationKind.PLAYLIST_REMOVE_TRACK,
-        json.encodeToString(PlaylistRemoveTrackPayload.serializer(), payload),
-    )
+        suspend fun enqueuePlaylistRemoveTrack(payload: PlaylistRemoveTrackPayload): Long =
+            insertUserDriven(
+                MutationKind.PLAYLIST_REMOVE_TRACK,
+                json.encodeToString(PlaylistRemoveTrackPayload.serializer(), payload),
+            )
 
-    suspend fun enqueuePlaylistReorder(payload: PlaylistReorderPayload): Long = insertUserDriven(
-        MutationKind.PLAYLIST_REORDER,
-        json.encodeToString(PlaylistReorderPayload.serializer(), payload),
-    )
+        suspend fun enqueuePlaylistReorder(payload: PlaylistReorderPayload): Long =
+            insertUserDriven(
+                MutationKind.PLAYLIST_REORDER,
+                json.encodeToString(PlaylistReorderPayload.serializer(), payload),
+            )
 
-    /**
-     * Ids of playlists made on this device that the server hasn't been
-     * sent yet. A list refresh keeps them, so a playlist made offline
-     * doesn't vanish before its create goes out.
-     */
-    suspend fun pendingPlaylistCreateIds(): Set<String> = dao.getAll()
-        .asSequence()
-        .filter { it.kind == MutationKind.PLAYLIST_CREATE }
-        .mapNotNull { row ->
-            runCatching { json.decodeFromString(PlaylistCreatePayload.serializer(), row.payload) }
-                .getOrNull()?.id
-        }
-        .toSet()
+        /**
+         * Ids of playlists made on this device that the server hasn't been
+         * sent yet. A list refresh keeps them, so a playlist made offline
+         * doesn't vanish before its create goes out.
+         */
+        suspend fun pendingPlaylistCreateIds(): Set<String> =
+            dao
+                .getAll()
+                .asSequence()
+                .filter { it.kind == MutationKind.PLAYLIST_CREATE }
+                .mapNotNull { row ->
+                    runCatching { json.decodeFromString(PlaylistCreatePayload.serializer(), row.payload) }
+                        .getOrNull()
+                        ?.id
+                }.toSet()
 
-    /**
-     * The like state each still-queued like toggle sets, by
-     * [likeToggleKey], the newest toggle winning. A toggle for an entity
-     * found here must queue behind it rather than go live, or the older
-     * one replays after it and undoes it; and a refresh keeps these states
-     * over the server's, which hasn't seen them yet.
-     */
-    suspend fun pendingLikeStates(): Map<String, Boolean> = buildMap {
-        dao.getAll().filter { it.kind == MutationKind.LIKE_TOGGLE }.forEach { row ->
-            runCatching { json.decodeFromString(LikeTogglePayload.serializer(), row.payload) }
-                .getOrNull()
-                ?.let { put(likeToggleKey(it.entityType, it.entityId), it.desiredState) }
-        }
-    }
-
-    /**
-     * Whether each track with a quarantine flag or unflag still queued ends
-     * up flagged (true) or not, the newest winning. Read for the same two
-     * reasons as [pendingLikeStates].
-     */
-    suspend fun pendingQuarantineStates(): Map<String, Boolean> = buildMap {
-        dao.getAll().forEach { row ->
-            when (row.kind) {
-                MutationKind.QUARANTINE_FLAG -> runCatching {
-                    json.decodeFromString(QuarantineFlagPayload.serializer(), row.payload)
-                }.getOrNull()?.let { put(it.trackId, true) }
-                MutationKind.QUARANTINE_UNFLAG -> runCatching {
-                    json.decodeFromString(QuarantineUnflagPayload.serializer(), row.payload)
-                }.getOrNull()?.let { put(it.trackId, false) }
+        /**
+         * The like state each still-queued like toggle sets, by
+         * [likeToggleKey], the newest toggle winning. A toggle for an entity
+         * found here must queue behind it rather than go live, or the older
+         * one replays after it and undoes it; and a refresh keeps these states
+         * over the server's, which hasn't seen them yet.
+         */
+        suspend fun pendingLikeStates(): Map<String, Boolean> =
+            buildMap {
+                dao.getAll().filter { it.kind == MutationKind.LIKE_TOGGLE }.forEach { row ->
+                    runCatching { json.decodeFromString(LikeTogglePayload.serializer(), row.payload) }
+                        .getOrNull()
+                        ?.let { put(likeToggleKey(it.entityType, it.entityId), it.desiredState) }
+                }
             }
+
+        /**
+         * Whether each track with a quarantine flag or unflag still queued ends
+         * up flagged (true) or not, the newest winning. Read for the same two
+         * reasons as [pendingLikeStates].
+         */
+        suspend fun pendingQuarantineStates(): Map<String, Boolean> =
+            buildMap {
+                dao.getAll().forEach { row ->
+                    when (row.kind) {
+                        MutationKind.QUARANTINE_FLAG ->
+                            runCatching {
+                                json.decodeFromString(QuarantineFlagPayload.serializer(), row.payload)
+                            }.getOrNull()?.let { put(it.trackId, true) }
+                        MutationKind.QUARANTINE_UNFLAG ->
+                            runCatching {
+                                json.decodeFromString(QuarantineUnflagPayload.serializer(), row.payload)
+                            }.getOrNull()?.let { put(it.trackId, false) }
+                    }
+                }
+            }
+
+        suspend fun enqueueQuarantineFlag(
+            trackId: String,
+            reason: String,
+            notes: String,
+        ): Long =
+            insertUserDriven(
+                MutationKind.QUARANTINE_FLAG,
+                json.encodeToString(
+                    QuarantineFlagPayload.serializer(),
+                    QuarantineFlagPayload(trackId, reason, notes),
+                ),
+            )
+
+        /** Queues the user's whole normalization preference for replay. */
+        suspend fun enqueueNormalizationSet(prefs: NormalizationPrefs): Long =
+            insertUserDriven(
+                MutationKind.NORMALIZATION_SET,
+                json.encodeToString(NormalizationPrefs.serializer(), prefs),
+            )
+
+        suspend fun enqueueNotificationRead(id: String): Long =
+            insertUserDriven(
+                MutationKind.NOTIFICATION_READ,
+                json.encodeToString(NotificationReadPayload.serializer(), NotificationReadPayload(id)),
+            )
+
+        suspend fun enqueueNotificationsReadAll(upToIso: String?): Long =
+            insertUserDriven(
+                MutationKind.NOTIFICATIONS_READ_ALL,
+                json.encodeToString(
+                    NotificationsReadAllPayload.serializer(),
+                    NotificationsReadAllPayload(upToIso),
+                ),
+            )
+
+        suspend fun enqueueNotificationSettingSet(payload: NotificationSettingPayload): Long =
+            insertUserDriven(
+                MutationKind.NOTIFICATION_SETTING_SET,
+                json.encodeToString(NotificationSettingPayload.serializer(), payload),
+            )
+
+        suspend fun enqueuePlayOffline(payload: PlayOfflinePayload): Long =
+            dao.insert(
+                CachedMutationEntity(
+                    kind = MutationKind.PLAY_OFFLINE,
+                    payload = json.encodeToString(PlayOfflinePayload.serializer(), payload),
+                ),
+            )
+
+        suspend fun enqueuePlaybackErrorReport(payload: PlaybackErrorReportPayload): Long =
+            dao.insert(
+                CachedMutationEntity(
+                    kind = MutationKind.PLAYBACK_ERROR_REPORT,
+                    payload = json.encodeToString(PlaybackErrorReportPayload.serializer(), payload),
+                ),
+            )
+
+        /**
+         * Durable close-by-id for an already-open server play row. Background
+         * path only (no user hint) — same as [enqueuePlayOffline].
+         */
+        suspend fun enqueuePlayEnded(payload: PlayEndedPayload): Long =
+            dao.insert(
+                CachedMutationEntity(
+                    kind = MutationKind.PLAY_ENDED,
+                    payload = json.encodeToString(PlayEndedPayload.serializer(), payload),
+                ),
+            )
+
+        private suspend fun insertUserDriven(
+            kind: String,
+            payload: String,
+        ): Long {
+            val id = dao.insert(CachedMutationEntity(kind = kind, payload = payload))
+            _userEnqueueHints.tryEmit(QUEUED_MESSAGE)
+            return id
         }
     }
-
-    suspend fun enqueueQuarantineFlag(
-        trackId: String,
-        reason: String,
-        notes: String,
-    ): Long = insertUserDriven(
-        MutationKind.QUARANTINE_FLAG,
-        json.encodeToString(
-            QuarantineFlagPayload.serializer(),
-            QuarantineFlagPayload(trackId, reason, notes),
-        ),
-    )
-
-    /** Queues the user's whole normalization preference for replay. */
-    suspend fun enqueueNormalizationSet(prefs: NormalizationPrefs): Long = insertUserDriven(
-        MutationKind.NORMALIZATION_SET,
-        json.encodeToString(NormalizationPrefs.serializer(), prefs),
-    )
-
-    suspend fun enqueueNotificationRead(id: String): Long = insertUserDriven(
-        MutationKind.NOTIFICATION_READ,
-        json.encodeToString(NotificationReadPayload.serializer(), NotificationReadPayload(id)),
-    )
-
-    suspend fun enqueueNotificationsReadAll(upToIso: String?): Long = insertUserDriven(
-        MutationKind.NOTIFICATIONS_READ_ALL,
-        json.encodeToString(
-            NotificationsReadAllPayload.serializer(),
-            NotificationsReadAllPayload(upToIso),
-        ),
-    )
-
-    suspend fun enqueueNotificationSettingSet(payload: NotificationSettingPayload): Long =
-        insertUserDriven(
-            MutationKind.NOTIFICATION_SETTING_SET,
-            json.encodeToString(NotificationSettingPayload.serializer(), payload),
-        )
-
-    suspend fun enqueuePlayOffline(payload: PlayOfflinePayload): Long = dao.insert(
-        CachedMutationEntity(
-            kind = MutationKind.PLAY_OFFLINE,
-            payload = json.encodeToString(PlayOfflinePayload.serializer(), payload),
-        ),
-    )
-
-    suspend fun enqueuePlaybackErrorReport(payload: PlaybackErrorReportPayload): Long = dao.insert(
-        CachedMutationEntity(
-            kind = MutationKind.PLAYBACK_ERROR_REPORT,
-            payload = json.encodeToString(PlaybackErrorReportPayload.serializer(), payload),
-        ),
-    )
-
-    /**
-     * Durable close-by-id for an already-open server play row. Background
-     * path only (no user hint) — same as [enqueuePlayOffline].
-     */
-    suspend fun enqueuePlayEnded(payload: PlayEndedPayload): Long = dao.insert(
-        CachedMutationEntity(
-            kind = MutationKind.PLAY_ENDED,
-            payload = json.encodeToString(PlayEndedPayload.serializer(), payload),
-        ),
-    )
-
-    private suspend fun insertUserDriven(kind: String, payload: String): Long {
-        val id = dao.insert(CachedMutationEntity(kind = kind, payload = payload))
-        _userEnqueueHints.tryEmit(QUEUED_MESSAGE)
-        return id
-    }
-}
 
 /**
  * Persisted payload for `MutationKind.QUARANTINE_UNFLAG` — the
@@ -283,10 +310,15 @@ class MutationQueue @Inject constructor(
  * hiccup. The replayer just re-fires the DELETE; idempotent server-side.
  */
 @Serializable
-data class QuarantineUnflagPayload(val trackId: String)
+data class QuarantineUnflagPayload(
+    val trackId: String,
+)
 
 /** The key [MutationQueue.pendingLikeStates] files a like toggle under. */
-fun likeToggleKey(entityType: String, entityId: String): String = "$entityType:$entityId"
+fun likeToggleKey(
+    entityType: String,
+    entityId: String,
+): String = "$entityType:$entityId"
 
 /**
  * Persisted payload for `MutationKind.PLAYLIST_APPEND`: the track IDs to
@@ -320,7 +352,9 @@ data class PlaylistUpdatePayload(
 
 /** Persisted payload for `MutationKind.PLAYLIST_DELETE`. */
 @Serializable
-data class PlaylistDeletePayload(val playlistId: String)
+data class PlaylistDeletePayload(
+    val playlistId: String,
+)
 
 /**
  * Persisted payload for `MutationKind.PLAYLIST_REMOVE_TRACK`. [trackId] is
@@ -405,7 +439,9 @@ data class PlaybackErrorReportPayload(
 
 /** Persisted payload for `MutationKind.NOTIFICATION_READ`. */
 @Serializable
-data class NotificationReadPayload(val id: String)
+data class NotificationReadPayload(
+    val id: String,
+)
 
 /**
  * Persisted payload for `MutationKind.NOTIFICATIONS_READ_ALL`.
@@ -413,7 +449,9 @@ data class NotificationReadPayload(val id: String)
  * when the inbox was empty on the device, which marks everything.
  */
 @Serializable
-data class NotificationsReadAllPayload(val upToIso: String?)
+data class NotificationsReadAllPayload(
+    val upToIso: String?,
+)
 
 /**
  * Persisted payload for `MutationKind.NOTIFICATION_SETTING_SET`: one

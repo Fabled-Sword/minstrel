@@ -26,9 +26,10 @@ data class ArtistRef(
      * the first album's cover instead. Resolve through `ServerImage`.
      */
     val displayCoverUrl: String?
-        get() = when {
-            coverUrl.isNotEmpty() -> coverUrl
-            coverAlbumId.isNotEmpty() -> albumCoverPath(coverAlbumId)
-            else -> null
-        }
+        get() =
+            when {
+                coverUrl.isNotEmpty() -> coverUrl
+                coverAlbumId.isNotEmpty() -> albumCoverPath(coverAlbumId)
+                else -> null
+            }
 }

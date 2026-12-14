@@ -36,16 +36,18 @@ fun OfflinePoolCard(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier
-            .width(176.dp)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp),
+        modifier =
+            modifier
+                .width(176.dp)
+                .clickable(onClick = onClick)
+                .padding(horizontal = 8.dp),
     ) {
         Box(
-            modifier = Modifier
-                .size(144.dp)
-                .clip(RoundedCornerShape(FabledSwordFlatTokens.radiusSm))
-                .background(MaterialTheme.colorScheme.surfaceVariant),
+            modifier =
+                Modifier
+                    .size(144.dp)
+                    .clip(RoundedCornerShape(FabledSwordFlatTokens.radiusSm))
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center,
         ) {
             Icon(

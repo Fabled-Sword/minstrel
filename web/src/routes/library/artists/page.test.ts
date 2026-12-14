@@ -1,11 +1,10 @@
 import { describe, expect, test, vi } from 'vitest';
 import { render, screen } from '@testing-library/svelte';
-import { readable } from 'svelte/store';
 import { emptyLikesMock } from '../../../test-utils/mocks/likes';
 import { apiClientMock } from '../../../test-utils/mocks/client';
 
 vi.mock('#lib/api/queries.js', () => ({
-  createArtistsQuery: () => readable({
+  createArtistsQuery: () => ({
     data: { pages: [{
       items: [
         { id: 'a1', name: 'Alpha', sort_name: 'Alpha', album_count: 1, cover_url: '' },

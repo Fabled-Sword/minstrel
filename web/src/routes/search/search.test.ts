@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { render, screen } from '@testing-library/svelte';
 import { mockQuery } from '../../test-utils/query';
 import { emptyLikesMock } from '../../test-utils/mocks/likes';
+import { emptyQuarantineMock } from '../../test-utils/mocks/quarantine';
 import { apiClientMock } from '../../test-utils/mocks/client';
 import { pageUrlModule } from '#test-utils/mocks/appState.js';
 import type { ArtistRef, AlbumRef, SearchResponse } from '#lib/api/types.js';
@@ -28,6 +29,8 @@ vi.mock('#lib/player/store.svelte.js', () => ({
 vi.mock('#lib/api/client.js', () => apiClientMock());
 
 vi.mock('#lib/api/likes.js', () => emptyLikesMock());
+// Track rows render TrackMenu, which reads the hidden-tracks query on mount.
+vi.mock('#lib/api/quarantine.js', () => emptyQuarantineMock());
 
 import SearchPage from './+page.svelte';
 import { createSearchQuery } from '#lib/api/queries.js';
@@ -62,7 +65,8 @@ describe('search page', () => {
     state.pageUrl = new URL('http://localhost/search');
     render(SearchPage);
     expect(screen.getByText(/start typing/i)).toBeInTheDocument();
-    expect(createSearchQuery).not.toHaveBeenCalled();
+    // An empty query string leaves the search switched off.
+    expect((createSearchQuery as ReturnType<typeof vi.fn>).mock.calls[0][0]()).toBe('');
   });
 
   test('all three sections render when all three facets have items', () => {

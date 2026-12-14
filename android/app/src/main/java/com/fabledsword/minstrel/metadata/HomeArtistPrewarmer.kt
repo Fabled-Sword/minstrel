@@ -18,16 +18,19 @@ private const val TOP_N = 8
  * hydration — the prewarm can't starve the tiles the user is looking at.
  */
 @Singleton
-class HomeArtistPrewarmer @Inject constructor(
-    private val metadataProvider: MetadataProvider,
-) {
-    private val warmed = Collections.synchronizedSet(mutableSetOf<String>())
+class HomeArtistPrewarmer
+    @Inject
+    constructor(
+        private val metadataProvider: MetadataProvider,
+    ) {
+        private val warmed = Collections.synchronizedSet(mutableSetOf<String>())
 
-    fun warm(artistIds: List<String>) {
-        artistIds.asSequence()
-            .filter { it.isNotEmpty() }
-            .filter { warmed.add(it) }
-            .take(TOP_N)
-            .forEach { metadataProvider.refreshArtist(it) }
+        fun warm(artistIds: List<String>) {
+            artistIds
+                .asSequence()
+                .filter { it.isNotEmpty() }
+                .filter { warmed.add(it) }
+                .take(TOP_N)
+                .forEach { metadataProvider.refreshArtist(it) }
+        }
     }
-}

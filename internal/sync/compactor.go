@@ -4,13 +4,14 @@
 //
 //   - A row a newer row for the same entity has superseded goes at once. An
 //     app reading from any cursor still meets the newer row.
-//   - A delete goes once it is CompactorRetention old, and raises the trimmed
-//     mark (library_changes_trimmed) past its id. An app whose cursor is below
-//     the mark may have missed it, so /api/library/sync answers 410 and the
-//     app syncs again from 0.
+//   - A delete goes once it is CompactorRetention old. An app that has not
+//     synced for that long misses it, and keeps the removed entity until it
+//     asks the server for it and gets 404.
 //   - The latest upsert of an entity that still exists stays, however old. An
-//     app syncing from 0 (a fresh install, or after a 410) builds its whole
+//     app syncing from 0 (a fresh install, or a reset) builds its whole
 //     library from the log, so it must hold every artist, album and track.
+//     Those rows keep their old ids, below deletes dropped since, so a cursor
+//     below a dropped delete is an ordinary cursor and reads on.
 
 package sync
 
@@ -28,8 +29,7 @@ import (
 )
 
 // CompactorRetention is how long a delete stays in the log. An app that
-// checks in at least once in that window never misses one; one away longer
-// is sent back to 0. Mutable for tests.
+// checks in at least once in that window never misses one. Mutable for tests.
 var CompactorRetention = 30 * 24 * time.Hour
 
 // CompactorInterval is how often the worker checks. Daily is enough —

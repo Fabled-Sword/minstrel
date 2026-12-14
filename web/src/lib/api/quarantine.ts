@@ -29,9 +29,9 @@ export async function listMyQuarantine(): Promise<QuarantineMineRow[]> {
 }
 
 export function createMyQuarantineQuery() {
-  return createQuery({
+  return createQuery(() => ({
     queryKey: qk.myQuarantine(),
     queryFn: listMyQuarantine,
     staleTime: 60_000
-  });
+  }));
 }

@@ -57,8 +57,9 @@ fun ServerImage(
     }
     // Empty counts as loading: it's the pre-request state, so treating it
     // as settled would let a screen overlay lower before Coil even starts.
-    val loading = state is AsyncImagePainter.State.Empty ||
-        state is AsyncImagePainter.State.Loading
+    val loading =
+        state is AsyncImagePainter.State.Empty ||
+            state is AsyncImagePainter.State.Loading
     val tracker = LocalArtSettleTracker.current
     DisposableEffect(tracker, loading) {
         if (loading) tracker?.begin()

@@ -8,8 +8,10 @@ import kotlin.test.assertSame
 
 /** How the playlist screen shows a change before the server's copy comes back. */
 class PlaylistEditsTest {
-
-    private fun row(position: Int, trackId: String?) = PlaylistTrackRef(
+    private fun row(
+        position: Int,
+        trackId: String?,
+    ) = PlaylistTrackRef(
         position = position,
         trackId = trackId,
         title = trackId ?: "gone",
@@ -17,10 +19,11 @@ class PlaylistEditsTest {
         artistId = null,
     )
 
-    private fun detail(vararg ids: String?) = PlaylistDetailRef(
-        playlist = PlaylistRef(id = "p", userId = "me", name = "Road Songs", trackCount = ids.size),
-        tracks = ids.mapIndexed { i, id -> row(i, id) },
-    )
+    private fun detail(vararg ids: String?) =
+        PlaylistDetailRef(
+            playlist = PlaylistRef(id = "p", userId = "me", name = "Road Songs", trackCount = ids.size),
+            tracks = ids.mapIndexed { i, id -> row(i, id) },
+        )
 
     private fun PlaylistDetailRef.ids() = tracks.map { it.trackId }
 

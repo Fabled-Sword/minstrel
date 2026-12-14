@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
@@ -100,11 +99,11 @@ func groupSuspectByDirectory(rows []dbq.ListSuspectSourceTracksRow) []suspectGro
 	groups := make([]suspectGroupView, 0, 8)
 	for _, row := range rows {
 		t := suspectTrackView{
-			TrackID:     uuidToString(row.ID),
+			TrackID:     row.ID.String(),
 			Title:       row.Title,
-			ArtistID:    uuidToString(row.ArtistID),
+			ArtistID:    row.ArtistID.String(),
 			ArtistName:  row.ArtistName,
-			AlbumID:     uuidToString(row.AlbumID),
+			AlbumID:     row.AlbumID.String(),
 			AlbumTitle:  row.AlbumTitle,
 			FilePath:    row.FilePath,
 			DurationSec: row.DurationMs / 1000,
@@ -138,9 +137,8 @@ type suspectVerdictRequest struct {
 // track back into radio and the mixes for good, {"verdict": "suspect"} holds
 // it back again. 404 suspect_track_not_found when the track was never flagged.
 func (h *handlers) handleSetSuspectSourceVerdict(w http.ResponseWriter, r *http.Request) {
-	id, ok := parseUUID(chi.URLParam(r, "id"))
+	id, ok := requireURLUUID(w, r, "id")
 	if !ok {
-		writeErr(w, apierror.BadRequest("invalid_id", "invalid id"))
 		return
 	}
 	var req suspectVerdictRequest
@@ -179,9 +177,8 @@ func (h *handlers) handleRemoveSuspectSourceFile(w http.ResponseWriter, r *http.
 	if !ok {
 		return
 	}
-	id, ok := parseUUID(chi.URLParam(r, "id"))
+	id, ok := requireURLUUID(w, r, "id")
 	if !ok {
-		writeErr(w, apierror.BadRequest("invalid_id", "invalid id"))
 		return
 	}
 	track, err := dbq.New(h.pool).GetTrackByID(r.Context(), id)
@@ -197,9 +194,7 @@ func (h *handlers) handleRemoveSuspectSourceFile(w http.ResponseWriter, r *http.
 	if _, err := library.RemoveFile(r.Context(), h.pool, h.logger, library.RemoveFileParams{
 		TrackID: id, ActorID: admin.ID, Reason: library.RemovedForSuspect, ForgetMBID: true,
 	}); err != nil {
-		if apiErr, ok := fileRemoveAPIError(err); ok {
-			logFileRemoveFailure(h.logger, apiErr, "track_id", uuidToString(id))
-			writeErr(w, apiErr)
+		if h.answerFileRemoveFailure(w, err, "track_id", id.String()) {
 			return
 		}
 		if errors.Is(err, library.ErrTrackNotFound) {
@@ -211,7 +206,7 @@ func (h *handlers) handleRemoveSuspectSourceFile(w http.ResponseWriter, r *http.
 		return
 	}
 	audit.WriteOrLog(r.Context(), h.pool, h.logger, admin.ID, pgtype.UUID{}, audit.ActionSuspectFileRemove, map[string]any{
-		"track_id": uuidToString(id), "title": track.Title, "file_path": track.FilePath,
+		"track_id": id.String(), "title": track.Title, "file_path": track.FilePath,
 	})
 	w.WriteHeader(http.StatusNoContent)
 }

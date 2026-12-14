@@ -3,7 +3,6 @@ package library
 import (
 	"bytes"
 	"context"
-	"io"
 	"log/slog"
 	"path/filepath"
 	"sort"
@@ -15,7 +14,6 @@ import (
 
 	"github.com/Fabled-Sword/minstrel/internal/db/dbq"
 	"github.com/Fabled-Sword/minstrel/internal/dbtest"
-	syncpkg "github.com/Fabled-Sword/minstrel/internal/sync"
 )
 
 func TestCoveredByDismissal(t *testing.T) {
@@ -46,7 +44,7 @@ func TestDuplicateSweep_Integration(t *testing.T) {
 	ctx := context.Background()
 	q := dbq.New(pool)
 	dir := t.TempDir()
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logger := slog.New(slog.DiscardHandler)
 
 	// seedTrack's own track has no fingerprint row: it must be absent from the
 	// report, not grouped with every other track lacking one.
@@ -67,7 +65,7 @@ func TestDuplicateSweep_Integration(t *testing.T) {
 		}); err != nil {
 			t.Fatalf("fingerprint %s: %v", name, err)
 		}
-		return syncpkg.FormatUUID(tr.ID)
+		return tr.ID.String()
 	}
 	key := func(ids ...string) string {
 		sorted := append([]string(nil), ids...)

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Plus } from 'lucide-svelte';
+  import { Plus } from '@lucide/svelte';
   import type { TrackRef } from '#lib/api/types.js';
   import { playQueue, enqueueTrack } from '#lib/player/store.svelte.js';
   import { coverUrl } from '#lib/media/covers.js';

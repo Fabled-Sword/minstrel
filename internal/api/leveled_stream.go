@@ -51,7 +51,7 @@ func VerifyLeveledStreamToken(secret []byte, trackID string, exp int64, g librar
 // leveledStreamPath is the leveled stream's path. It ends in .flac because
 // Sonos reads the format from the URL's extension.
 func leveledStreamPath(trackID pgtype.UUID) string {
-	return "/api/tracks/" + uuidToString(trackID) + "/leveled.flac"
+	return "/api/tracks/" + trackID.String() + "/leveled.flac"
 }
 
 // leveledQuery is the query string a leveled URL carries.
@@ -113,7 +113,7 @@ func (h *handlers) handleGetLeveledStream(w http.ResponseWriter, r *http.Request
 			Message: "leveled streams are not available on this server"})
 		return
 	}
-	track, apiErr := resolveByID(r, "id", dbq.New(h.pool).GetTrackByID, "track")
+	track, apiErr := resolveByID(r, h.logger, "id", dbq.New(h.pool).GetTrackByID, "track")
 	if apiErr != nil {
 		writeErr(w, apiErr)
 		return

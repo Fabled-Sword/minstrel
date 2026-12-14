@@ -78,52 +78,60 @@ fun NotificationsScreen(
             val list = items
             when {
                 list == null -> LoadingCentered()
-                list.isEmpty() -> EmptyState(
-                    title = "Nothing waiting for you",
-                    body = "Library problems and anything needing a look will gather here.",
-                    icon = Lucide.Bell,
-                )
-                else -> LazyColumn(modifier = Modifier.fillMaxSize()) {
-                    items(list, key = { it.id }) { item ->
-                        NotificationRow(
-                            item = item,
-                            unread = item.readAt == null || item.id in fresh,
-                            onClick = {
-                                viewModel.open(item)
-                                routeForLink(item.link)?.let { navController.navigate(it) }
-                            },
-                        )
-                        HorizontalDivider()
+                list.isEmpty() ->
+                    EmptyState(
+                        title = "Nothing waiting for you",
+                        body = "Library problems and anything needing a look will gather here.",
+                        icon = Lucide.Bell,
+                    )
+                else ->
+                    LazyColumn(modifier = Modifier.fillMaxSize()) {
+                        items(list, key = { it.id }) { item ->
+                            NotificationRow(
+                                item = item,
+                                unread = item.readAt == null || item.id in fresh,
+                                onClick = {
+                                    viewModel.open(item)
+                                    routeForLink(item.link)?.let { navController.navigate(it) }
+                                },
+                            )
+                            HorizontalDivider()
+                        }
                     }
-                }
             }
         }
     }
 }
 
 @Composable
-private fun NotificationRow(item: CachedNotificationEntity, unread: Boolean, onClick: () -> Unit) {
+private fun NotificationRow(
+    item: CachedNotificationEntity,
+    unread: Boolean,
+    onClick: () -> Unit,
+) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp)
-            .semantics(mergeDescendants = true) {
-                if (unread) contentDescription = "New: ${item.title}"
-            },
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 14.dp)
+                .semantics(mergeDescendants = true) {
+                    if (unread) contentDescription = "New: ${item.title}"
+                },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(
-            modifier = Modifier
-                .size(8.dp)
-                .then(
-                    if (unread) {
-                        Modifier.background(MaterialTheme.colorScheme.onSurface, CircleShape)
-                    } else {
-                        Modifier
-                    },
-                ),
+            modifier =
+                Modifier
+                    .size(8.dp)
+                    .then(
+                        if (unread) {
+                            Modifier.background(MaterialTheme.colorScheme.onSurface, CircleShape)
+                        } else {
+                            Modifier
+                        },
+                    ),
         )
         Text(
             text = item.title,
@@ -143,7 +151,10 @@ private fun NotificationRow(item: CachedNotificationEntity, unread: Boolean, onC
 }
 
 /** "just now", "12m", "5h", "3d": the same coarse steps as the web inbox. */
-internal fun ago(at: Instant, now: Instant = Clock.System.now()): String {
+internal fun ago(
+    at: Instant,
+    now: Instant = Clock.System.now(),
+): String {
     val d = now - at
     return when {
         d >= 1.days -> "${d.inWholeDays}d"

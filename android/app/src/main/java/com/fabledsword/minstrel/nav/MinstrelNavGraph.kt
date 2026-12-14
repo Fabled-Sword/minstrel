@@ -122,9 +122,7 @@ private fun NavGraphBuilder.inShellTopLevel(
  * is the [AnimatedContentScope].
  */
 @Composable
-private fun AnimatedContentScope.WithAnimatedScope(
-    content: @Composable () -> Unit,
-) {
+private fun AnimatedContentScope.WithAnimatedScope(content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalAnimatedContentScope provides this) {
         content()
     }
@@ -215,4 +213,3 @@ private fun NavGraphBuilder.outsideShell(navController: NavHostController) {
     composable<ServerUrl> { ServerUrlScreen(navController = navController) }
     composable<Login> { LoginScreen(navController = navController) }
 }
-

@@ -9,16 +9,20 @@ import retrofit2.Response
 import java.io.IOException
 
 class ErrorCopyTest {
-    private fun httpError(status: Int, body: String): HttpException =
+    private fun httpError(
+        status: Int,
+        body: String,
+    ): HttpException =
         HttpException(
             Response.error<Unit>(status, body.toResponseBody("application/json".toMediaType())),
         )
 
     @Test
     fun libraryNotWritableAppendsTheServerDetail() {
-        val detail = "Minstrel runs as uid 1000, gid 1000 and cannot delete from /music/A " +
-            "(read-only file system). The library mount must be writable by that user. " +
-            "Nothing was deleted."
+        val detail =
+            "Minstrel runs as uid 1000, gid 1000 and cannot delete from /music/A " +
+                "(read-only file system). The library mount must be writable by that user. " +
+                "Nothing was deleted."
         val e = httpError(409, """{"error":{"code":"library_not_writable","message":"$detail"}}""")
 
         assertEquals(

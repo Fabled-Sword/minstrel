@@ -56,3 +56,17 @@ func logFileRemoveFailure(logger *slog.Logger, apiErr *apierror.Error, attrs ...
 	}
 	logger.Error("api: track file could not be deleted", attrs...)
 }
+
+// answerFileRemoveFailure answers a request whose err is a file that could
+// not be removed: it logs the cause with attrs and writes the answer naming
+// it, and reports true. For any other error it does nothing and reports
+// false, leaving the handler to answer it.
+func (h *handlers) answerFileRemoveFailure(w http.ResponseWriter, err error, attrs ...any) bool {
+	apiErr, ok := fileRemoveAPIError(err)
+	if !ok {
+		return false
+	}
+	logFileRemoveFailure(h.logger, apiErr, attrs...)
+	writeErr(w, apiErr)
+	return true
+}

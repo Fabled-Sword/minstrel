@@ -111,7 +111,7 @@ func TestListDeepCutsTracks_SkippedTracksExcluded(t *testing.T) {
 	// (and never finished) does not read as "barely heard".
 	pool := dbtest.Pool(t)
 	q := dbq.New(pool)
-	u := seedUser(t, pool, "dc1")
+	u := dbtest.SeedUser(t, pool, "dc1")
 	now := time.Now().UTC()
 
 	// Affinity artist: 5 non-skip plays on the heavy track.
@@ -156,7 +156,7 @@ func TestListOnThisDayTracks_WrapsYearBoundary(t *testing.T) {
 	// wrap is testable at any run date.
 	pool := dbtest.Pool(t)
 	q := dbq.New(pool)
-	u := seedUser(t, pool, "otd1")
+	u := dbtest.SeedUser(t, pool, "otd1")
 
 	// Played Dec 28, 2025 — 6 circular days from the Jan 3 build date.
 	winter := seedTrack(t, pool, "otd1-winter", "otd1-artist")
@@ -189,7 +189,7 @@ func TestListNewForYouTracks_TiersAndConsumption(t *testing.T) {
 	// (>=30s) track consumes the album out of the mix entirely.
 	pool := dbtest.Pool(t)
 	q := dbq.New(pool)
-	u := seedUser(t, pool, "nfy1")
+	u := dbtest.SeedUser(t, pool, "nfy1")
 	now := time.Now().UTC()
 
 	// Affinity artist via a like; anchor track establishes the artist.
@@ -246,7 +246,7 @@ func TestListFirstListensTracks_AttemptThreshold(t *testing.T) {
 	// to tier 2 with the attempted tracks themselves excluded.
 	pool := dbtest.Pool(t)
 	q := dbq.New(pool)
-	u := seedUser(t, pool, "fl1")
+	u := dbtest.SeedUser(t, pool, "fl1")
 	now := time.Now().UTC()
 
 	// Never touched → tier 1.
@@ -304,7 +304,7 @@ func TestListRediscoverTracks_SkippedResurfacingCoolsDown(t *testing.T) {
 	// cooldown expires.
 	pool := dbtest.Pool(t)
 	q := dbq.New(pool)
-	u := seedUser(t, pool, "rd1")
+	u := dbtest.SeedUser(t, pool, "rd1")
 	now := time.Now().UTC()
 
 	eligible := func(name string, playsAge time.Duration) dbq.Track {

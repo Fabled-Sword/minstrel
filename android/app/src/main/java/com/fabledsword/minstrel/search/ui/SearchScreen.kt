@@ -54,14 +54,14 @@ import com.fabledsword.minstrel.models.SearchResponseRef
 import com.fabledsword.minstrel.models.TrackRef
 import com.fabledsword.minstrel.nav.AlbumDetail
 import com.fabledsword.minstrel.nav.ArtistDetail
-import com.fabledsword.minstrel.nav.Search as SearchRoute
-import com.fabledsword.minstrel.shared.widgets.ShellContentWindowInsets
-import com.fabledsword.minstrel.shared.widgets.TrackRow
 import com.fabledsword.minstrel.shared.widgets.ErrorRetry
 import com.fabledsword.minstrel.shared.widgets.LoadingCentered
 import com.fabledsword.minstrel.shared.widgets.MainAppBarActions
+import com.fabledsword.minstrel.shared.widgets.ShellContentWindowInsets
 import com.fabledsword.minstrel.shared.widgets.TrackCoverThumb
+import com.fabledsword.minstrel.shared.widgets.TrackRow
 import com.fabledsword.minstrel.shared.widgets.trackactions.TrackActionsButton
+import com.fabledsword.minstrel.nav.Search as SearchRoute
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -131,18 +131,20 @@ private fun SearchField(
     TextField(
         value = query,
         onValueChange = onQueryChange,
-        modifier = Modifier
-            .fillMaxWidth()
-            .focusRequester(focusRequester),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .focusRequester(focusRequester),
         placeholder = { Text("Search artists, albums, tracks") },
         singleLine = true,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        colors = TextFieldDefaults.colors(
-            focusedContainerColor = Color.Transparent,
-            unfocusedContainerColor = Color.Transparent,
-            focusedIndicatorColor = Color.Transparent,
-            unfocusedIndicatorColor = Color.Transparent,
-        ),
+        colors =
+            TextFieldDefaults.colors(
+                focusedContainerColor = Color.Transparent,
+                unfocusedContainerColor = Color.Transparent,
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
+            ),
     )
 }
 
@@ -160,11 +162,12 @@ private fun ResultsPane(
     when (state) {
         SearchResultsState.Idle -> CenteredHint("Type to search your library.")
         SearchResultsState.Loading -> LoadingCentered()
-        is SearchResultsState.Error -> ErrorRetry(
-            title = "Search failed",
-            message = state.message,
-            onRetry = onRetry,
-        )
+        is SearchResultsState.Error ->
+            ErrorRetry(
+                title = "Search failed",
+                message = state.message,
+                onRetry = onRetry,
+            )
         is SearchResultsState.Loaded -> {
             if (state.response.isEmpty) {
                 CenteredHint(
@@ -307,11 +310,15 @@ private fun TrackResultRow(
 }
 
 @Composable
-private fun SectionHeader(label: String, count: Int) {
+private fun SectionHeader(
+    label: String,
+    count: Int,
+) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -332,9 +339,10 @@ private fun SectionHeader(label: String, count: Int) {
 private fun OfflineResultsHint() {
     Text(
         text = "Showing on-device matches only — the server is unreachable.",
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 6.dp),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -350,4 +358,3 @@ private fun CenteredHint(text: String) {
         )
     }
 }
-

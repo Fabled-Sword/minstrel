@@ -68,7 +68,8 @@ class AuthControllerTest {
             }
         val store = AuthStore(dao, slowVault, scope)
         val retrofit =
-            Retrofit.Builder()
+            Retrofit
+                .Builder()
                 .baseUrl(server.url("/"))
                 .client(OkHttpClient.Builder().build())
                 .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
@@ -100,22 +101,25 @@ class AuthControllerTest {
             }
         val store = AuthStore(dao, vault, scope)
         val retrofit =
-            Retrofit.Builder()
+            Retrofit
+                .Builder()
                 .baseUrl(server.url("/"))
                 .client(
-                    OkHttpClient.Builder()
+                    OkHttpClient
+                        .Builder()
                         // Attaches the stored cookie, as AuthCookieInterceptor does.
                         .addInterceptor { chain ->
                             val cookie = store.sessionCookieForRequest()
                             chain.proceed(
-                                chain.request().newBuilder().apply {
-                                    if (!cookie.isNullOrEmpty()) header("Cookie", cookie)
-                                }.build(),
+                                chain
+                                    .request()
+                                    .newBuilder()
+                                    .apply {
+                                        if (!cookie.isNullOrEmpty()) header("Cookie", cookie)
+                                    }.build(),
                             )
-                        }
-                        .build(),
-                )
-                .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+                        }.build(),
+                ).addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
                 .build()
         server.enqueue(MockResponse().setResponseCode(200).setBody("""{"id":"u1","username":"listener"}"""))
         server.enqueue(MockResponse().setResponseCode(204))

@@ -3,7 +3,7 @@
   // TrackListRow's; what this adds is the track number and multi-select.
   import type { TrackRef } from '#lib/api/types.js';
   import { playQueue } from '#lib/player/store.svelte.js';
-  import { Check } from 'lucide-svelte';
+  import { Check } from '@lucide/svelte';
   import TrackListRow from './TrackListRow.svelte';
   import {
     selection, toggleOne, selectRange
@@ -101,7 +101,7 @@
 
   {#snippet note()}
     {#if missing}
-      <span class="text-error-fg"> · File missing</span>
+      <span class="text-error-fg">{' '}· File missing</span>
     {/if}
   {/snippet}
 </TrackListRow>

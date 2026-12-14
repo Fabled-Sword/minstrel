@@ -56,11 +56,12 @@ private fun ListenBrainzForm(
     val tokenSet = status?.tokenSet == true
     SwitchRow(
         title = "Send my plays to ListenBrainz",
-        summary = when {
-            !tokenSet -> "Save a token first"
-            status?.lastScrobbledAt != null -> "Last scrobble: ${status.lastScrobbledAt}"
-            else -> null
-        },
+        summary =
+            when {
+                !tokenSet -> "Save a token first"
+                status?.lastScrobbledAt != null -> "Last scrobble: ${status.lastScrobbledAt}"
+                else -> null
+            },
         checked = status?.enabled == true,
         onCheckedChange = onSetEnabled,
         enabled = !isSaving && tokenSet,
@@ -75,7 +76,11 @@ private fun ListenBrainzForm(
 }
 
 @Composable
-private fun TokenField(tokenInput: String, tokenSet: Boolean, onChange: (String) -> Unit) {
+private fun TokenField(
+    tokenInput: String,
+    tokenSet: Boolean,
+    onChange: (String) -> Unit,
+) {
     OutlinedTextField(
         value = tokenInput,
         onValueChange = onChange,
@@ -89,7 +94,11 @@ private fun TokenField(tokenInput: String, tokenSet: Boolean, onChange: (String)
 }
 
 @Composable
-private fun SaveTokenButton(isSaving: Boolean, enabled: Boolean, onClick: () -> Unit) {
+private fun SaveTokenButton(
+    isSaving: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
     Button(
         onClick = onClick,
         enabled = enabled,

@@ -20,14 +20,20 @@ interface CachedArtistDao {
 
     @Query(
         "SELECT * FROM cached_artists " +
-            "WHERE name LIKE '%' || :q || '%' COLLATE NOCASE " +
+            "WHERE name LIKE '%' || :q || '%' COLLATE NOCASE ESCAPE '\\' " +
             "ORDER BY sortName COLLATE NOCASE ASC " +
             "LIMIT :limit",
     )
-    suspend fun searchByName(q: String, limit: Int): List<CachedArtistEntity>
+    suspend fun searchByName(
+        q: String,
+        limit: Int,
+    ): List<CachedArtistEntity>
 
     @Query("SELECT id FROM cached_artists WHERE fetchedAt < :before LIMIT :limit")
-    suspend fun idsStaleBefore(before: Long, limit: Int): List<String>
+    suspend fun idsStaleBefore(
+        before: Long,
+        limit: Int,
+    ): List<String>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(rows: List<CachedArtistEntity>)

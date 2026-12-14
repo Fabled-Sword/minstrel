@@ -24,7 +24,6 @@ class OfflineGatedDataSource(
     private val delegate: DataSource,
     private val health: NetworkStatusController,
 ) : DataSource {
-
     override fun open(dataSpec: DataSpec): Long {
         gateOnHealth()
         return try {
@@ -52,11 +51,18 @@ class OfflineGatedDataSource(
     }
 
     override fun close() = delegate.close()
+
     override fun getUri() = delegate.uri
-    override fun read(buffer: ByteArray, offset: Int, length: Int): Int =
-        delegate.read(buffer, offset, length)
+
+    override fun read(
+        buffer: ByteArray,
+        offset: Int,
+        length: Int,
+    ): Int = delegate.read(buffer, offset, length)
+
     override fun addTransferListener(transferListener: TransferListener) =
         delegate.addTransferListener(transferListener)
+
     override fun getResponseHeaders() = delegate.responseHeaders
 }
 
@@ -64,8 +70,7 @@ class OfflineGatedDataSourceFactory(
     private val upstream: DataSource.Factory,
     private val health: NetworkStatusController,
 ) : DataSource.Factory {
-    override fun createDataSource(): DataSource =
-        OfflineGatedDataSource(upstream.createDataSource(), health)
+    override fun createDataSource(): DataSource = OfflineGatedDataSource(upstream.createDataSource(), health)
 }
 
 /**
@@ -75,4 +80,6 @@ class OfflineGatedDataSourceFactory(
  * `IOException` ancestor and surfaces it as a SOURCE error, which then flows
  * through the existing [PlaybackErrorReporter] -> snackbar path.
  */
-class OfflineException(message: String) : IOException(message)
+class OfflineException(
+    message: String,
+) : IOException(message)

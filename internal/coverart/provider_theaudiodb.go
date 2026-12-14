@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"sync/atomic"
 	"time"
 
 	"github.com/Fabled-Sword/minstrel/internal/providers"
@@ -43,9 +42,8 @@ const (
 // REST API. Safe for concurrent use; the underlying httpClient
 // serialises all calls so the 2 req/sec rate limit applies uniformly.
 type theAudioDBProvider struct {
-	enabled atomic.Bool
-	apiKey  atomic.Pointer[string] // nil until first Configure; falls back to test key when empty
-	client  *providers.HTTPClient
+	providers.Configured
+	client *providers.HTTPClient
 }
 
 func init() {
@@ -70,21 +68,11 @@ func (p *theAudioDBProvider) DisplayName() string  { return "TheAudioDB" }
 func (p *theAudioDBProvider) RequiresAPIKey() bool { return true }
 func (p *theAudioDBProvider) DefaultEnabled() bool { return true }
 
-func (p *theAudioDBProvider) Configure(s ProviderSettings) error {
-	p.enabled.Store(s.Enabled)
-	key := s.APIKey
-	if key == "" {
-		key = theAudioDBTestKey // ships working out of the box
-	}
-	p.apiKey.Store(&key)
-	return nil
-}
-
 // currentKey returns the active API key (operator-supplied or the
 // public test-key fallback).
 func (p *theAudioDBProvider) currentKey() string {
-	if k := p.apiKey.Load(); k != nil {
-		return *k
+	if k := p.APIKey(); k != "" {
+		return k
 	}
 	return theAudioDBTestKey
 }
@@ -94,7 +82,7 @@ func (p *theAudioDBProvider) currentKey() string {
 // counted against the rate-limit guard. TheAudioDB is MBID-only;
 // returns ErrNotFound when ref.MBID is empty.
 func (p *theAudioDBProvider) FetchAlbumCover(ctx context.Context, ref AlbumRef) ([]byte, error) {
-	if !p.enabled.Load() {
+	if !p.Enabled() {
 		return nil, ErrNotFound // defensive; enricher already filters on enabled
 	}
 	if ref.MBID == "" {
@@ -127,7 +115,7 @@ func (p *theAudioDBProvider) FetchAlbumCover(ctx context.Context, ref AlbumRef) 
 // enricher persists whichever bytes landed. If BOTH image GETs fail
 // transiently, returns ErrTransient so the row stays NULL for retry.
 func (p *theAudioDBProvider) FetchArtistArt(ctx context.Context, ref ArtistRef) (thumb, fanart []byte, err error) {
-	if !p.enabled.Load() {
+	if !p.Enabled() {
 		return nil, nil, ErrNotFound
 	}
 	if ref.MBID == "" {
@@ -194,7 +182,7 @@ func (p *theAudioDBProvider) FetchArtistArt(ctx context.Context, ref ArtistRef) 
 // data is empty) indicates the connection works. 401/403/5xx /
 // network failures surface as TestConnection failures.
 func (p *theAudioDBProvider) TestConnection(ctx context.Context) error {
-	if !p.enabled.Load() {
+	if !p.Enabled() {
 		return errors.New("provider is disabled")
 	}
 	var resp struct {

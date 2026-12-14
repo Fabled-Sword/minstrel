@@ -2,6 +2,8 @@ package com.fabledsword.minstrel.player.output.upnp
 
 import okhttp3.HttpUrl
 
+// One method per AVTransport SOAP verb; splitting would obscure the 1:1 protocol mapping.
+
 /**
  * High-level wrapper for the UPnP AVTransport service.
  * Covers SetAVTransportURI / SetNextAVTransportURI / Play / Pause / Stop /
@@ -13,23 +15,26 @@ import okhttp3.HttpUrl
  * DIDL-Lite every track is described with, so it is fixed at construction
  * rather than chosen per call.
  */
-// One method per AVTransport SOAP verb; splitting would obscure the 1:1 protocol mapping.
 @Suppress("TooManyFunctions")
 class AVTransportClient(
     private val soap: SoapClient,
     private val controlUrl: HttpUrl,
     private val sonos: Boolean,
 ) {
-    suspend fun setAVTransportURI(uri: String, metadata: String = "") {
+    suspend fun setAVTransportURI(
+        uri: String,
+        metadata: String = "",
+    ) {
         soap.call(
             controlUrl = controlUrl,
             serviceType = SERVICE_TYPE,
             action = "SetAVTransportURI",
-            args = mapOf(
-                "InstanceID" to "0",
-                "CurrentURI" to uri,
-                "CurrentURIMetaData" to metadata,
-            ),
+            args =
+                mapOf(
+                    "InstanceID" to "0",
+                    "CurrentURI" to uri,
+                    "CurrentURIMetaData" to metadata,
+                ),
         )
     }
 
@@ -49,7 +54,11 @@ class AVTransportClient(
      * [buildDidlLite]. Title falls back to "Minstrel" when the caller
      * doesn't supply one.
      */
-    suspend fun setAVTransportURIWithMetadata(uri: String, mime: String, title: String) {
+    suspend fun setAVTransportURIWithMetadata(
+        uri: String,
+        mime: String,
+        title: String,
+    ) {
         val safeTitle = title.ifBlank { "Minstrel" }
         setAVTransportURI(uri, buildDidlLite(uri, mime, safeTitle))
     }
@@ -60,16 +69,21 @@ class AVTransportClient(
      * UPnP spec: a renderer without it faults (401 Invalid Action, or 602
      * Not Implemented), and the caller then advances the renderer itself.
      */
-    suspend fun setNextAVTransportURI(uri: String, mime: String, title: String) {
+    suspend fun setNextAVTransportURI(
+        uri: String,
+        mime: String,
+        title: String,
+    ) {
         soap.call(
             controlUrl = controlUrl,
             serviceType = SERVICE_TYPE,
             action = "SetNextAVTransportURI",
-            args = mapOf(
-                "InstanceID" to "0",
-                "NextURI" to uri,
-                "NextURIMetaData" to buildDidlLite(uri, mime, title),
-            ),
+            args =
+                mapOf(
+                    "InstanceID" to "0",
+                    "NextURI" to uri,
+                    "NextURIMetaData" to buildDidlLite(uri, mime, title),
+                ),
         )
     }
 
@@ -98,17 +112,21 @@ class AVTransportClient(
      * queue resync path (radio-append: remove tail, then AddURIToQueue
      * the new items).
      */
-    suspend fun removeTrackRangeFromQueue(startingIndex: Int, numberOfTracks: Int) {
+    suspend fun removeTrackRangeFromQueue(
+        startingIndex: Int,
+        numberOfTracks: Int,
+    ) {
         soap.call(
             controlUrl = controlUrl,
             serviceType = SERVICE_TYPE,
             action = "RemoveTrackRangeFromQueue",
-            args = mapOf(
-                "InstanceID" to "0",
-                "UpdateID" to "0",
-                "StartingIndex" to startingIndex.toString(),
-                "NumberOfTracks" to numberOfTracks.toString(),
-            ),
+            args =
+                mapOf(
+                    "InstanceID" to "0",
+                    "UpdateID" to "0",
+                    "StartingIndex" to startingIndex.toString(),
+                    "NumberOfTracks" to numberOfTracks.toString(),
+                ),
         )
     }
 
@@ -133,13 +151,14 @@ class AVTransportClient(
             controlUrl = controlUrl,
             serviceType = SERVICE_TYPE,
             action = "AddURIToQueue",
-            args = mapOf(
-                "InstanceID" to "0",
-                "EnqueuedURI" to uri,
-                "EnqueuedURIMetaData" to didl,
-                "DesiredFirstTrackNumberEnqueued" to enqueuedURIPosition.toString(),
-                "EnqueueAsNext" to "0",
-            ),
+            args =
+                mapOf(
+                    "InstanceID" to "0",
+                    "EnqueuedURI" to uri,
+                    "EnqueuedURIMetaData" to didl,
+                    "DesiredFirstTrackNumberEnqueued" to enqueuedURIPosition.toString(),
+                    "EnqueueAsNext" to "0",
+                ),
         )
     }
 
@@ -173,11 +192,12 @@ class AVTransportClient(
             controlUrl = controlUrl,
             serviceType = SERVICE_TYPE,
             action = "Seek",
-            args = mapOf(
-                "InstanceID" to "0",
-                "Unit" to "TRACK_NR",
-                "Target" to trackNumber.toString(),
-            ),
+            args =
+                mapOf(
+                    "InstanceID" to "0",
+                    "Unit" to "TRACK_NR",
+                    "Target" to trackNumber.toString(),
+                ),
         )
     }
 
@@ -213,21 +233,23 @@ class AVTransportClient(
             controlUrl = controlUrl,
             serviceType = SERVICE_TYPE,
             action = "Seek",
-            args = mapOf(
-                "InstanceID" to "0",
-                "Unit" to "REL_TIME",
-                "Target" to formatHhMmSs(positionMs),
-            ),
+            args =
+                mapOf(
+                    "InstanceID" to "0",
+                    "Unit" to "REL_TIME",
+                    "Target" to formatHhMmSs(positionMs),
+                ),
         )
     }
 
     suspend fun getPositionInfo(): PositionInfo {
-        val result = soap.call(
-            controlUrl = controlUrl,
-            serviceType = SERVICE_TYPE,
-            action = "GetPositionInfo",
-            args = mapOf("InstanceID" to "0"),
-        )
+        val result =
+            soap.call(
+                controlUrl = controlUrl,
+                serviceType = SERVICE_TYPE,
+                action = "GetPositionInfo",
+                args = mapOf("InstanceID" to "0"),
+            )
         return PositionInfo(
             track = result["Track"]?.toIntOrNull() ?: 0,
             trackUri = result["TrackURI"].orEmpty(),
@@ -248,12 +270,13 @@ class AVTransportClient(
      * detect and repair rather than infer.
      */
     suspend fun getMediaInfo(): MediaInfo {
-        val result = soap.call(
-            controlUrl = controlUrl,
-            serviceType = SERVICE_TYPE,
-            action = "GetMediaInfo",
-            args = mapOf("InstanceID" to "0"),
-        )
+        val result =
+            soap.call(
+                controlUrl = controlUrl,
+                serviceType = SERVICE_TYPE,
+                action = "GetMediaInfo",
+                args = mapOf("InstanceID" to "0"),
+            )
         return MediaInfo(
             nrTracks = result["NrTracks"]?.toIntOrNull() ?: 0,
             currentUri = result["CurrentURI"].orEmpty(),
@@ -261,20 +284,22 @@ class AVTransportClient(
     }
 
     suspend fun getTransportInfo(): TransportInfo {
-        val result = soap.call(
-            controlUrl = controlUrl,
-            serviceType = SERVICE_TYPE,
-            action = "GetTransportInfo",
-            args = mapOf("InstanceID" to "0"),
-        )
-        val state = when (result["CurrentTransportState"]) {
-            "PLAYING" -> TransportState.PLAYING
-            "PAUSED_PLAYBACK" -> TransportState.PAUSED
-            "STOPPED" -> TransportState.STOPPED
-            "TRANSITIONING" -> TransportState.TRANSITIONING
-            "NO_MEDIA_PRESENT" -> TransportState.NO_MEDIA
-            else -> TransportState.UNKNOWN
-        }
+        val result =
+            soap.call(
+                controlUrl = controlUrl,
+                serviceType = SERVICE_TYPE,
+                action = "GetTransportInfo",
+                args = mapOf("InstanceID" to "0"),
+            )
+        val state =
+            when (result["CurrentTransportState"]) {
+                "PLAYING" -> TransportState.PLAYING
+                "PAUSED_PLAYBACK" -> TransportState.PAUSED
+                "STOPPED" -> TransportState.STOPPED
+                "TRANSITIONING" -> TransportState.TRANSITIONING
+                "NO_MEDIA_PRESENT" -> TransportState.NO_MEDIA
+                else -> TransportState.UNKNOWN
+            }
         // CurrentTransportStatus is the renderer's own verdict on whether it is
         // healthy, and it is the one unambiguous way to tell "the stream died"
         // from "somebody pressed stop" — both of which land in STOPPED. The
@@ -285,7 +310,11 @@ class AVTransportClient(
         return TransportInfo(state, statusOk)
     }
 
-    private fun buildDidlLite(uri: String, mime: String, title: String): String {
+    private fun buildDidlLite(
+        uri: String,
+        mime: String,
+        title: String,
+    ): String {
         // Sonos requires (a) the rinconnetworks namespace declared on
         // <DIDL-Lite> even if we don't use Rincon elements directly, and
         // (b) a <desc id="cdudn"> element identifying the URI as an
@@ -307,11 +336,15 @@ class AVTransportClient(
             append("xmlns:upnp=\"urn:schemas-upnp-org:metadata-1-0/upnp/\"")
             if (sonos) append(" xmlns:r=\"urn:schemas-rinconnetworks-com:metadata-1-0/\"")
             append(">")
-            append("<item id=\"-1\" parentID=\"-1\" restricted=\"true\">")
+            append("""<item id="-1" parentID="-1" restricted="true">""")
             append("<dc:title>").append(xmlEscape(safeTitle)).append("</dc:title>")
             append("<upnp:class>object.item.audioItem.musicTrack</upnp:class>")
             append("<res protocolInfo=\"http-get:*:").append(xmlEscape(mime))
-            append(":").append(fourthField).append("\">").append(xmlEscape(uri)).append("</res>")
+            append(":")
+                .append(fourthField)
+                .append("\">")
+                .append(xmlEscape(uri))
+                .append("</res>")
             if (sonos) {
                 append("<desc id=\"cdudn\" ")
                 append("nameSpace=\"urn:schemas-rinconnetworks-com:metadata-1-0/\">")
@@ -364,7 +397,10 @@ data class PositionInfo(
  * renderer that does not implement GetMediaInfo usefully must not be
  * mistaken for one with an empty queue.
  */
-data class MediaInfo(val nrTracks: Int, val currentUri: String)
+data class MediaInfo(
+    val nrTracks: Int,
+    val currentUri: String,
+)
 
 /**
  * [NO_MEDIA] is NO_MEDIA_PRESENT: nothing loaded. Several DLNA renderers land
@@ -378,4 +414,7 @@ enum class TransportState { PLAYING, PAUSED, STOPPED, TRANSITIONING, NO_MEDIA, U
  * that only care about [state] read unchanged and an older/quieter renderer is
  * never mistaken for a failing one.
  */
-data class TransportInfo(val state: TransportState, val statusOk: Boolean = true)
+data class TransportInfo(
+    val state: TransportState,
+    val statusOk: Boolean = true,
+)

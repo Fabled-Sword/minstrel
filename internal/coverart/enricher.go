@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/Fabled-Sword/minstrel/internal/db"
+
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -116,14 +118,14 @@ func (e *Enricher) EnrichAlbum(ctx context.Context, albumID pgtype.UUID) error {
 			dest, werr := e.writeAlbumArt(albumID, body)
 			if werr != nil {
 				e.logger.Error("coverart: embedded write failed; leaving NULL",
-					"album_id", uuidString(albumID), "err", werr)
+					"album_id", albumID.String(), "err", werr)
 				return nil
 			}
 			return e.recordAlbumCover(ctx, albumID, dest, "embedded", currentVersion)
 		}
 		if !errors.Is(eerr, ErrNoEmbeddedArt) {
 			e.logger.Debug("coverart: embedded extract failed; falling through",
-				"album_id", uuidString(albumID), "err", eerr)
+				"album_id", albumID.String(), "err", eerr)
 		}
 		// No embedded art (or extract failed): continue to provider chain.
 	}
@@ -156,7 +158,7 @@ func (e *Enricher) EnrichAlbum(ctx context.Context, albumID pgtype.UUID) error {
 			dest, werr := e.writeAlbumArt(albumID, body)
 			if werr != nil {
 				e.logger.Error("coverart: write file failed; leaving NULL",
-					"album_id", uuidString(albumID),
+					"album_id", albumID.String(),
 					"provider", provider.ID(), "err", werr)
 				return nil
 			}
@@ -165,7 +167,7 @@ func (e *Enricher) EnrichAlbum(ctx context.Context, albumID pgtype.UUID) error {
 		if !errors.Is(perr, ErrNotFound) {
 			allWere404 = false
 			e.logger.Warn("coverart: provider fetch failed; trying next",
-				"album_id", uuidString(albumID),
+				"album_id", albumID.String(),
 				"provider", provider.ID(), "err", perr)
 		}
 		// ErrNotFound: continue to next provider; allWere404 stays true.
@@ -185,7 +187,7 @@ func (e *Enricher) writeAlbumArt(albumID pgtype.UUID, body []byte) (string, erro
 	if e.dataDir == "" {
 		return "", errors.New("write cover: no data directory to keep album art in")
 	}
-	dir := filepath.Join(e.artCacheRoot(), uuidString(albumID))
+	dir := filepath.Join(e.artCacheRoot(), albumID.String())
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return "", fmt.Errorf("write cover: %w", err)
 	}
@@ -230,10 +232,7 @@ func (e *Enricher) EnrichBatch(ctx context.Context, limit int,
 	if limit == 0 {
 		return 0, 0, 0, nil
 	}
-	queryLimit := int32(limit)
-	if limit < 0 {
-		queryLimit = 1<<31 - 1 // unbounded
-	}
+	queryLimit := db.BatchLimit(limit)
 	q := dbq.New(e.pool)
 	rows, qerr := q.ListAlbumsMissingCover(ctx, dbq.ListAlbumsMissingCoverParams{
 		CoverArtSourcesVersion: e.settings.CurrentVersion(),
@@ -251,7 +250,7 @@ func (e *Enricher) EnrichBatch(ctx context.Context, limit int,
 		processed++
 		if eerr := e.EnrichAlbum(ctx, id); eerr != nil {
 			e.logger.Warn("coverart: batch entry failed",
-				"album_id", uuidString(id), "err", eerr)
+				"album_id", id.String(), "err", eerr)
 			failed++
 			errored++
 			if progressCb != nil {
@@ -315,10 +314,7 @@ func (e *Enricher) EnrichRetryMissing(ctx context.Context, limit int) (int, erro
 	if limit == 0 {
 		return 0, nil
 	}
-	queryLimit := int32(limit)
-	if limit < 0 {
-		queryLimit = 1<<31 - 1 // unbounded
-	}
+	queryLimit := db.BatchLimit(limit)
 	q := dbq.New(e.pool)
 	rows, err := q.ListAlbumsRetryMissing(ctx, queryLimit)
 	if err != nil {
@@ -327,7 +323,7 @@ func (e *Enricher) EnrichRetryMissing(ctx context.Context, limit int) (int, erro
 	for _, r := range rows {
 		if err := q.ClearAlbumCover(ctx, r.ID); err != nil {
 			e.logger.Warn("coverart: clear before retry failed",
-				"album_id", uuidString(r.ID), "err", err)
+				"album_id", r.ID.String(), "err", err)
 		}
 	}
 	processed := 0
@@ -337,7 +333,7 @@ func (e *Enricher) EnrichRetryMissing(ctx context.Context, limit int) (int, erro
 		}
 		if err := e.EnrichAlbum(ctx, r.ID); err != nil {
 			e.logger.Warn("coverart: retry-missing entry failed",
-				"album_id", uuidString(r.ID), "err", err)
+				"album_id", r.ID.String(), "err", err)
 		}
 		processed++
 	}
@@ -361,7 +357,7 @@ func (e *Enricher) RetryAlbum(ctx context.Context, albumID pgtype.UUID) error {
 	if row.CoverArtPath != nil && e.inArtCache(*row.CoverArtPath) {
 		if err := os.Remove(*row.CoverArtPath); err != nil && !os.IsNotExist(err) {
 			e.logger.Warn("coverart: remove old file failed",
-				"album_id", uuidString(albumID),
+				"album_id", albumID.String(),
 				"path", *row.CoverArtPath, "err", err)
 		}
 	}
@@ -369,13 +365,4 @@ func (e *Enricher) RetryAlbum(ctx context.Context, albumID pgtype.UUID) error {
 		return fmt.Errorf("clear cover: %w", err)
 	}
 	return e.EnrichAlbum(ctx, albumID)
-}
-
-// uuidString renders a UUID as text for logs, or "<nil>" when it is not set.
-func uuidString(u pgtype.UUID) string {
-	if !u.Valid {
-		return "<nil>"
-	}
-	return fmt.Sprintf("%x-%x-%x-%x-%x",
-		u.Bytes[0:4], u.Bytes[4:6], u.Bytes[6:8], u.Bytes[8:10], u.Bytes[10:16])
 }

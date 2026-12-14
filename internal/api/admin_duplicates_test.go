@@ -44,10 +44,10 @@ func TestFoldDuplicateGroups(t *testing.T) {
 	}
 
 	g1, g2 := got[0], got[1]
-	if g1.ID != uuidToString(dupUUID(1)) || len(g1.Members) != 2 || g1.WorstBitErrorRate != nil {
+	if g1.ID != dupUUID(1).String() || len(g1.Members) != 2 || g1.WorstBitErrorRate != nil {
 		t.Fatalf("group 1 = %+v, want the exact pair with no score", g1)
 	}
-	if g1.SurvivorTrackID != uuidToString(dupUUID(11)) || g1.SurvivorReason != "in the library longest" {
+	if g1.SurvivorTrackID != dupUUID(11).String() || g1.SurvivorReason != "in the library longest" {
 		t.Errorf("group 1 survivor = (%s, %q), want the older copy", g1.SurvivorTrackID, g1.SurvivorReason)
 	}
 	if g1.Members[0].DurationSec != 215 || g1.Members[0].PlayCount != 3 || g1.Members[1].LikeCount != 1 {
@@ -59,7 +59,7 @@ func TestFoldDuplicateGroups(t *testing.T) {
 	}
 	// Chosen from group 2's own members: a survivor leaking across groups is
 	// exactly what a wrong fold boundary would produce.
-	if g2.SurvivorTrackID != uuidToString(dupUUID(21)) || g2.SurvivorReason != "lossless (flac)" {
+	if g2.SurvivorTrackID != dupUUID(21).String() || g2.SurvivorReason != "lossless (flac)" {
 		t.Errorf("group 2 survivor = (%s, %q), want the FLAC copy", g2.SurvivorTrackID, g2.SurvivorReason)
 	}
 }
@@ -82,7 +82,7 @@ func TestFoldDuplicateGroups_ProposesTheCopyWhoseTagsFit(t *testing.T) {
 		t.Fatalf("folded %d groups, want 1", len(got))
 	}
 	g := got[0]
-	if g.SurvivorTrackID != uuidToString(dupUUID(31)) || g.SurvivorReason != "tags fit the album" {
+	if g.SurvivorTrackID != dupUUID(31).String() || g.SurvivorReason != "tags fit the album" {
 		t.Errorf("survivor = (%s, %q), want the tagged mp3", g.SurvivorTrackID, g.SurvivorReason)
 	}
 	if g.Class == nil || *g.Class != "same_release" {

@@ -3,7 +3,6 @@ package library
 import (
 	"context"
 	"crypto/sha256"
-	"io"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -15,7 +14,6 @@ import (
 
 	"github.com/Fabled-Sword/minstrel/internal/db/dbq"
 	"github.com/Fabled-Sword/minstrel/internal/dbtest"
-	syncpkg "github.com/Fabled-Sword/minstrel/internal/sync"
 )
 
 func TestPairStillHolds(t *testing.T) {
@@ -93,6 +91,13 @@ func (f pairFixture) track(album dbq.Album, title, path, mbid string, missing bo
 	return tr
 }
 
+// set overwrites one column of a seeded track, for the shapes track's
+// defaults don't cover: another length, another artist.
+func (f pairFixture) set(tr dbq.Track, column string, value any) {
+	f.t.Helper()
+	f.exec(`UPDATE tracks SET `+column+` = $2 WHERE id = $1`, tr.ID, value)
+}
+
 func (f pairFixture) exists(tr dbq.Track) bool {
 	f.t.Helper()
 	var n int
@@ -147,16 +152,46 @@ func TestPairMissingTracks_Integration(t *testing.T) {
 	echo2 := f.track(albumA, "Echo", "/m/a/04 - Echo (1).mp3", "", true)
 	f.track(albumA, "Echo", "/m/a/04 - Echo.flac", "", false)
 
-	// Conflicting MBIDs: the tags say these are different recordings.
+	// Conflicting MBIDs and lengths 30s apart: different recordings.
 	clash := f.track(albumA, "Clash", "/m/a/05 - Clash.mp3", "rec-x", true)
-	f.track(albumA, "Clash", "/m/a/05 - Clash.flac", "rec-y", false)
+	f.set(f.track(albumA, "Clash", "/m/a/05 - Clash.flac", "rec-y", false), "duration_ms", 230000)
 
-	// Negative controls across albums: a title match must stay inside one album
-	// row, and an MBID match inside one release group.
+	// Rule upgrade, across albums: the replacement is filed under another
+	// album row, as another edition of the album is.
 	lonely := f.track(other, "Lonely", "/m/o/01 - Lonely.mp3", "", true)
-	f.track(albumA, "Lonely", "/m/a/06 - Lonely.flac", "", false)
+	newLonely := f.track(albumA, "Lonely", "/m/a/06 - Lonely.flac", "", false)
+
+	// Rule upgrade, conflicting MBIDs: a remaster tagged with another recording
+	// id, the same length.
+	remaster := f.track(albumA, "Remaster", "/m/a/08 - Remaster.mp3", "rec-r1", true)
+	newRemaster := f.track(albumA, "Remaster", "/m/a/08 - Remaster.flac", "rec-r2", false)
+
+	// An MBID match stays inside one release group, and upgrade needs the title.
 	cross := f.track(other, "Cross", "/m/o/02 - Cross.mp3", "rec-3", true)
 	f.track(albumA, "Cross Over", "/m/a/07 - Cross Over.flac", "rec-3", false)
+
+	// upgrade leaves a live take alone: same title, a minute longer.
+	liveTake := f.track(other, "Live Take", "/m/o/03 - Live Take.mp3", "", true)
+	f.set(f.track(albumA, "Live Take", "/m/a/09 - Live Take.flac", "", false), "duration_ms", 260000)
+
+	// upgrade leaves another artist's song of the same title alone.
+	otherArtist, err := q.UpsertArtist(ctx, dbq.UpsertArtistParams{Name: "Pair Stranger", SortName: "Pair Stranger"})
+	if err != nil {
+		t.Fatalf("other artist: %v", err)
+	}
+	stranger := f.track(other, "Stranger", "/m/o/04 - Stranger.mp3", "", true)
+	f.set(stranger, "artist_id", otherArtist.ID)
+	f.track(albumA, "Stranger", "/m/a/10 - Stranger.flac", "", false)
+
+	// upgrade never makes a stricter pair ambiguous. Song One's replacement is
+	// claimed by the title rule, so the missing look-alike on another album
+	// gets no candidate until that pair has folded; the pass's next round then
+	// folds it in as the one candidate left. Duo has a title candidate, so a
+	// present look-alike on another album is never offered to it.
+	songOneElsewhere := f.track(other, "Song One", "/m/o/05 - Song One.mp3", "", true)
+	duo := f.track(albumA, "Duo", "/m/a/11 - Duo.mp3", "", true)
+	newDuo := f.track(albumA, "Duo", "/m/a/11 - Duo.flac", "", false)
+	f.track(other, "Duo", "/m/o/06 - Duo.flac", "", false)
 
 	// History on the row being folded.
 	user, err := q.CreateUser(ctx, dbq.CreateUserParams{
@@ -186,23 +221,27 @@ func TestPairMissingTracks_Integration(t *testing.T) {
 		t.Fatalf("playlist entry: %v", err)
 	}
 
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logger := slog.New(slog.DiscardHandler)
 	res, err := PairMissingTracks(ctx, pool, logger)
 	if err != nil {
 		t.Fatalf("PairMissingTracks: %v", err)
 	}
-	want := PairResult{ByMbid: 1, ByTitle: 1, Ambiguous: 3}
+	want := PairResult{ByMbid: 1, ByTitle: 2, ByUpgrade: 3, Ambiguous: 3}
 	if res != want {
 		t.Errorf("result = %+v, want %+v", res, want)
 	}
 
-	if f.exists(oldMp3) || f.exists(oldByMbid) {
-		t.Error("a folded missing row is still in the table")
+	for _, tr := range []dbq.Track{oldMp3, oldByMbid, lonely, remaster, duo, songOneElsewhere} {
+		if f.exists(tr) {
+			t.Errorf("%s is still in the table; it should have been folded", tr.FilePath)
+		}
 	}
-	if !f.exists(newFlac) || !f.exists(newByMbid) {
-		t.Fatal("a replacement row was deleted")
+	for _, tr := range []dbq.Track{newFlac, newByMbid, newLonely, newRemaster, newDuo} {
+		if !f.exists(tr) {
+			t.Fatalf("replacement %s was deleted", tr.FilePath)
+		}
 	}
-	for _, tr := range []dbq.Track{twice, echo1, echo2, clash, lonely, cross} {
+	for _, tr := range []dbq.Track{twice, echo1, echo2, clash, cross, liveTake, stranger} {
 		if !f.exists(tr) {
 			t.Errorf("%s was folded; it should have been left alone", tr.FilePath)
 		}
@@ -218,7 +257,7 @@ func TestPairMissingTracks_Integration(t *testing.T) {
 		t.Errorf("playlist entries on the replacement = %d, want 1", n)
 	}
 	if n := f.count(`SELECT count(*) FROM library_changes WHERE entity_type = 'track' AND entity_id = $1 AND op = 'delete'`,
-		syncpkg.FormatUUID(oldMp3.ID)); n != 1 {
+		oldMp3.ID.String()); n != 1 {
 		t.Errorf("track delete sync changes for the folded row = %d, want 1", n)
 	}
 
@@ -238,7 +277,7 @@ func TestPairMissingTracks_Integration(t *testing.T) {
 func TestScanner_FoldsUpgradedFile_Integration(t *testing.T) {
 	pool := dbtest.Pool(t)
 	ctx := context.Background()
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	logger := slog.New(slog.DiscardHandler)
 
 	root := t.TempDir()
 	oldPath := filepath.Join(root, "artistU/albumU/01 - Upgraded.mp3")

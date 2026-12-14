@@ -72,13 +72,14 @@ fun DeviceChip(
     }
 }
 
-internal fun iconFor(kind: OutputRoute.Kind): ImageVector = when (kind) {
-    OutputRoute.Kind.BuiltIn -> Lucide.Smartphone
-    OutputRoute.Kind.Wired -> Lucide.Headphones
-    OutputRoute.Kind.Bluetooth -> Lucide.Bluetooth
-    OutputRoute.Kind.Cast -> Lucide.Cast
-    OutputRoute.Kind.Other -> Lucide.Speaker
-}
+internal fun iconFor(kind: OutputRoute.Kind): ImageVector =
+    when (kind) {
+        OutputRoute.Kind.BuiltIn -> Lucide.Smartphone
+        OutputRoute.Kind.Wired -> Lucide.Headphones
+        OutputRoute.Kind.Bluetooth -> Lucide.Bluetooth
+        OutputRoute.Kind.Cast -> Lucide.Cast
+        OutputRoute.Kind.Other -> Lucide.Speaker
+    }
 
 private const val CHIP_ICON_DP = 16
 private const val CHIP_CHEVRON_DP = 14

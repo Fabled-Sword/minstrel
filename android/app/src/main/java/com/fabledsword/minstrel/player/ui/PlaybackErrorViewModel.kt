@@ -14,8 +14,10 @@ import javax.inject.Inject
  * accessor.
  */
 @HiltViewModel
-class PlaybackErrorViewModel @Inject constructor(
-    reporter: PlaybackErrorReporter,
-) : ViewModel() {
-    val messages: Flow<String> = reporter.messages
-}
+class PlaybackErrorViewModel
+    @Inject
+    constructor(
+        reporter: PlaybackErrorReporter,
+    ) : ViewModel() {
+        val messages: Flow<String> = reporter.messages
+    }
